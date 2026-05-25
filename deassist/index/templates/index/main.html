@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="stylesheet" href="{% static '/css/main.css' %}">
+    <title>De'assist</title>
+</head>
+
+<body class="bg-blue-50">
+     
+    {% include 'index/navbar.html' %}
+
+    <div class="pt-19 min-h-[calc(100vh-4.5rem)] flex flex-col">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+</body>
+
+</html>
