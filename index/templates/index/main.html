@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}De'assist{% endblock %}
+
+{% block head_extra %}
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+{% endblock %}
+
+{% block body_class %}bg-blue-50{% endblock %}
+
+{% block content %}
+    <div class="pt-19 min-h-[calc(100vh-4.5rem)] flex flex-col">
+        {% block page_content %}
+        {% endblock %}
+    </div>
+{% endblock %}
