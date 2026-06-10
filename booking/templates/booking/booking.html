@@ -1,12 +1,176 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}Book Appointment{% endblock %}
+{% block title %}Book a Service — De'assist{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-50 p-8">
-    <div class="max-w-3xl mx-auto rounded-2xl bg-white p-8 shadow-lg">
-        <h3 class="text-3xl font-semibold text-slate-900">Booking Appointment</h3>
-        <p class="mt-4 text-slate-600">Use this page to schedule and manage your appointment requests.</p>
+<div class="bg-gray-100 w-full min-h-screen" style="padding-top:5rem;">
+  <div class="max-w-3xl mx-auto px-6 py-10">
+
+    <div class="mb-8">
+      <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">
+        {% if edit_booking %}Edit Booking{% else %}Book a Service{% endif %}
+      </span>
+      <h1 class="text-3xl font-bold text-gray-900 mt-1">
+        {% if edit_booking %}Update Your Transfer{% else %}Schedule Your Transfer{% endif %}
+      </h1>
+      {% if edit_booking %}
+      <p class="text-gray-500 mt-2 text-sm">
+        Booking Ref: <span class="font-semibold text-gray-700">{{ edit_booking.booking_number }}</span>
+        &nbsp;·&nbsp; Only Pending bookings can be edited.
+      </p>
+      {% else %}
+      <p class="text-gray-500 mt-2 text-sm">Fill in your details below and we'll confirm your booking shortly.</p>
+      {% endif %}
     </div>
+
+    {% if messages %}
+      {% for message in messages %}
+      <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
+        {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
+        {% else %}bg-teal-50 text-teal-700 border border-teal-200{% endif %}">
+        {{ message }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if active_booking %}
+    <!-- User already has an active booking -->
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-8 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-yellow-100 flex items-center justify-center flex-shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="text-yellow-600" viewBox="0 0 16 16">
+            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+            <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="font-semibold text-gray-900">You already have an active booking</p>
+          <p class="text-sm text-gray-500">You can only have one active booking at a time.</p>
+        </div>
+      </div>
+
+      <div class="bg-gray-50 rounded-xl border border-gray-100 p-4 flex flex-col gap-2">
+        <p class="text-sm font-semibold text-gray-900">{{ active_booking.selected_package.name }}</p>
+        <p class="text-xs text-gray-500">
+          {{ active_booking.country_of_origin }} → {{ active_booking.destination.city }}, {{ active_booking.destination.province }}
+        </p>
+        <p class="text-xs text-gray-500">Pickup: {{ active_booking.pickup_date_n_time|date:"M j, Y — g:i A" }}</p>
+        <span class="self-start text-xs font-semibold px-3 py-1 rounded-full
+          {% if active_booking.booking_status == 'Pending' %}bg-yellow-100 text-yellow-700
+          {% elif active_booking.booking_status == 'Confirmed' %}bg-teal-100 text-teal-700
+          {% else %}bg-gray-100 text-gray-600{% endif %}">
+          {{ active_booking.booking_status }}
+        </span>
+      </div>
+
+      <a href="{% url 'Profile' %}"
+         class="self-start inline-flex items-center gap-2 px-5 py-2.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+        View Booking & Profile
+      </a>
+    </div>
+
+    {% else %}
+    <!-- Booking form (new or edit) -->
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-8">
+      <form method="POST" class="flex flex-col gap-5">
+        {% csrf_token %}
+        {% if edit_booking %}
+        <input type="hidden" name="edit_id" value="{{ edit_booking.id }}">
+        {% endif %}
+
+        <!-- Package selection -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-sm font-semibold text-gray-700">Package <span class="text-red-400">*</span></label>
+          <div class="grid grid-cols-1 gap-3">
+            {% for package in packages %}
+            <label class="flex items-start gap-4 p-4 rounded-xl border-2 border-gray-100 hover:border-teal-400 cursor-pointer transition-colors has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50">
+              <input type="radio" name="package" value="{{ package.id }}" class="mt-1 accent-teal-600" required
+                {% if edit_booking %}
+                  {% if package.id == edit_booking.selected_package.id %}checked{% endif %}
+                {% elif preselected_package_id == package.id|stringformat:"s" %}checked{% endif %}>
+              <div class="flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <p class="font-semibold text-gray-900 text-sm">{{ package.name }}</p>
+                  {% if forloop.counter == 2 %}
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">Most Popular</span>
+                  {% endif %}
+                </div>
+                <p class="text-xs text-gray-500 mt-0.5">{{ package.description }}</p>
+              </div>
+              <p class="text-teal-700 font-bold text-lg flex-shrink-0">${{ package.price }}</p>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Country of origin -->
+        <div class="flex flex-col gap-1.5">
+          <label for="country_of_origin" class="text-sm font-semibold text-gray-700">Country of Origin <span class="text-red-400">*</span></label>
+          <input type="text" id="country_of_origin" name="country_of_origin"
+                 placeholder="e.g. Nigeria, India, United Kingdom"
+                 value="{{ request.POST.country_of_origin|default:'' }}{% if not request.POST.country_of_origin %}{% if edit_booking %}{{ edit_booking.country_of_origin }}{% else %}{{ profile.country|default:'' }}{% endif %}{% endif %}"
+                 class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                 required>
+        </div>
+
+        <!-- Destination (2-col on md+) -->
+        <div class="grid gap-4" style="grid-template-columns:1fr 1fr;">
+          <div class="flex flex-col gap-1.5">
+            <label for="destination" class="text-sm font-semibold text-gray-700">Destination <span class="text-red-400">*</span></label>
+            <select id="destination" name="destination"
+                    class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                    required>
+              <option value="">Select destination…</option>
+              {% for loc in locations %}
+              <option value="{{ loc.id }}"
+                {% if edit_booking and loc.id == edit_booking.destination.id %}selected{% endif %}>
+                {{ loc.city }}, {{ loc.province }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="pickup_airport" class="text-sm font-semibold text-gray-700">Pickup Airport <span class="text-red-400">*</span></label>
+            <select id="pickup_airport" name="pickup_airport"
+                    class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                    required>
+              <option value="">Select airport…</option>
+              {% for airport in airports %}
+              <option value="{{ airport.id }}"
+                {% if edit_booking and airport.id == edit_booking.pickup_airport.id %}selected{% endif %}>
+                {{ airport.airports_name }} ({{ airport.airports_code }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <!-- Pickup date & time -->
+        <div class="flex flex-col gap-1.5">
+          <label for="pickup_date_n_time" class="text-sm font-semibold text-gray-700">Pickup Date & Time <span class="text-red-400">*</span></label>
+          <input type="datetime-local" id="pickup_date_n_time" name="pickup_date_n_time"
+                 value="{% if edit_booking %}{{ edit_booking.pickup_date_n_time|date:'Y-m-d' }}T{{ edit_booking.pickup_date_n_time|date:'H:i' }}{% endif %}"
+                 class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                 required>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="submit"
+            class="flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+            {% if edit_booking %}Update Booking{% else %}Submit Booking{% endif %}
+          </button>
+          <a href="{% url 'Profile' %}"
+             class="px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm text-center">
+            Cancel
+          </a>
+        </div>
+
+      </form>
+    </div>
+    {% endif %}
+
+  </div>
 </div>
 {% endblock %}

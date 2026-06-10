@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Agent — De'assist Admin{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-100 pt-24 pb-12 px-4">
+  <div class="max-w-3xl mx-auto">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <span class="text-indigo-600 text-xs font-semibold uppercase tracking-widest">Admin Portal</span>
+        <h1 class="text-2xl font-bold text-gray-900 mt-0.5">Create New Agent</h1>
+      </div>
+      <a href="{% url 'queue' %}" class="text-sm font-semibold text-gray-500 hover:text-gray-800 transition-colors">← Back to Queue</a>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+      <div class="mb-5 px-4 py-3 rounded-xl text-sm font-medium
+        {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
+        {% else %}bg-green-50 text-green-700 border border-green-200{% endif %}">
+        {{ message }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="POST" action="{% url 'create_agent' %}" enctype="multipart/form-data" class="flex flex-col gap-6">
+      {% csrf_token %}
+
+      <!-- ── Account Details ── -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">Account Details</p>
+        <div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">First Name <span class="text-red-400">*</span></label>
+            <input type="text" name="first_name" required placeholder="Jane"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Last Name <span class="text-red-400">*</span></label>
+            <input type="text" name="last_name" required placeholder="Doe"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Email <span class="text-red-400">*</span></label>
+            <input type="email" name="email" required placeholder="agent@example.com"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Password <span class="text-red-400">*</span></label>
+            <input type="password" name="password" required placeholder="Min 8 characters"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Agent Details ── -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">Agent Details</p>
+        <div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Agent ID <span class="text-red-400">*</span></label>
+            <input type="text" name="agent_id" required placeholder="AGT-001"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Contact Number <span class="text-red-400">*</span></label>
+            <input type="text" name="contact_number" required placeholder="+1 555 0100"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Emergency Contact <span class="text-red-400">*</span></label>
+            <input type="text" name="emergency_contact_person" required placeholder="+1 555 0199"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5" style="grid-column: 1 / -1;">
+            <label class="text-sm font-semibold text-gray-700">Address <span class="text-red-400">*</span></label>
+            <input type="text" name="agent_address" required placeholder="123 Main St, City"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Agent Photo</label>
+            <input type="file" name="agent_photo" accept="image/*"
+              class="px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Licence Details ── -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <p class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">Licence Details</p>
+        <div class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Licence Number <span class="text-red-400">*</span></label>
+            <input type="text" name="license_number" required placeholder="LIC-123456"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Licence Type <span class="text-red-400">*</span></label>
+            <input type="text" name="license_type" required placeholder="Class G"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Issuing Authority <span class="text-red-400">*</span></label>
+            <input type="text" name="license_issuing_authority" required placeholder="MTO Ontario"
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Licence Status <span class="text-red-400">*</span></label>
+            <select name="license_status" required
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+              <option value="">— select —</option>
+              <option value="Active">Active</option>
+              <option value="Suspended">Suspended</option>
+              <option value="Expired">Expired</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Issue Date <span class="text-red-400">*</span></label>
+            <input type="date" name="license_issuing_date" required
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Expiry Date <span class="text-red-400">*</span></label>
+            <input type="date" name="license_expiry_date" required
+              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Licence Document</label>
+            <input type="file" name="license_document"
+              class="px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex gap-3">
+        <button type="submit"
+          class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl transition-colors text-sm">
+          Create Agent
+        </button>
+        <a href="{% url 'queue' %}"
+          class="px-6 py-3 border-2 border-gray-200 text-gray-500 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm text-center">
+          Cancel
+        </a>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}

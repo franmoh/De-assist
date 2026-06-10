@@ -1,6 +1,18 @@
 from django.db import models
 from django.utils import timezone
 from django.contrib.auth.models import User
+import random
+import string
+
+
+def generate_booking_number():
+    """Generate a unique 5-char booking number: 3 digits + 2 uppercase letters (shuffled)."""
+    while True:
+        chars = random.choices(string.digits, k=3) + random.choices(string.ascii_uppercase, k=2)
+        random.shuffle(chars)
+        number = ''.join(chars)
+        if not Booking.objects.filter(booking_number=number).exists():
+            return number
 
 class Package(models.Model):
     name = models.CharField(max_length=50)
@@ -27,6 +39,7 @@ class Airport(models.Model):
         return f"{self.airports_name} ({self.airports_code})"
 
 class Booking(models.Model):
+    booking_number = models.CharField(max_length=5, unique=True, blank=True)
     selected_package = models.ForeignKey(Package, on_delete=models.CASCADE)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     country_of_origin = models.CharField(max_length=100)
@@ -38,13 +51,24 @@ class Booking(models.Model):
     confirmation_time = models.DateTimeField(blank=True, null=True)
     booking_status = models.CharField(max_length=10, blank=True, null=True, default='Pending')
 
+    def save(self, *args, **kwargs):
+        if not self.booking_number:
+            self.booking_number = generate_booking_number()
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"Booking: {self.user.first_name} {self.user.last_name} - {self.booking_status}"
     
 class Booking_History(models.Model):
-    booking = models.ForeignKey(Booking, on_delete=models.CASCADE)
-    status = models.CharField(max_length=20)
-    timestamp = models.DateTimeField(auto_now_add=True)
+    booking        = models.ForeignKey(Booking, on_delete=models.CASCADE)
+    booking_number = models.CharField(max_length=5, blank=True)
+    status         = models.CharField(max_length=20)
+    timestamp      = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        if not self.booking_number and self.booking_id:
+            self.booking_number = self.booking.booking_number
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Booking History: {self.booking.user.first_name} {self.booking.user.last_name} - Status: {self.status}"

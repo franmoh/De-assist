@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Inquiry Queue — De'assist Staff{% endblock %}
+
+{% block head_extra %}
+<style>
+  /* CSS-only modal via checkbox hack */
+  .modal-toggle  { display: none; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; }
+  .modal-toggle:checked ~ .modal-overlay { display: flex; }
+
+  /* ── Card expand/collapse ── */
+  .exp-toggle  { display: none; }
+  .exp-body    { display: none; }
+  .exp-toggle:checked + .exp-card .exp-body    { display: block; }
+  .exp-toggle:checked + .exp-card .exp-chevron { transform: rotate(180deg); }
+
+  /* Tab toggle — show active section */
+  #tab-open, #tab-pending, #tab-closed { display: none; }
+  #ctrl-open:checked   ~ .tab-content #tab-open    { display: block; }
+  #ctrl-pending:checked ~ .tab-content #tab-pending { display: block; }
+  #ctrl-closed:checked  ~ .tab-content #tab-closed  { display: block; }
+
+  /* Default: open tab active */
+  #ctrl-open:checked   ~ .tab-bar label[for="ctrl-open"]    { background:#0f766e; color:#fff; border-color:#0f766e; }
+  #ctrl-pending:checked ~ .tab-bar label[for="ctrl-pending"] { background:#0f766e; color:#fff; border-color:#0f766e; }
+  #ctrl-closed:checked  ~ .tab-bar label[for="ctrl-closed"]  { background:#0f766e; color:#fff; border-color:#0f766e; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bg-gray-100 w-full" style="padding-top:5rem;">
+  <div class="max-w-7xl mx-auto px-6 py-10">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <span class="text-blue-900 text-xs font-semibold uppercase tracking-widest">Staff Portal</span>
+        <h1 class="text-2xl font-bold text-gray-900 mt-0.5">Inquiry Queue</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="{% url 'queue' %}" class="text-sm font-semibold text-blue-700 hover:underline">← Booking Queue</a>
+        <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-blue-100 text-blue-700">Staff Only</span>
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+      <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
+        {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
+        {% else %}bg-teal-50 text-teal-700 border border-teal-200{% endif %}">
+        {{ message }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+      <!-- ══ LEFT: Stats ══ -->
+      <div class="w-full lg:w-64 flex-shrink-0 flex flex-col gap-4">
+
+        <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6 flex flex-col gap-4">
+          <h3 class="text-xs font-bold text-gray-900 uppercase tracking-widest">Overview</h3>
+          <div class="flex flex-col gap-3">
+            <div class="flex justify-between items-center py-2 border-b border-gray-50">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+                <span class="text-sm text-gray-600">Open</span>
+              </div>
+              <span class="font-bold text-gray-900 text-lg">{{ open_inquiries.count }}</span>
+            </div>
+            <div class="flex justify-between items-center py-2 border-b border-gray-50">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></span>
+                <span class="text-sm text-gray-600">Pending</span>
+              </div>
+              <span class="font-bold text-gray-900 text-lg">{{ pending_inquiries.count }}</span>
+            </div>
+            <div class="flex justify-between items-center py-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-gray-400 inline-block"></span>
+                <span class="text-sm text-gray-600">Closed</span>
+              </div>
+              <span class="font-bold text-gray-900 text-lg">{{ closed_inquiries.count }}</span>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-gray-100">
+            <div class="flex justify-between items-center">
+              <span class="text-sm text-gray-500 font-semibold">Total</span>
+              <span class="font-bold text-gray-900 text-lg">
+                {{ open_inquiries.count|add:pending_inquiries.count|add:closed_inquiries.count }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subject breakdown -->
+        <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6 flex flex-col gap-3">
+          <h3 class="text-xs font-bold text-gray-900 uppercase tracking-widest">By Subject</h3>
+          {% for subject_val, subject_label in open_inquiries.model.SUBJECT_CHOICES %}
+          {% with count=open_inquiries.all|length %}
+          <div class="flex justify-between items-center text-sm">
+            <span class="text-gray-500">{{ subject_label }}</span>
+          </div>
+          {% endwith %}
+          {% endfor %}
+          <div class="flex justify-between items-center text-sm py-1 border-b border-gray-50">
+            <span class="text-gray-500">Booking Enquiry</span>
+            <span class="font-semibold text-gray-700">{{ open_inquiries.all|length|add:pending_inquiries.all|length }}</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">Full breakdown in admin panel.</p>
+        </div>
+
+      </div>
+      <!-- ══ END LEFT ══ -->
+
+      <!-- ══ RIGHT: Tab panels ══ -->
+      <div class="flex-1">
+
+        <!-- CSS-only tab radios -->
+        <input type="radio" name="inquiry-tab" id="ctrl-open"    checked>
+        <input type="radio" name="inquiry-tab" id="ctrl-pending">
+        <input type="radio" name="inquiry-tab" id="ctrl-closed">
+
+        <!-- Tab bar -->
+        <div class="tab-bar flex gap-2 mb-5">
+          <label for="ctrl-open"
+            class="flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-gray-200 text-gray-500 font-semibold text-sm cursor-pointer transition-colors hover:border-teal-400">
+            <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+            Open
+            <span class="bg-green-100 text-green-700 text-xs font-bold px-2 py-0.5 rounded-full">{{ open_inquiries.count }}</span>
+          </label>
+          <label for="ctrl-pending"
+            class="flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-gray-200 text-gray-500 font-semibold text-sm cursor-pointer transition-colors hover:border-teal-400">
+            <span class="w-2 h-2 rounded-full bg-yellow-400 inline-block"></span>
+            Pending
+            <span class="bg-yellow-100 text-yellow-700 text-xs font-bold px-2 py-0.5 rounded-full">{{ pending_inquiries.count }}</span>
+          </label>
+          <label for="ctrl-closed"
+            class="flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-gray-200 text-gray-500 font-semibold text-sm cursor-pointer transition-colors hover:border-teal-400">
+            <span class="w-2 h-2 rounded-full bg-gray-400 inline-block"></span>
+            Closed
+            <span class="bg-gray-100 text-gray-500 text-xs font-bold px-2 py-0.5 rounded-full">{{ closed_inquiries.count }}</span>
+          </label>
+        </div>
+
+        <!-- Tab content panels -->
+        <div class="tab-content">
+
+          <!-- ── OPEN ── -->
+          <div id="tab-open">
+            <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+              <h3 class="text-lg font-bold text-gray-900 mb-5">Open Inquiries</h3>
+              {% if open_inquiries %}
+                <div class="flex flex-col gap-4">
+                  {% for inquiry in open_inquiries %}
+                  {% include 'inquiry/_inquiry_card.html' with inquiry=inquiry %}
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p class="text-sm text-gray-400">No open inquiries.</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- ── PENDING ── -->
+          <div id="tab-pending">
+            <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+              <h3 class="text-lg font-bold text-gray-900 mb-5">Pending Inquiries</h3>
+              {% if pending_inquiries %}
+                <div class="flex flex-col gap-4">
+                  {% for inquiry in pending_inquiries %}
+                  {% include 'inquiry/_inquiry_card.html' with inquiry=inquiry %}
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p class="text-sm text-gray-400">No pending inquiries.</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- ── CLOSED ── -->
+          <div id="tab-closed">
+            <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+              <h3 class="text-lg font-bold text-gray-900 mb-5">Closed Inquiries</h3>
+              {% if closed_inquiries %}
+                <div class="flex flex-col gap-4">
+                  {% for inquiry in closed_inquiries %}
+                  {% include 'inquiry/_inquiry_card.html' with inquiry=inquiry %}
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p class="text-sm text-gray-400">No closed inquiries.</p>
+              {% endif %}
+            </div>
+          </div>
+
+        </div>
+        <!-- end tab-content -->
+
+      </div>
+      <!-- ══ END RIGHT ══ -->
+
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,83 +1,164 @@
 {% load static %}
-<!--Navigation Bar-->
-<div class="fixed w-full bg-gray-100 z-10">
-    <nav class="flex justify-between items-center shadow-xl p-5 w-full text-gray-900 font-extrabold px-20">
 
-        <!--Logo-->
-        <div id="logo" class="flex text-3xl text-gray-900">
-            <a href="/" class="flex" aria-label="Home">
-                <div>
-                    <p class="drop-shadow-lg text-cyan-950">De'assist</p>
-                </div>
-            </a>
-        </div>
+<style>
+  #nav-toggle { display: none; }
 
-        <!--Buttons-->
-        <div class="flex gap-12">
-            <div class="flex flex-row">
-                <button type="button" class="flex relative group" aria-haspopup="true" aria-expanded="false">
-                    <span class="mr-2 text-gray-900 text-lg">Services</span>
-                    <div class="absolute hidden group-focus:block top-full min-w-fit w-max bg-blue-50 -ml-20 mt-2 shadow-md rounded">
-                        <ul class="text-left border rounded text-sm">
-                            <li class="px-4 py-1 hover:bg-gray-100 border-b"><a href="/service/airport">Airport Pick-up</a></li>
-                            <li class="px-4 py-1 hover:bg-gray-100 border-b"><a href="/service/accommodation">Accommodation Assistance</a></li>
-                            <li class="px-4 py-1 hover:bg-gray-100"><a href="/service/job-search">Job Search Assistance</a></li>
-                        </ul>
-                    </div>
-                    <span class="mt-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
-                            <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
-                        </svg>
-                    </span>
-                </button>
+  @media (min-width: 768px) {
+    #nav-links    { display: flex; }
+    #auth-buttons { display: flex; }
+    #hamburger-label { display: none; }
+    #mobile-menu  { display: none; }
+  }
+  @media (max-width: 767px) {
+    #nav-links    { display: none; }
+    #auth-buttons { display: none; }
+    #hamburger-label { display: flex; }
+    #mobile-menu  { display: none; }
+    #nav-toggle:checked ~ #mobile-menu { display: block; }
+
+    /* Animate bars into X when checked */
+    #nav-toggle:checked ~ nav #bar1 { transform: translateY(8px) rotate(45deg); }
+    #nav-toggle:checked ~ nav #bar2 { opacity: 0; }
+    #nav-toggle:checked ~ nav #bar3 { transform: translateY(-8px) rotate(-45deg); }
+  }
+</style>
+
+<!-- Navigation Bar -->
+<header class="fixed w-full bg-white z-50 shadow-md">
+
+  <!-- Checkbox toggle (invisible, controls mobile menu) -->
+  <input type="checkbox" id="nav-toggle">
+
+  <nav class="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
+
+    <!-- Logo -->
+    <a href="/" class="flex items-center gap-3" aria-label="Home">
+      <img class="w-12 h-12 rounded-tl-md rounded-br-md shadow-lg object-cover border-2 border-blue-950" src="{% static 'img/Media1.jpeg' %}" alt="De'assist Logo">
+    </a>
+
+    <!-- Desktop Nav Links — hidden for staff/admin/agents -->
+    {% if not user.is_staff and not user.agent %}
+    <div id="nav-links" class="items-center gap-8">
+      <a href="/#our-services" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors">Services</a>
+      <a href="/#our-packages" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors">Packages</a>
+      <a href="/#help"         class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors">FAQ</a>
+      <a href="/#get-in-touch" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors">Contact</a>
+    </div>
+    {% endif %}
+
+    <!-- Desktop Auth Buttons -->
+    <div id="auth-buttons" class="items-center gap-3">
+      {% if user.is_authenticated %}
+        {% if user.is_staff %}
+        <a href="{% url 'queue' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-blue-700 text-blue-700 hover:bg-blue-700 hover:text-white transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M2.5 3a.5.5 0 0 0 0 1h11a.5.5 0 0 0 0-1h-11zm0 3a.5.5 0 0 0 0 1h11a.5.5 0 0 0 0-1h-11zm0 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1h-6zm0 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1h-6z"/>
+          </svg>
+          Queue
+        </a>
+        <a href="{% url 'inquiry_queue' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-purple-700 text-purple-700 hover:bg-purple-700 hover:text-white transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4.414A2 2 0 0 0 3 11.586l-2 2V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12.793a.5.5 0 0 0 .854.353l2.853-2.853A1 1 0 0 1 4.414 12H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/>
+          </svg>
+          Inquiries
+        </a>
+        {% if user.is_superuser %}
+        <a href="{% url 'create_agent' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-indigo-600 text-indigo-600 hover:bg-indigo-600 hover:text-white transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H1s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C9.516 10.68 8.289 10 6 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
+            <path fill-rule="evenodd" d="M13.5 5a.5.5 0 0 1 .5.5V7h1.5a.5.5 0 0 1 0 1H14v1.5a.5.5 0 0 1-1 0V8h-1.5a.5.5 0 0 1 0-1H13V5.5a.5.5 0 0 1 .5-.5z"/>
+          </svg>
+          Create Agent
+        </a>
+        {% endif %}
+        {% elif user.agent %}
+        <a href="{% url 'agent_dashboard' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-teal-700 text-teal-700 hover:bg-teal-700 hover:text-white transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5v-3zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5v-3zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5v-3zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5v-3z"/>
+          </svg>
+          My Appointments
+        </a>
+        {% endif %}
+        <a href="{% url 'Profile' %}" class="flex items-center gap-2 px-4 py-1.5 border-2 font-semibold rounded-lg border-teal-700 text-teal-700 hover:bg-teal-700 hover:text-white transition-colors">
+          {% if user_profile and user_profile.profile_picture %}
+            <img src="{{ user_profile.profile_picture.url }}" alt="{{ user.first_name }}"
+                 class="w-7 h-7 rounded-full object-cover border border-teal-500 flex-shrink-0">
+          {% else %}
+            <div class="w-7 h-7 rounded-full bg-teal-700 border-2 border-teal-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+              {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
             </div>
+          {% endif %}
+          {{ user.first_name }}
+        </a>
+        <a href="{% url 'logout' %}" class="flex items-center gap-2 px-5 py-2 border-2 font-semibold rounded-lg bg-teal-700 hover:bg-teal-600 text-white transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+            <path fill-rule="evenodd" d="M6 12.5a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h8A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0v2z"/>
+            <path fill-rule="evenodd" d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 0 1-.708.708l-3-3z"/>
+          </svg>
+          Logout
+        </a>
+      {% else %}
+        <label for="auth-modal-signup" class="flex items-center gap-2 px-5 py-2 border-2 font-semibold rounded-lg border-teal-700 text-teal-700 hover:bg-teal-700 hover:text-white transition-colors cursor-pointer">
+          Sign Up
+        </label>
+        <label for="auth-modal-login" class="flex items-center gap-2 px-5 py-2 border-2 font-semibold rounded-lg bg-teal-700 hover:bg-teal-600 text-white transition-colors cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4Zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10Z"/>
+          </svg>
+          Login
+        </label>
+      {% endif %}
+    </div>
 
-            <div class="flex flex-row">
-                <button type="button" class="flex relative group" aria-haspopup="true" aria-expanded="false">
-                    <span class="mr-2 text-lg text-gray-900">Packages</span>
-                    <div class="absolute hidden group-focus:block top-full min-w-fit w-max bg-blue-50 -ml-4 mt-2 shadow-md rounded">
-                        <ul class="text-left border rounded text-sm">
-                            <li class="px-4 py-1 hover:bg-gray-100 border-b"><a href="/package/basic">Basic Package</a></li>
-                            <li class="px-4 py-1 hover:bg-gray-100 border-b"><a href="/package/essential">Essential Package</a></li>
-                            <li class="px-4 py-1 hover:bg-gray-100 border-b"><a href="/package/premium">Premium Package</a></li>
-                            <li class="px-4 py-1 hover:bg-gray-100 border-b"><a href="/package/family">Family Pro Package</a></li>
-                        </ul>
-                    </div>
-                    <span class="mt-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
-                            <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
-                        </svg>
-                    </span>
-                </button>
-            </div>
+    <!-- Hamburger label (acts as button, mobile only) -->
+    <label for="nav-toggle" id="hamburger-label" class="flex-col justify-center items-center w-10 h-10 gap-1.5 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors" style="gap:6px;">
+      <span class="block w-6 bg-blue-900 transition-all duration-300" id="bar1" style="height:2px;"></span>
+      <span class="block w-6 bg-blue-900 transition-all duration-300" id="bar2" style="height:2px;"></span>
+      <span class="block w-6 bg-blue-900 transition-all duration-300" id="bar3" style="height:2px;"></span>
+    </label>
 
-            <div class="flex flex-row">
-                <button type="button" class="flex relative group" aria-haspopup="true" aria-expanded="false">
-                    <span class="mr-2 text-gray-900 text-lg">About Us</span>
-                </button>
-            </div>
+  </nav>
 
-            <div class="flex flex-row">
-                <button type="button" class="flex relative group" aria-haspopup="true" aria-expanded="false">
-                    <span class="mr-2 text-gray-900 text-lg">Contact Us</span>
-                </button>
-            </div>
-        </div>
+  <!-- Mobile Menu (sibling of #nav-toggle, toggled via CSS :checked) -->
+  <div id="mobile-menu" class="bg-white border-t border-gray-100 px-6 py-4">
+    <div class="flex flex-col gap-4">
+      {% if not user.is_staff and not user.agent %}
+      <a href="/#our-services" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Services</a>
+      <a href="/#our-packages" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Packages</a>
+      <a href="/#help"         class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">FAQ</a>
+      <a href="/#get-in-touch" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Contact</a>
+      {% endif %}
+      <div class="flex flex-col gap-3 pt-2">
+        {% if user.is_authenticated %}
+          {% if user.is_staff %}
+          <a href="{% url 'queue' %}" class="text-center py-2.5 border-2 border-blue-700 text-blue-700 font-semibold rounded-lg hover:bg-blue-700 hover:text-white transition-colors">
+            Booking Queue</a>
+          <a href="{% url 'inquiry_queue' %}" class="text-center py-2.5 border-2 border-purple-700 text-purple-700 font-semibold rounded-lg hover:bg-purple-700 hover:text-white transition-colors">
+            Inquiries</a>
+          {% if user.is_superuser %}
+          <a href="{% url 'create_agent' %}" class="text-center py-2.5 border-2 border-indigo-600 text-indigo-600 font-semibold rounded-lg hover:bg-indigo-600 hover:text-white transition-colors">
+            Create Agent</a>
+          {% endif %}
+          {% elif user.agent %}
+          <a href="{% url 'agent_dashboard' %}" class="text-center py-2.5 border-2 border-teal-700 text-teal-700 font-semibold rounded-lg hover:bg-teal-700 hover:text-white transition-colors">
+            My Appointments</a>
+          {% endif %}
+          <a href="{% url 'Profile' %}" class="flex items-center justify-center gap-2 py-2.5 border-2 border-teal-700 text-teal-700 font-semibold rounded-lg hover:bg-teal-700 hover:text-white transition-colors">
+            {% if user_profile and user_profile.profile_picture %}
+              <img src="{{ user_profile.profile_picture.url }}" alt="" class="w-6 h-6 rounded-full object-cover flex-shrink-0">
+            {% endif %}
+            {{ user.first_name }}'s Profile
+          </a>
+          <a href="{% url 'logout' %}" class="text-center py-2.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-lg transition-colors">
+            Logout</a>
+        {% else %}
+          <label for="auth-modal-signup" class="block text-center py-2.5 border-2 border-teal-700 text-teal-700 font-semibold rounded-lg hover:bg-teal-700 hover:text-white transition-colors cursor-pointer">
+            Sign Up</label>
+          <label for="auth-modal-login" class="block text-center py-2.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-lg transition-colors cursor-pointer">
+            Login</label>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 
-        <!-- User button -->
-        <div class="flex rounded-xl p-2 shadow-md border bg-cyan-500 hover:bg-cyan-700">
-            <div class="flex flex-row px-5">
-                <button type="button" class="flex text-white" aria-label="User menu">
-                    <div class="mr-2 text-white">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-person" viewBox="0 0 16 16">
-                            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4Zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10Z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <li><a href="/users/login/" class="text-white">Sign In</a></li>
-                    </div>
-                </button>
-            </div>
-        </div>
-    </nav>
-</div>
+</header>

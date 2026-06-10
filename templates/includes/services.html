@@ -1,0 +1,73 @@
+<!-- Services Grid Section -->
+<section class="py-16 px-6 bg-gray-50">
+    <div class="max-w-7xl mx-auto">
+        <!-- Section Header -->
+        <div class="text-center mb-12">
+            <h5 class="text-cyan-500 text-lg font-semibold tracking-widest uppercase mb-2">
+                {% block services_label %}Our Services{% endblock %}
+            </h5>
+            <h2 class="text-4xl md:text-5xl font-bold text-gray-900">
+                {% block services_title %}Explore Our Professional Services{% endblock %}
+            </h2>
+        </div>
+
+        <!-- Services Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {% block services_list %}
+            <!-- Service Card 1 -->
+            <div class="bg-white rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition transform hover:-translate-y-2">
+                <div class="relative h-48 bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" fill="white" viewBox="0 0 16 16">
+                        <path d="M11 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM8 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm.256 7a4.474 4.474 0 0 1-.426-1.756H6.414l.457.895H7.5a.5.5 0 0 0 .5-.5v-.2a.5.5 0 0 0-.146-.354l-.154-.154a.5.5 0 0 0-.707 0l-.154.154a.5.5 0 0 0-.146.354v.2a.5.5 0 0 0 .5.5h.044l.157-.392A7.02 7.02 0 0 1 8 9.75a7.02 7.02 0 0 1 1.591.261l.157.392h.044a.5.5 0 0 0 .5-.5v-.2a.5.5 0 0 0-.146-.354l-.154-.154a.5.5 0 0 0-.707 0l-.154.154a.5.5 0 0 0-.146.354v.2a.5.5 0 0 0 .5.5h1.043l.457-.895H9.256Z"/>
+                    </svg>
+                </div>
+                <div class="p-6">
+                    <h5 class="text-cyan-500 text-sm font-semibold uppercase tracking-widest mb-2">Service</h5>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Airport Pick-up Assistance</h3>
+                    <p class="text-gray-600 mb-4">Professional airport transportation and assistance for seamless travel experiences.</p>
+                    <div class="flex gap-3">
+                        <a href="/service/airport" class="text-cyan-500 font-semibold hover:text-cyan-600">Read More</a>
+                        <a href="/booking?service=airport" class="text-cyan-500 font-semibold hover:text-cyan-600">Book Now →</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Service Card 2 -->
+            <div class="bg-white rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition transform hover:-translate-y-2">
+                <div class="relative h-48 bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" fill="white" viewBox="0 0 16 16">
+                        <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm.93-9.412-1 4.705c-.07.34.029.646.328.646.3 0 .534-.215.9-.568l.292-.256a.386.386 0 0 0-.064-.586A2.0 2.0 0 0 1 8 7.5c-.8 0-1.538.45-2.292 1.157-.18.147-.393.434-.779.972l-.146.24-.29-.256c-.366-.353-.6-.568-.9-.568-.299 0-.398.306-.328.646l1 4.705a.5.5 0 1 0 .974-.118l-.325-1.3h1.3l-.325 1.3a.5.5 0 1 0 .974.118z"/>
+                    </svg>
+                </div>
+                <div class="p-6">
+                    <h5 class="text-blue-500 text-sm font-semibold uppercase tracking-widest mb-2">Service</h5>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Accommodation Assistance</h3>
+                    <p class="text-gray-600 mb-4">Find and secure suitable accommodation with expert guidance and support.</p>
+                    <div class="flex gap-3">
+                        <a href="/service/accommodation" class="text-cyan-500 font-semibold hover:text-cyan-600">Read More</a>
+                        <a href="/booking?service=accommodation" class="text-cyan-500 font-semibold hover:text-cyan-600">Book Now →</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Service Card 3 -->
+            <div class="bg-white rounded-lg overflow-hidden shadow-lg hover:shadow-2xl transition transform hover:-translate-y-2">
+                <div class="relative h-48 bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" fill="white" viewBox="0 0 16 16">
+                        <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zM5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293 5.354 4.646z"/>
+                    </svg>
+                </div>
+                <div class="p-6">
+                    <h5 class="text-purple-500 text-sm font-semibold uppercase tracking-widest mb-2">Service</h5>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Job Search Assistance</h3>
+                    <p class="text-gray-600 mb-4">Comprehensive job search support and career guidance from industry experts.</p>
+                    <div class="flex gap-3">
+                        <a href="/service/job-search" class="text-cyan-500 font-semibold hover:text-cyan-600">Read More</a>
+                        <a href="/booking?service=job-search" class="text-cyan-500 font-semibold hover:text-cyan-600">Book Now →</a>
+                    </div>
+                </div>
+            </div>
+            {% endblock %}
+        </div>
+    </div>
+</section>

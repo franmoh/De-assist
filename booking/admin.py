@@ -1,9 +1,21 @@
 from django.contrib import admin
-from .models import Booking_History, Package, Airport, Booking, Location
+from .models import Package, Location, Airport, Booking, Booking_History
 
-# Register your models here.
+
+@admin.register(Booking)
+class BookingAdmin(admin.ModelAdmin):
+    list_display  = ('id', 'user', 'selected_package', 'destination', 'booking_status', 'created_at')
+    list_filter   = ('booking_status',)
+    list_editable = ('booking_status',)
+    ordering      = ('-created_at',)
+
+
+@admin.register(Booking_History)
+class BookingHistoryAdmin(admin.ModelAdmin):
+    list_display = ('booking', 'status', 'timestamp')
+    ordering     = ('-timestamp',)
+
+
 admin.site.register(Package)
-admin.site.register(Airport)
-admin.site.register(Booking)
 admin.site.register(Location)
-admin.site.register(Booking_History)
+admin.site.register(Airport)

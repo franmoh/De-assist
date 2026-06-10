@@ -1,10 +1,150 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
+from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
+from django.contrib.auth.models import User
+from django.contrib import messages
+from django.http import HttpResponse
+from users.models import Profile
+from booking.models import Package
+
+
+def _is_htmx(request):
+    return request.headers.get('HX-Request') == 'true'
+
 
 def index(request):
-    return render(request, 'index/index.html')
+    packages = Package.objects.all().order_by('price')
+    return render(request, 'index/index.html', {'packages': packages})
+
+
+def _client_has_active(user):
+    """Return True if the client has any active bookings or appointments."""
+    from booking.models import Booking
+    from appointment.models import Appointment
+    has_booking = Booking.objects.filter(
+        user=user,
+        booking_status__in=['Pending', 'Confirmed']
+    ).exists()
+    if has_booking:
+        return True
+    has_appt = Appointment.objects.filter(
+        appointment__user=user,
+        appointment_status__in=['Confirmed', 'Pending']
+    ).exists()
+    return has_appt
+
 
 def signup(request):
-    return render(request, 'index/signup.html')
+    if request.user.is_authenticated:
+        return redirect('Profile')
+
+    if request.method == 'POST':
+        first_name  = request.POST.get('first_name', '').strip()
+        last_name   = request.POST.get('last_name', '').strip()
+        email       = request.POST.get('email', '').strip()
+        password    = request.POST.get('password', '')
+        password2   = request.POST.get('password2', '')
+
+        error = None
+        if not all([first_name, last_name, email, password, password2]):
+            error = 'All fields are required.'
+        elif password != password2:
+            error = 'Passwords do not match.'
+        elif len(password) < 8:
+            error = 'Password must be at least 8 characters.'
+        elif User.objects.filter(email=email).exists():
+            error = 'An account with that email already exists.'
+
+        if error:
+            if _is_htmx(request):
+                # Return the form partial with the error + pre-filled values
+                return render(request, 'includes/_signup_form.html', {
+                    'auth_error':      error,
+                    'form_first_name': first_name,
+                    'form_last_name':  last_name,
+                    'form_email':      email,
+                })
+            messages.error(request, error)
+            return redirect('index')
+
+        # Success
+        user = User.objects.create_user(
+            username=email, email=email, password=password,
+            first_name=first_name, last_name=last_name,
+        )
+        Profile.objects.create(user=user)
+
+        if _is_htmx(request):
+            # Re-target into the LOGIN form body (not signup), then open login modal
+            response = render(request, 'includes/_login_form.html', {
+                'auth_success': 'Account created! Please sign in.',
+                'form_email':   email,
+            })
+            response['HX-Retarget']           = '#login-form-body'
+            response['HX-Reswap']             = 'innerHTML'
+            response['HX-Trigger-After-Swap'] = 'openLoginModal'
+            return response
+
+        messages.success(request, 'Account created! Please sign in.')
+        return redirect('index')
+
+    # GET — no standalone page
+    return redirect('index')
+
+
+def _role_redirect(user):
+    """Return the URL name to redirect to based on user role."""
+    if user.is_staff:
+        return 'queue'
+    try:
+        _ = user.agent  # raises RelatedObjectDoesNotExist if no Agent profile
+        return 'agent_dashboard'
+    except Exception:
+        pass
+    # Client: send to profile if they have active bookings/appointments
+    if _client_has_active(user):
+        return 'Profile'
+    return 'index'
+
 
 def login(request):
-    return render(request, 'index/login.html')
+    if request.user.is_authenticated:
+        return redirect(_role_redirect(request.user))
+
+    if request.method == 'POST':
+        email    = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '')
+
+        try:
+            lookup   = User.objects.get(email=email)
+            username = lookup.username
+        except User.DoesNotExist:
+            username = email
+
+        user = authenticate(request, username=username, password=password)
+
+        if user is not None:
+            auth_login(request, user)
+            if _is_htmx(request):
+                from django.urls import reverse
+                response = HttpResponse()
+                response['HX-Redirect'] = reverse(_role_redirect(user))
+                return response
+            return redirect(_role_redirect(user))
+        else:
+            if _is_htmx(request):
+                return render(request, 'includes/_login_form.html', {
+                    'auth_error': 'Invalid email or password. Please try again.',
+                    'form_email': email,
+                })
+            messages.error(request, 'Invalid email or password.')
+            return redirect('index')
+
+    # GET — no standalone page
+    return redirect('index')
+
+
+def logout(request):
+    first_name = request.user.first_name
+    auth_logout(request)
+    messages.success(request, f'See you soon, {first_name}!')
+    return redirect('index')

@@ -1,0 +1,48 @@
+{% if auth_error %}
+<div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium bg-red-50 text-red-700 border border-red-200">
+  {{ auth_error }}
+</div>
+{% endif %}
+
+<form hx-post="{% url 'signup' %}"
+      hx-target="#signup-form-body"
+      hx-swap="innerHTML"
+      class="flex flex-col gap-4">
+  {% csrf_token %}
+  <div class="grid gap-3" style="grid-template-columns:1fr 1fr;">
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-semibold text-gray-700">First Name</label>
+      <input type="text" name="first_name" value="{{ form_first_name|default:'' }}" placeholder="John" required
+             class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label class="text-sm font-semibold text-gray-700">Last Name</label>
+      <input type="text" name="last_name" value="{{ form_last_name|default:'' }}" placeholder="Doe" required
+             class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+    </div>
+  </div>
+  <div class="flex flex-col gap-1.5">
+    <label class="text-sm font-semibold text-gray-700">Email Address</label>
+    <input type="email" name="email" value="{{ form_email|default:'' }}" placeholder="you@email.com" required
+           class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+  </div>
+  <div class="flex flex-col gap-1.5">
+    <label class="text-sm font-semibold text-gray-700">Password</label>
+    <input type="password" name="password" placeholder="Min. 8 characters" required
+           class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+  </div>
+  <div class="flex flex-col gap-1.5">
+    <label class="text-sm font-semibold text-gray-700">Confirm Password</label>
+    <input type="password" name="password2" placeholder="Repeat password" required
+           class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition">
+  </div>
+  <button type="submit"
+    class="w-full py-3 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm mt-1">
+    Create Account
+  </button>
+</form>
+
+<p class="text-center text-sm text-gray-500 mt-5">
+  Already have an account?
+  <label for="auth-modal-login" class="text-teal-700 font-semibold cursor-pointer hover:underline">Sign in</label>
+</p>

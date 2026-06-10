@@ -32,10 +32,13 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Application definition
 
 INSTALLED_APPS = [
-    'booking.apps.BookingConfig', # Registered the booking app
-    'appointment.apps.AppointmentConfig', # Registered the appointment app
-    'index.apps.IndexConfig', # Registered the index app
-    'users.apps.UsersConfig', # Registered the users app
+    'booking.apps.BookingConfig',
+    'appointment.apps.AppointmentConfig',
+    'index.apps.IndexConfig',
+    'users.apps.UsersConfig',
+    'payment.apps.PaymentConfig',
+    'booking_queue.apps.BookingQueueConfig',
+    'inquiry.apps.InquiryConfig',
     'theme.apps.ThemeConfig',
     'tailwind',
     'django.contrib.admin',
@@ -70,6 +73,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'users.context_processors.user_profile',
             ],
         },
     },
@@ -131,5 +135,8 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 STATICFILES_DIRS = [BASE_DIR / "assets"]
+
+MEDIA_URL  = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 TAILWIND_APP_NAME = "theme"

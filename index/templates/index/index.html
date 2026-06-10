@@ -1,71 +1,382 @@
 {% extends 'index/main.html' %}
-
 {% block page_content %}
-
 {% load static %}
+
 <div> <!-- Wrapper -->
-    <div class="flex flex-col bg-[url('/static/img/pexels-negativespace.jpg')] bg-cover bg-center h-screen w-full"> <!-- Section 1 -->  
-        <div class=" flex flex-col backdrop-blur-sm bg-white/15 h-screen w-full flex items-center justify-center">
-            <div class="bg-gray-200 p-10 rounded-lg">
-                <div class="flex flex-col items-center justify-center">
-                <h1 class="text-5xl font-bold text-gray-900 mb-4">Welcome to DeAssist</h1>
-                <p class="text-lg text-gray-700 mb-8">Your trusted companion for comprehensive care and support.</p>
 
+  <!-- ── Flash messages (e.g. logout confirmation) ── -->
+  {% if messages %}
+    {% for message in messages %}
+    <div class="w-full px-8 py-3 {% if message.tags == 'error' %}bg-red-600{% else %}bg-teal-700{% endif %}">
+      <div class="max-w-6xl mx-auto flex items-center justify-between gap-4">
+        <p class="text-white text-sm">{{ message }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  {% endif %}
+
+
+  <!-- ─────────────────────────────────────────
+       Section 1: Hero / About
+  ───────────────────────────────────────── -->
+  <div class="bg-gray-100 w-full pt-16">
+    <div class="py-16 px-8">
+      <div class="max-w-6xl mx-auto">
+        <div class="flex lg:flex-row gap-10">
+
+          <!-- Image -->
+          <div class="lg:w-1/2 min-h-[400px] relative">
+            <img
+              class="absolute inset-0 w-full h-full object-cover rounded-2xl"
+              src="{% static 'img/departure_arrival.jpg' %}"
+              alt="DeAssist airport transfer service"
+            />
+          </div>
+
+          <!-- Text -->
+          <div class="lg:w-1/2 flex flex-col justify-center">
+            <h1 class="text-5xl font-bold text-blue-900 mb-5">Welcome to DeAssist</h1>
+            <p class="text-gray-600 mb-4 leading-relaxed">
+              We take the stress out of airport travel. From the moment you land to the moment you depart,
+              our professional drivers and coordinators are with you every step of the way.
+            </p>
+            <p class="text-gray-600 mb-6 leading-relaxed">
+              Whether you need a solo transfer, a family pick-up, or a premium executive ride,
+              DeAssist delivers reliability, comfort, and peace of mind — every time.
+            </p>
+            <div class="grid grid-cols-2 gap-y-3 gap-x-4 mt-8 mb-8">
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Professional Drivers</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> 24/7 Availability</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Flight Tracking</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Fixed Pricing</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Meet & Greet</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Door-to-Door</p>
             </div>
-            <div>
-                <ul class="flex flex gap-4 text-lg font-bold text-gray-900 mt-10">
-                    <li href="#register" class="bg-cyan-500 hover:bg-cyan-700 text-white font-bold py-2 px-4 rounded">Book a Service</li>
-                    <li href="#packages" class="bg-emerald-500 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded">Explore Our Packages</li>
-                    <!-- <li>Learn More</li> -->
-                </ul>
+            <div class="flex gap-4">
+              <a href="#our-services" class="self-start bg-blue-900 hover:bg-blue-700 text-white font-medium py-3 px-8 rounded-lg shadow-md transition-colors">Learn more...</a>
+              <!-- ─────────────────────────────────────────
+               {% if not user.is_authenticated %}
+              <a href="{% url 'login' %}" class="self-start bg-teal-700 hover:bg-teal-600 text-white font-medium py-3 px-8 rounded-lg shadow-md transition-colors">Sign Up/Login</a>
+              {% endif %}
+              ───────────────────────────────────────── -->
             </div>
-            </div>
+          </div>
+
         </div>
-    </div> 
-    <div class="flex flex-col bg-cyan-50 h-screen w-full"><!-- Section 2 -->
-        <div class="flex flex-col pt-10">
-            <!-- Cards -->
-            <div class="flex pt-5 p-5 gap-5 justify-center text-lg font-bold text-gray-900 h-80">
-                <!-- Card 1 -->
-                <div class="card-1 bg-gray-200 w-60 text-center pt-5">
-                    <ul class="flex flex-col items-center">
-                        <li class="w-20 h-20 object-cover hover:scale-110 duration-200">
-                            <img src="{% static 'img/basic.jpg' %}" alt="Basic Package">
-                        </li>
-                        <li><h6>$89.00</h6></li>
-                        <li>Basic Package</li>
-                        <li>Book</li>
-                    </ul>
-                    <ul>
-                        <li class="px-4 py-1 hover:bg-gray-100"><a href="/service/companion-care">Companion Care</a></li>
-                        <li class="px-4 py-1 hover:bg-gray-100"><a href="/service/personal-care">Personal Care</a></li>
-                        <li class="px-4 py-1 hover:bg-gray-100"><a href="/service/errands">Errands & Transportation</a></li>
-                    </ul>
-                </div>
-                <!-- Card 2 -->
-                <div class="card-1 bg-green-200 w-60 text-center pt-5">
-                    <h6>Essential Package</h6>
-                </div>
-                <!-- Card 3 -->
-                <div class="card-1 bg-blue-200 w-60 text-center pt-5">
-                    <h6>Premium Package</h6>
-                </div>
-                <!-- Card 4 -->
-                <div class="card-1 bg-yellow-800 w-60 text-center pt-5">
-                    <h6>Family Pro Package</h6>
-                </div>  
-            </div>
-            <ul class="flex pt-5 p-5 gap-5 justify-center text-lg font-bold text-gray-900 h-80">
-                <div class="bg-gray-200 w-60 text-center pt-5">Basic Package</div>
-                <div class="bg-green-200 w-60 text-center pt-5">Essential Package</div>
-            </ul>
-        </div>  
-    </div> 
-    <div class="flex flex-col bg-green-200 h-screen w-full"><!-- Section 3 -->
+      </div>
+    </div>
+  </div>
+
+<!-- ─────────────────────────────────────────
+     Section 2: Packages
+───────────────────────────────────────── -->
+<div id="our-packages" class="bg-white w-full py-20 px-8">
+  <div class="max-w-6xl mx-auto">
+
+    <div class="text-center mb-12">
+      <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Our Packages</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+      {% for package in packages %}
+
+      {% if forloop.counter == 2 %}
+      <!-- Highlighted card (2nd package) -->
+      <div class="bg-teal-700 hover:bg-teal-600 shadow-md rounded-2xl overflow-hidden flex flex-col">
+        <div class="p-6 flex flex-col flex-1 gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-white bg-white/20 px-3 py-1 rounded-full tracking-wide uppercase">
+              {{ package.name }}
+            </span>
+            <span class="text-xs font-semibold text-teal-700 bg-white px-3 py-1 rounded-full whitespace-nowrap">Most Popular</span>
+          </div>
+          <p class="text-white font-bold text-3xl border-b-2 border-white/40 pb-2 self-start">
+            ${{ package.price }}
+          </p>
+          <p class="text-teal-200 text-xs">per person, one way</p>
+          <p class="text-sm text-white/80 flex-1 mt-2 leading-relaxed">{{ package.description }}</p>
+          <a href="{% url 'booking' %}?package={{ package.id }}"
+             class="flex justify-center items-center mt-4 w-full border bg-white border-transparent text-teal-700 font-semibold py-3 rounded-full shadow-md transition-all duration-200 text-sm hover:bg-gray-100">
+            Book now
+          </a>
+        </div>
+      </div>
+
+      {% else %}
+      <!-- Standard card -->
+      <div class="bg-gray-50 hover:bg-gray-100 rounded-2xl overflow-hidden border border-gray-100 shadow-md flex flex-col">
+        <div class="p-6 flex flex-col flex-1 gap-3">
+          <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1 rounded-full self-start tracking-wide uppercase">
+            {{ package.name }}
+          </span>
+          <p class="text-teal-700 font-bold text-3xl border-b-2 border-teal-700 pb-2 self-start">
+            ${{ package.price }}
+          </p>
+          <p class="text-gray-400 text-xs">per person, one way</p>
+          <p class="text-sm text-gray-600 flex-1 mt-2 leading-relaxed">{{ package.description }}</p>
+          <a href="{% url 'booking' %}?package={{ package.id }}"
+             class="flex justify-center items-center text-white mt-4 w-full border bg-teal-600 hover:bg-teal-700 border-transparent font-semibold py-3 rounded-full shadow-md transition-all duration-200 text-sm">
+            Book now
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+      {% empty %}
+      <div class="col-span-4 text-center text-gray-400 py-10">No packages available yet.</div>
+      {% endfor %}
 
     </div>
-    <div class="flex flex-col bg-red-200 h-screen w-full"><!-- Section 4 -->
-
-    </div>
+  </div>
 </div>
+
+  <!-- ─────────────────────────────────────────
+       Section 3: Services
+  ───────────────────────────────────────── -->
+  <div id="our-services" class="bg-gray-100 w-full py-20 px-8">
+    <div class="max-w-6xl mx-auto">
+
+      <div class="text-center mb-12">
+        <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">What We Do</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+
+        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
+          <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center">
+            <i class="fa fa-plane text-blue-600 text-xl"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-900">Airport Pickup</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Your driver monitors your flight in real time. Whether you land early or late, we'll be there waiting at arrivals with a name board.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
+          <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center">
+            <i class="fa fa-car text-emerald-600 text-xl"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-900">Airport Drop-off</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">We pick you up from your door and get you to your terminal on time, stress-free. No parking hassles, no waiting for taxis.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
+          <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center">
+            <i class="fa fa-exchange text-amber-600 text-xl"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-900">Connecting Transfers</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Tight layover or transit between terminals? We coordinate seamless connections so you never miss a flight.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
+          <div class="w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center">
+            <i class="fa fa-briefcase text-teal-600 text-xl"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-900">Corporate Travel</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Dedicated account management, invoicing, and premium vehicles for business travellers. Consistent, professional, discreet.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
+          <div class="w-12 h-12 bg-pink-50 rounded-xl flex items-center justify-center">
+            <i class="fa fa-users text-pink-600 text-xl"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-900">Group Transfers</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Travelling with family or a team? Our large-capacity vehicles keep your group together from arrival to destination.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
+          <div class="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center">
+            <i class="fa fa-clock-o text-purple-600 text-xl"></i>
+          </div>
+          <h3 class="text-lg font-bold text-gray-900">24/7 On-Demand</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Early morning, late night, public holidays — we operate around the clock so your schedule is never a problem.</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ─────────────────────────────────────────
+       Section 4: Testimonials
+  ───────────────────────────────────────── -->
+  <div class="bg-white w-full py-20 px-8">
+    <div class="max-w-6xl mx-auto">
+
+      <div class="text-center mb-12">
+        <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Reviews</span>
+        <h2 class="text-4xl font-bold text-gray-900 mt-2">What Our Clients Say</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+
+        <div class="bg-gray-50 rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
+          <div class="flex gap-1 text-amber-400 text-sm">
+            <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i>
+          </div>
+          <p class="text-gray-600 text-sm leading-relaxed italic">"The driver was waiting before I even got through customs. Spotless car, very professional. Will use DeAssist every trip."</p>
+          <div class="flex items-center gap-3 mt-auto pt-4 border-t border-gray-200">
+            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center font-bold text-blue-600 text-sm">JM</div>
+            <div>
+              <p class="text-sm font-semibold text-gray-900">James M.</p>
+              <p class="text-xs text-gray-400">Business Traveller</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
+          <div class="flex gap-1 text-amber-400 text-sm">
+            <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i>
+          </div>
+          <p class="text-gray-600 text-sm leading-relaxed italic">"Travelled with my two kids and all our luggage. The family van was perfect — so much easier than trying to get a taxi at the airport."</p>
+          <div class="flex items-center gap-3 mt-auto pt-4 border-t border-gray-200">
+            <div class="w-10 h-10 rounded-full bg-pink-100 flex items-center justify-center font-bold text-pink-600 text-sm">SL</div>
+            <div>
+              <p class="text-sm font-semibold text-gray-900">Sarah L.</p>
+              <p class="text-xs text-gray-400">Family Traveller</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
+          <div class="flex gap-1 text-amber-400 text-sm">
+            <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star-half-o"></i>
+          </div>
+          <p class="text-gray-600 text-sm leading-relaxed italic">"I had a very early flight and they were on time, no issues. Booking was simple and the price was exactly what was quoted. No surprises."</p>
+          <div class="flex items-center gap-3 mt-auto pt-4 border-t border-gray-200">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center font-bold text-emerald-600 text-sm">RK</div>
+            <div>
+              <p class="text-sm font-semibold text-gray-900">Ravi K.</p>
+              <p class="text-xs text-gray-400">Frequent Flyer</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ─────────────────────────────────────────
+       Section 5: FAQ
+  ───────────────────────────────────────── -->
+  <div id="help" class="bg-gray-100 w-full py-20 px-8">
+    <div class="max-w-3xl mx-auto">
+
+      <div class="text-center mb-12">
+        <span class="text-blue-600 text-sm font-semibold uppercase tracking-widest">Help</span>
+        <h2 class="text-4xl font-bold text-gray-900 mt-2">Frequently Asked Questions</h2>
+      </div>
+
+      <div class="space-y-4">
+
+        <details class="bg-white rounded-2xl shadow-md border border-gray-100 group">
+          <summary class="flex items-center justify-between p-6 cursor-pointer font-semibold text-gray-900 list-none">
+            How do I book a transfer?
+            <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
+          </summary>
+          <p class="px-6 pb-6 text-gray-500 text-sm leading-relaxed">Simply click "Book a Service", enter your flight details and pickup location, choose your package, and confirm. You'll receive a booking confirmation by email within minutes.</p>
+        </details>
+
+        <details class="bg-white rounded-2xl shadow-md border border-gray-100 group">
+          <summary class="flex items-center justify-between p-6 cursor-pointer font-semibold text-gray-900 list-none">
+            What happens if my flight is delayed?
+            <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
+          </summary>
+          <p class="px-6 pb-6 text-gray-500 text-sm leading-relaxed">We track all flights in real time. If your flight is delayed, your driver will automatically adjust their arrival time. There are no additional charges for flight delays — we've got you covered.</p>
+        </details>
+
+        <details class="bg-white rounded-2xl shadow-md border border-gray-100 group">
+          <summary class="flex items-center justify-between p-6 cursor-pointer font-semibold text-gray-900 list-none">
+            Can I cancel or modify my booking?
+            <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
+          </summary>
+          <p class="px-6 pb-6 text-gray-500 text-sm leading-relaxed">Yes. Cancellations or changes made more than 24 hours before your transfer are free of charge. Changes within 24 hours may incur a small fee depending on your package.</p>
+        </details>
+
+        <details class="bg-white rounded-2xl shadow-md border border-gray-100 group">
+          <summary class="flex items-center justify-between p-6 cursor-pointer font-semibold text-gray-900 list-none">
+            Are child seats available?
+            <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
+          </summary>
+          <p class="px-6 pb-6 text-gray-500 text-sm leading-relaxed">Yes, child seats are available on request for Family and Premium packages. Please mention this when booking so we can ensure the correct seat is fitted for your child's age and weight.</p>
+        </details>
+
+        <details class="bg-white rounded-2xl shadow-md border border-gray-100 group">
+          <summary class="flex items-center justify-between p-6 cursor-pointer font-semibold text-gray-900 list-none">
+            Do you operate 24/7?
+            <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
+          </summary>
+          <p class="px-6 pb-6 text-gray-500 text-sm leading-relaxed">Yes. DeAssist operates 24 hours a day, 7 days a week, including public holidays. No matter when your flight arrives or departs, we'll be there.</p>
+        </details>
+
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ─────────────────────────────────────────
+       Section 6: Contact Form
+  ───────────────────────────────────────── -->
+  <div id="get-in-touch" class="bg-white w-full py-20 px-8">
+    <div class="max-w-3xl mx-auto">
+
+      <div class="text-center mb-12">
+        <span class="text-blue-600 text-sm font-semibold uppercase tracking-widest">Get In Touch</span>
+        <p class="text-gray-500 mt-3">Have a question? Send us a message and we'll get back to you at the earliest.</p>
+      </div>
+
+      <div class="bg-gray-50 rounded-2xl p-10 shadow-md border border-gray-100">
+        <form method="POST" action="{% url 'submit_inquiry' %}" class="flex flex-col gap-5">
+          {% csrf_token %}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div class="flex flex-col gap-1">
+              <label class="text-sm font-medium text-gray-700">First Name</label>
+              <input type="text" name="first_name" placeholder="John"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-sm font-medium text-gray-700">Last Name</label>
+              <input type="text" name="last_name" placeholder="Doe"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Email Address</label>
+            <input type="email" name="email" placeholder="john@example.com"
+              class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Subject</label>
+            <select name="subject"
+              class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+              <option value="">Select a topic</option>
+              <option value="booking">New Booking Enquiry</option>
+              <option value="modify">Modify / Cancel Booking</option>
+              <option value="corporate">Corporate Account</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-sm font-medium text-gray-700">Message</label>
+            <textarea name="message" rows="5" placeholder="Tell us how we can help..."
+              class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-none"></textarea>
+          </div>
+
+          <button type="submit">
+            <div class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-xl transition-colors text-sm tracking-wide">
+            Send Message
+            </div>
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+</div> <!-- End Wrapper -->
+
 {% endblock %}

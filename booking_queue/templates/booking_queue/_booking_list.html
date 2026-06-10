@@ -1,0 +1,211 @@
+{% if bookings %}
+  <div class="flex flex-col gap-3">
+    {% for booking in bookings %}
+
+    <!-- Expand toggle — MUST immediately precede .exp-card -->
+    <input type="checkbox" id="bk-exp-{{ booking.id }}" class="exp-toggle">
+
+    <div class="exp-card p-4 bg-gray-50 rounded-xl border border-gray-100">
+
+      <!-- ── Always-visible header ── -->
+      <label for="bk-exp-{{ booking.id }}"
+             class="flex items-start justify-between gap-4 cursor-pointer select-none">
+        <div class="flex flex-col gap-1 flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <p class="text-sm font-bold text-gray-900">
+              {{ booking.user.get_full_name }}
+              <span class="font-normal text-gray-400">·</span>
+              <span class="font-normal text-gray-600 text-xs">{{ booking.user.email }}</span>
+            </p>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 tracking-widest">
+              Booking Ref: {{ booking.booking_number }}
+            </span>
+          </div>
+          <p class="text-sm text-gray-700 font-semibold">{{ booking.selected_package.name }}
+            <span class="font-normal text-gray-400 text-xs">— ${{ booking.selected_package.price }}</span>
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <span class="text-xs font-semibold px-3 py-1 rounded-full
+            {% if booking.booking_status == 'Pending' %}bg-yellow-100 text-yellow-700
+            {% elif booking.booking_status == 'Confirmed' %}bg-teal-100 text-teal-700
+            {% elif booking.booking_status == 'Cancelled' %}bg-red-100 text-red-600
+            {% elif booking.booking_status == 'Completed' %}bg-gray-200 text-gray-600
+            {% else %}bg-gray-100 text-gray-600{% endif %}">
+            {{ booking.booking_status }}
+          </span>
+          <!-- Chevron -->
+          <svg class="exp-chevron w-4 h-4 text-gray-400 flex-shrink-0 transition-transform duration-200"
+               xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </div>
+      </label>
+
+      <!-- ── Expandable details ── -->
+      <div class="exp-body mt-4 pt-4 border-t border-gray-100">
+        <div class="flex flex-col gap-1 text-xs text-gray-500 mb-3">
+          <p>
+            <span class="font-medium text-gray-600">Route:</span>
+            {{ booking.country_of_origin }} → {{ booking.destination.city }}, {{ booking.destination.province }}
+          </p>
+          <p>
+            <span class="font-medium text-gray-600">Airport:</span>
+            {{ booking.pickup_airport.airports_name }} ({{ booking.pickup_airport.airports_code }})
+          </p>
+          <p>
+            <span class="font-medium text-gray-600">Pickup:</span>
+            {{ booking.pickup_date_n_time|date:"M j, Y — g:i A" }}
+          </p>
+          <p>
+            <span class="font-medium text-gray-600">Submitted:</span>
+            {{ booking.created_at|date:"M j, Y — g:i A" }}
+          </p>
+        </div>
+
+        <!-- Badges row -->
+        <div class="flex items-center gap-2 flex-wrap mb-3">
+          {% if booking.payment %}
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full
+              {% if booking.payment.payment_status == 'Confirmed' %}bg-teal-100 text-teal-700
+              {% elif booking.payment.payment_status == 'Failed' %}bg-red-100 text-red-600
+              {% else %}bg-yellow-100 text-yellow-700{% endif %}">
+              Payment: {{ booking.payment.payment_status }}
+            </span>
+            {% if booking.payment.user_confirmed_payment %}
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                Client Confirmed
+              </span>
+              {% if booking.payment.proof_of_payment %}
+                <a href="{{ booking.payment.proof_of_payment.url }}" target="_blank"
+                   class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 hover:underline">
+                  View Proof
+                </a>
+              {% endif %}
+            {% else %}
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">
+                Awaiting Client Payment
+              </span>
+            {% endif %}
+            {% if booking.payment.confirmed_by %}
+              <span class="text-xs text-gray-400">
+                by {{ booking.payment.confirmed_by.get_full_name }} · {{ booking.payment.confirmed_at|date:"M j, Y" }}
+              </span>
+            {% endif %}
+          {% else %}
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">No Payment Record</span>
+          {% endif %}
+
+          {% with appt=booking.appointment_set.first %}
+            {% if appt %}
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-600">
+                Agent: {{ appt.agent.user.get_full_name }}
+              </span>
+            {% endif %}
+          {% endwith %}
+        </div>
+
+        <!-- Action buttons -->
+        <div class="flex gap-2 flex-wrap">
+          {% if booking.booking_status == 'Pending' %}
+            {% if booking.payment.user_confirmed_payment %}
+              <label for="confirm-modal-{{ booking.id }}"
+                 class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white cursor-pointer transition-colors">
+                Confirm Payment
+              </label>
+            {% else %}
+              <span class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed"
+                    title="Awaiting client payment submission">
+                Awaiting Client Payment
+              </span>
+            {% endif %}
+          {% endif %}
+
+          {% if booking.booking_status == 'Confirmed' %}
+            <label for="assign-modal-{{ booking.id }}"
+               class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-blue-400 text-blue-600 hover:bg-blue-400 hover:text-white cursor-pointer transition-colors">
+              Reassign Agent
+            </label>
+          {% endif %}
+        </div>
+      </div><!-- /exp-body -->
+
+    </div><!-- /exp-card -->
+
+    <!-- Confirm Payment Modal — checkbox MUST immediately precede overlay -->
+    <input type="checkbox" id="confirm-modal-{{ booking.id }}" class="modal-toggle">
+    <div class="modal-overlay">
+      <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md mx-4 relative">
+        <label for="confirm-modal-{{ booking.id }}" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 cursor-pointer text-lg font-bold">✕</label>
+        <h4 class="text-lg font-bold text-gray-900 mb-1">Confirm Payment</h4>
+        <p class="text-sm text-gray-500 mb-5">
+          Booking Ref: {{ booking.booking_number }} — {{ booking.user.get_full_name }}<br>
+          <span class="font-semibold text-gray-700">{{ booking.selected_package.name }} — ${{ booking.selected_package.price }}</span>
+        </p>
+        <form method="POST" action="{% url 'confirm_payment' booking.id %}" class="flex flex-col gap-4">
+          {% csrf_token %}
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">
+              Assign Agent <span class="text-gray-400 font-normal">(optional)</span>
+            </label>
+            <select name="agent_id"
+                    class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">Auto-assign first available</option>
+              {% for agent in agents %}
+                <option value="{{ agent.id }}">{{ agent.user.get_full_name }} ({{ agent.agent_id }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="flex gap-3">
+            <button type="submit"
+              class="flex-1 py-3 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+              Confirm & Activate Booking
+            </button>
+            <label for="confirm-modal-{{ booking.id }}"
+              class="px-5 py-3 border-2 border-gray-200 text-gray-500 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm cursor-pointer">
+              Cancel
+            </label>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Reassign Agent Modal -->
+    <input type="checkbox" id="assign-modal-{{ booking.id }}" class="modal-toggle">
+    <div class="modal-overlay">
+      <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md mx-4 relative">
+        <label for="assign-modal-{{ booking.id }}" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 cursor-pointer text-lg font-bold">✕</label>
+        <h4 class="text-lg font-bold text-gray-900 mb-1">Reassign Agent</h4>
+        <p class="text-sm text-gray-500 mb-5">Booking Ref: {{ booking.booking_number }} — {{ booking.user.get_full_name }}</p>
+        <form method="POST" action="{% url 'assign_agent' booking.id %}" class="flex flex-col gap-4">
+          {% csrf_token %}
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-semibold text-gray-700">Select Agent</label>
+            <select name="agent_id" required
+                    class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">— choose agent —</option>
+              {% for agent in agents %}
+                <option value="{{ agent.id }}">{{ agent.user.get_full_name }} ({{ agent.agent_id }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="flex gap-3">
+            <button type="submit"
+              class="flex-1 py-3 bg-blue-700 hover:bg-blue-600 text-white font-semibold rounded-xl transition-colors text-sm">
+              Update Agent
+            </button>
+            <label for="assign-modal-{{ booking.id }}"
+              class="px-5 py-3 border-2 border-gray-200 text-gray-500 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm cursor-pointer">
+              Cancel
+            </label>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="text-sm text-gray-400 py-2">{{ empty_label }}</p>
+{% endif %}
