@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Booking Queue — De'assist Staff{% endblock %}
+{% block title %}Booking Queue → De'assist Staff{% endblock %}
 
 {% block head_extra %}
 <style>
@@ -17,30 +17,50 @@
   .exp-toggle:checked + .exp-card .exp-chevron { transform: rotate(180deg); }
 
   /* ── Booking tabs ── */
-  #bk-all, #bk-pending, #bk-confirmed, #bk-cancelled, #bk-completed { display: none; }
-  #bk-panel-all, #bk-panel-pending, #bk-panel-confirmed, #bk-panel-cancelled, #bk-panel-completed { display: none; }
+  #bk-all, #bk-pending, #bk-confirmed, #bk-cancelled { display: none; }
+  #bk-panel-all, #bk-panel-pending, #bk-panel-confirmed, #bk-panel-cancelled { display: none; }
   #bk-all:checked      ~ .bk-tab-bar label[for="bk-all"]       { background:#1d4ed8; color:#fff; }
   #bk-pending:checked  ~ .bk-tab-bar label[for="bk-pending"]   { background:#b45309; color:#fff; }
   #bk-confirmed:checked~ .bk-tab-bar label[for="bk-confirmed"] { background:#0f766e; color:#fff; }
   #bk-cancelled:checked~ .bk-tab-bar label[for="bk-cancelled"] { background:#b91c1c; color:#fff; }
-  #bk-completed:checked~ .bk-tab-bar label[for="bk-completed"] { background:#374151; color:#fff; }
   #bk-all:checked       ~ .bk-content #bk-panel-all       { display: block; }
   #bk-pending:checked   ~ .bk-content #bk-panel-pending   { display: block; }
   #bk-confirmed:checked ~ .bk-content #bk-panel-confirmed { display: block; }
   #bk-cancelled:checked ~ .bk-content #bk-panel-cancelled { display: block; }
-  #bk-completed:checked ~ .bk-content #bk-panel-completed { display: block; }
+
+  /* ── Booking History expand/collapse ── */
+  #bh-toggle, #bh-panel { display: none; }
+  #bh-toggle:checked ~ #bh-panel { display: block; }
+  #bh-toggle:checked ~ div label[for="bh-toggle"] .bh-chevron { transform: rotate(180deg); }
 
   /* ── Appointment tabs ── */
-  #ap-all, #ap-confirmed, #ap-completed, #ap-cancelled { display: none; }
-  #ap-panel-all, #ap-panel-confirmed, #ap-panel-completed, #ap-panel-cancelled { display: none; }
+  #ap-all, #ap-requested, #ap-confirmed, #ap-cancelled { display: none; }
+  #ap-panel-all, #ap-panel-requested, #ap-panel-confirmed, #ap-panel-cancelled { display: none; }
   #ap-all:checked       ~ .ap-tab-bar label[for="ap-all"]       { background:#1d4ed8; color:#fff; }
+  #ap-requested:checked ~ .ap-tab-bar label[for="ap-requested"] { background:#d97706; color:#fff; }
   #ap-confirmed:checked ~ .ap-tab-bar label[for="ap-confirmed"] { background:#0f766e; color:#fff; }
-  #ap-completed:checked ~ .ap-tab-bar label[for="ap-completed"] { background:#374151; color:#fff; }
   #ap-cancelled:checked ~ .ap-tab-bar label[for="ap-cancelled"] { background:#b91c1c; color:#fff; }
   #ap-all:checked       ~ .ap-content #ap-panel-all       { display: block; }
+  #ap-requested:checked ~ .ap-content #ap-panel-requested { display: block; }
   #ap-confirmed:checked ~ .ap-content #ap-panel-confirmed { display: block; }
-  #ap-completed:checked ~ .ap-content #ap-panel-completed { display: block; }
   #ap-cancelled:checked ~ .ap-content #ap-panel-cancelled { display: block; }
+
+  /* ── Appointment History expand/collapse ── */
+  #ah-toggle, #ah-panel { display: none; }
+  #ah-toggle:checked ~ #ah-panel { display: block; }
+  #ah-toggle:checked ~ div label[for="ah-toggle"] .ah-chevron { transform: rotate(180deg); }
+
+  /* ── Search bar collapse/expand ── */
+  #search-toggle { display: none; }
+  #search-bar    { display: none; }
+  #search-toggle:checked ~ #search-bar { display: block; }
+  #search-toggle:checked ~ .queue-header label[for="search-toggle"] svg { color: #0f766e; }
+
+  /* ── Search result item expand ── */
+  .sr-toggle { display: none; }
+  .sr-body   { display: none; }
+  .sr-toggle:checked + .sr-card .sr-body    { display: block; }
+  .sr-toggle:checked + .sr-card .sr-chevron { transform: rotate(180deg); }
 </style>
 {% endblock %}
 
@@ -48,8 +68,11 @@
 <div class="bg-gray-100 w-full" style="padding-top:5rem;">
   <div class="max-w-7xl mx-auto px-6 py-10">
 
+    <!-- Search toggle (must be before header for CSS ~ sibling selector) -->
+    <input type="checkbox" id="search-toggle">
+
     <!-- Header -->
-    <div class="flex items-center justify-between mb-8">
+    <div class="queue-header flex items-center justify-between mb-6">
       <div>
         <span class="text-blue-900 text-xs font-semibold uppercase tracking-widest">Staff Portal</span>
         <h1 class="text-2xl font-bold text-gray-900 mt-0.5">Booking Queue</h1>
@@ -57,18 +80,43 @@
       <div class="flex items-center gap-3">
         <a href="{% url 'inquiry_queue' %}" class="text-sm font-semibold text-purple-700 hover:underline">Inquiries →</a>
         <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-blue-100 text-blue-700">Staff Only</span>
+        <!-- Search icon toggle -->
+        <label for="search-toggle"
+               class="w-9 h-9 flex items-center justify-center rounded-full bg-white border border-gray-200 shadow-sm cursor-pointer hover:border-teal-400 transition-colors"
+               title="Search bookings & appointments">
+          <svg class="w-4 h-4 text-gray-500 transition-colors" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+          </svg>
+        </label>
       </div>
     </div>
 
-    {% if messages %}
-      {% for message in messages %}
-      <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
-        {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
-        {% else %}bg-teal-50 text-teal-700 border border-teal-200{% endif %}">
-        {{ message }}
+    <!-- Collapsible search bar -->
+    <div id="search-bar" class="mb-6">
+      <div class="relative">
+        <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+        </svg>
+        <input type="text"
+               id="queue-search"
+               name="q"
+               placeholder="Search by booking ref or name…"
+               autocomplete="off"
+               hx-get="{% url 'queue_search' %}"
+               hx-trigger="input changed delay:350ms, search"
+               hx-target="#search-results"
+               hx-swap="innerHTML"
+               class="w-full pl-10 pr-10 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 shadow-sm">
+        <!-- Close / clear -->
+        <label for="search-toggle"
+               class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer text-lg font-bold leading-none"
+               title="Close search">✕</label>
       </div>
-      {% endfor %}
-    {% endif %}
+      <div id="search-results"></div>
+    </div>
+
+
 
     <div class="flex flex-col lg:flex-row gap-6 items-start">
 
@@ -117,7 +165,7 @@
               {% if entry.performed_by %}
               <p class="text-xs text-gray-400">By: <span class="font-semibold text-gray-600">{{ entry.performed_by.get_full_name }}</span></p>
               {% endif %}
-              <p class="text-xs text-gray-400">{{ entry.timestamp|date:"M j, Y — g:i A" }}</p>
+              <p class="text-xs text-gray-400">{{ entry.timestamp|date:"M j, Y → g:i A" }}</p>
             </div>
             {% endif %}
             {% empty %}
@@ -133,7 +181,11 @@
           <h3 class="text-xs font-bold text-gray-900 uppercase tracking-widest">Agents</h3>
           {% if agents %}
             {% for agent in agents %}
-            <div class="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0">
+            <button type="button"
+                    hx-get="{% url 'agent_card' agent.id %}"
+                    hx-target="#agent-modal-container"
+                    hx-swap="innerHTML"
+                    class="flex items-center gap-3 py-2 border-b border-gray-50 last:border-0 w-full text-left bg-transparent border-0 cursor-pointer hover:bg-gray-50 rounded-lg px-1 transition-colors">
               <div class="w-8 h-8 rounded-full bg-teal-700 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                 {{ agent.user.first_name|first|upper }}{{ agent.user.last_name|first|upper }}
               </div>
@@ -141,7 +193,10 @@
                 <p class="text-sm font-semibold text-gray-900 truncate">{{ agent.user.get_full_name }}</p>
                 <p class="text-xs text-gray-400">ID: {{ agent.agent_id }}</p>
               </div>
-            </div>
+              <svg class="w-3.5 h-3.5 text-gray-300 ml-auto flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+              </svg>
+            </button>
             {% endfor %}
           {% else %}
             <p class="text-sm text-gray-400">No agents registered yet.</p>
@@ -155,7 +210,7 @@
       <div class="flex-1 flex flex-col gap-6">
 
         <!-- ═══════════════════════════════════════════════════════════════════
-             BOOKINGS — tabbed by status
+             BOOKINGS → tabbed by status
              Radio inputs MUST be siblings of both .bk-tab-bar and .bk-content
         ════════════════════════════════════════════════════════════════════ -->
         <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
@@ -166,7 +221,6 @@
           <input type="radio" id="bk-pending"   name="bk-tab" {% if bk_default == 'pending' %}checked{% endif %}>
           <input type="radio" id="bk-confirmed" name="bk-tab" {% if bk_default == 'confirmed' %}checked{% endif %}>
           <input type="radio" id="bk-cancelled" name="bk-tab">
-          <input type="radio" id="bk-completed" name="bk-tab">
 
           <!-- Tab bar -->
           <div class="bk-tab-bar flex flex-wrap gap-2 mb-5">
@@ -182,48 +236,35 @@
             <label for="bk-cancelled" class="px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer border border-gray-200 bg-white text-slate-600 hover:border-red-400 transition-colors">
               Cancelled <span class="ml-1 opacity-60">{{ cancelled_bookings.count }}</span>
             </label>
-            <label for="bk-completed" class="px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer border border-gray-200 bg-white text-slate-600 hover:border-gray-400 transition-colors">
-              Completed <span class="ml-1 opacity-60">{{ completed_bookings.count }}</span>
-            </label>
           </div>
 
           <!-- Tab panels -->
           <div class="bk-content">
-
-            <!-- ALL -->
             <div id="bk-panel-all">
-              {% include "booking_queue/_booking_list.html" with bookings=all_bookings empty_label="No bookings found." %}
+              {% include "booking_queue/_booking_list.html" with bookings=all_bookings empty_label="No bookings found." panel_id="bkall" %}
             </div>
-            <!-- PENDING -->
             <div id="bk-panel-pending">
-              {% include "booking_queue/_booking_list.html" with bookings=pending_bookings empty_label="No pending bookings." %}
+              {% include "booking_queue/_booking_list.html" with bookings=pending_bookings empty_label="No pending bookings." panel_id="bkpend" %}
             </div>
-            <!-- CONFIRMED -->
             <div id="bk-panel-confirmed">
-              {% include "booking_queue/_booking_list.html" with bookings=confirmed_bookings empty_label="No confirmed bookings." %}
+              {% include "booking_queue/_booking_list.html" with bookings=confirmed_bookings empty_label="No confirmed bookings." panel_id="bkconf" %}
             </div>
-            <!-- CANCELLED -->
             <div id="bk-panel-cancelled">
-              {% include "booking_queue/_booking_list.html" with bookings=cancelled_bookings empty_label="No cancelled bookings." %}
+              {% include "booking_queue/_booking_list.html" with bookings=cancelled_bookings empty_label="No cancelled bookings." panel_id="bkcanc" %}
             </div>
-            <!-- COMPLETED -->
-            <div id="bk-panel-completed">
-              {% include "booking_queue/_booking_list.html" with bookings=completed_bookings empty_label="No completed bookings." %}
-            </div>
-
           </div><!-- /bk-content -->
         </div>
 
         <!-- ═══════════════════════════════════════════════════════════════════
-             APPOINTMENTS — tabbed by status
+             APPOINTMENTS → tabbed by status
         ════════════════════════════════════════════════════════════════════ -->
         <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
           <h3 class="text-lg font-bold text-gray-900 mb-4">Appointments</h3>
 
           <!-- Radio controls -->
           <input type="radio" id="ap-all"       name="ap-tab" {% if ap_default == 'all' %}checked{% endif %}>
+          <input type="radio" id="ap-requested" name="ap-tab" {% if ap_default == 'requested' %}checked{% endif %}>
           <input type="radio" id="ap-confirmed" name="ap-tab" {% if ap_default == 'confirmed' %}checked{% endif %}>
-          <input type="radio" id="ap-completed" name="ap-tab">
           <input type="radio" id="ap-cancelled" name="ap-tab">
 
           <!-- Tab bar -->
@@ -231,11 +272,16 @@
             <label for="ap-all"       class="px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer border border-gray-200 bg-white text-slate-600 hover:border-blue-400 transition-colors">
               All <span class="ml-1 opacity-60">{{ all_appointments.count }}</span>
             </label>
+            <label for="ap-requested" class="px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer border border-amber-300 bg-white text-amber-700 hover:border-amber-500 transition-colors">
+              Requested
+              {% if requested_appointments.count %}
+              <span class="ml-1 inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500 text-white text-xs font-bold">{{ requested_appointments.count }}</span>
+              {% else %}
+              <span class="ml-1 opacity-60">0</span>
+              {% endif %}
+            </label>
             <label for="ap-confirmed" class="px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer border border-gray-200 bg-white text-slate-600 hover:border-teal-400 transition-colors">
               Confirmed <span class="ml-1 opacity-60">{{ confirmed_appointments.count }}</span>
-            </label>
-            <label for="ap-completed" class="px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer border border-gray-200 bg-white text-slate-600 hover:border-gray-400 transition-colors">
-              Completed <span class="ml-1 opacity-60">{{ completed_appointments.count }}</span>
             </label>
             <label for="ap-cancelled" class="px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer border border-gray-200 bg-white text-slate-600 hover:border-red-400 transition-colors">
               Cancelled <span class="ml-1 opacity-60">{{ cancelled_appointments.count }}</span>
@@ -245,18 +291,298 @@
           <!-- Tab panels -->
           <div class="ap-content">
             <div id="ap-panel-all">
-              {% include "booking_queue/_appt_list.html" with appts=all_appointments empty_label="No appointments found." %}
+              {% include "booking_queue/_appt_list.html" with appts=all_appointments empty_label="No appointments found." panel_id="apall" %}
+            </div>
+            <div id="ap-panel-requested">
+              {% if requested_appointments %}
+                <div class="flex flex-col gap-3">
+                  {% for appt in requested_appointments %}
+                  <input type="checkbox" id="apreq-exp-{{ appt.id }}" class="exp-toggle">
+                  <div class="exp-card p-4 bg-amber-50 rounded-xl border border-amber-200">
+                    <label for="apreq-exp-{{ appt.id }}"
+                           class="flex items-start justify-between gap-4 cursor-pointer select-none">
+                      <div class="flex flex-col gap-1 flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <p class="text-sm font-bold text-gray-900">{{ appt.appointment.user.get_full_name }}</p>
+                          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 tracking-widest">{{ appt.booking_number }}</span>
+                        </div>
+                        <p class="text-xs text-gray-500">{{ appt.appointment.user.email }}</p>
+                        <p class="text-sm text-gray-700 font-medium">{{ appt.appointment.selected_package.name }}</p>
+                        <p class="text-xs text-amber-700 font-semibold mt-0.5">
+                          Requested by: {{ appt.agent.user.get_full_name }} ({{ appt.agent.agent_id }})
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-700">Pending Approval</span>
+                        <svg class="exp-chevron w-4 h-4 text-gray-400 transition-transform duration-200"
+                             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                             stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                      </div>
+                    </label>
+                    <div class="exp-body mt-4 pt-4 border-t border-amber-100">
+                      <div class="flex flex-col gap-1 text-xs text-gray-500 mb-3">
+                        <p><span class="font-medium text-gray-600">Route:</span> {{ appt.appointment.country_of_origin }} → {{ appt.appointment.destination.city }}, {{ appt.appointment.destination.province }}</p>
+                        <p><span class="font-medium text-gray-600">Airport:</span> {{ appt.appointment.pickup_airport.airports_name }} ({{ appt.appointment.pickup_airport.airports_code }})</p>
+                        <p><span class="font-medium text-gray-600">Pickup:</span> {{ appt.appointment.pickup_date_n_time|date:"M j, Y, g:i A" }}</p>
+                        <p><span class="font-medium text-gray-600">Requested:</span> {{ appt.confirmation_time|date:"M j, Y, g:i A" }}</p>
+                      </div>
+                      <!-- Approve / Reassign actions -->
+                      <div class="flex gap-2 flex-wrap mt-2">
+                        <form method="POST" action="{% url 'approve_request' appt.id %}">
+                          {% csrf_token %}
+                          <button type="submit"
+                                  class="px-4 py-2 bg-teal-700 hover:bg-teal-600 text-white text-xs font-semibold rounded-lg transition-colors">
+                            Approve & Assign
+                          </button>
+                        </form>
+                        <!-- Staff can still force-assign a different agent -->
+                        <input type="checkbox" id="apreq-assign-{{ appt.id }}" class="modal-toggle">
+                        <label for="apreq-assign-{{ appt.id }}"
+                               class="px-4 py-2 border-2 border-gray-300 text-gray-600 text-xs font-semibold rounded-lg hover:border-gray-500 cursor-pointer transition-colors">
+                          Reassign Agent
+                        </label>
+                        <div class="modal-overlay">
+                          <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm mx-4 relative">
+                            <label for="apreq-assign-{{ appt.id }}" class="absolute top-3 right-4 text-gray-400 hover:text-gray-700 cursor-pointer text-lg font-bold">✕</label>
+                            <h4 class="text-base font-bold text-gray-900 mb-4">Assign Different Agent</h4>
+                            <form method="POST" action="{% url 'assign_agent' appt.appointment.id %}">
+                              {% csrf_token %}
+                              <select name="agent_id" class="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 mb-4 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                <option value="">Select agent</option>
+                                {% for agent in agents %}
+                                <option value="{{ agent.id }}" {% if agent == appt.agent %}selected{% endif %}>
+                                  {{ agent.user.get_full_name }} ({{ agent.agent_id }})
+                                </option>
+                                {% endfor %}
+                              </select>
+                              <button type="submit" class="w-full py-2.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl text-sm transition-colors">
+                                Assign
+                              </button>
+                            </form>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <p class="text-sm text-gray-400 py-2">No pending agent requests.</p>
+              {% endif %}
             </div>
             <div id="ap-panel-confirmed">
-              {% include "booking_queue/_appt_list.html" with appts=confirmed_appointments empty_label="No confirmed appointments." %}
-            </div>
-            <div id="ap-panel-completed">
-              {% include "booking_queue/_appt_list.html" with appts=completed_appointments empty_label="No completed appointments." %}
+              {% include "booking_queue/_appt_list.html" with appts=confirmed_appointments empty_label="No confirmed appointments." panel_id="apconf" %}
             </div>
             <div id="ap-panel-cancelled">
-              {% include "booking_queue/_appt_list.html" with appts=cancelled_appointments empty_label="No cancelled appointments." %}
+              {% include "booking_queue/_appt_list.html" with appts=cancelled_appointments empty_label="No cancelled appointments." panel_id="apcanc" %}
             </div>
           </div><!-- /ap-content -->
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             BOOKING HISTORY → completed bookings (collapsible list + per-item expand)
+        ════════════════════════════════════════════════════════════════════ -->
+        <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+
+          <input type="checkbox" id="bh-toggle">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <h3 class="text-lg font-bold text-gray-900">Booking History</h3>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-500">
+                {{ booking_history.count }} completed
+              </span>
+            </div>
+            <label for="bh-toggle" class="flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-gray-700 cursor-pointer select-none transition-colors">
+              <span>View</span>
+              <svg class="bh-chevron w-4 h-4 transition-transform duration-200"
+                   xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                   stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </label>
+          </div>
+
+          <div id="bh-panel" class="mt-5">
+            {% if booking_history %}
+              <div class="flex flex-col gap-3">
+                {% for booking in booking_history %}
+
+                <input type="checkbox" id="bkhist-exp-{{ booking.id }}" class="exp-toggle">
+                <div class="exp-card p-4 bg-gray-50 rounded-xl border border-gray-100">
+
+                  <!-- Always-visible header -->
+                  <label for="bkhist-exp-{{ booking.id }}"
+                         class="flex items-start justify-between gap-4 cursor-pointer select-none">
+                    <div class="flex flex-col gap-1 flex-1 min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <p class="text-sm font-bold text-gray-900">{{ booking.user.get_full_name }}</p>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 tracking-widest">
+                          {{ booking.booking_number }}
+                        </span>
+                      </div>
+                      <p class="text-xs text-gray-500">{{ booking.user.email }}</p>
+                      <p class="text-sm text-gray-700 font-medium">{{ booking.selected_package.name }}</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                      <span class="text-xs font-semibold px-3 py-1 rounded-full bg-gray-200 text-gray-600">Details</span>
+                      <svg class="exp-chevron w-4 h-4 text-gray-400 transition-transform duration-200"
+                           xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                           stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                      </svg>
+                    </div>
+                  </label>
+
+                  <!-- Expandable details -->
+                  <div class="exp-body mt-4 pt-4 border-t border-gray-100">
+                    <div class="flex flex-col gap-1 text-xs text-gray-500 mb-3">
+                      <p>
+                        <span class="font-medium text-gray-600">Route:</span>
+                        {{ booking.country_of_origin }} → {{ booking.destination.city }}, {{ booking.destination.province }}
+                      </p>
+                      <p>
+                        <span class="font-medium text-gray-600">Airport:</span>
+                        {{ booking.pickup_airport.airports_name }} ({{ booking.pickup_airport.airports_code }})
+                      </p>
+                      <p>
+                        <span class="font-medium text-gray-600">Pickup:</span>
+                        {{ booking.pickup_date_n_time|date:"M j, Y, g:i A" }}
+                      </p>
+                      <p>
+                        <span class="font-medium text-gray-600">Submitted:</span>
+                        {{ booking.created_at|date:"M j, Y, g:i A" }}
+                      </p>
+                      {% if booking.confirmation_time %}
+                      <p>
+                        <span class="font-medium text-gray-600">Confirmed:</span>
+                        {{ booking.confirmation_time|date:"M j, Y, g:i A" }}
+                      </p>
+                      {% endif %}
+                      {% with appt=booking.appointment_set.first %}
+                      {% if appt %}
+                      <p>
+                        <span class="font-medium text-gray-600">Agent:</span>
+                        <span class="font-semibold text-gray-700">{{ appt.agent.user.get_full_name }}</span>
+                        ({{ appt.agent.agent_id }})
+                      </p>
+                      {% if appt.appointment_completion_time %}
+                      <p>
+                        <span class="font-medium text-gray-600">Completed:</span>
+                        {{ appt.appointment_completion_time|date:"M j, Y, g:i A" }}
+                      </p>
+                      {% endif %}
+                      {% endif %}
+                      {% endwith %}
+                    </div>
+                  </div>
+
+                </div><!-- /exp-card -->
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-sm text-gray-400">No completed bookings yet.</p>
+            {% endif %}
+          </div>
+
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════════
+             APPOINTMENT HISTORY → completed appointments (collapsible list + per-item expand)
+        ════════════════════════════════════════════════════════════════════ -->
+        <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+
+          <input type="checkbox" id="ah-toggle">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <h3 class="text-lg font-bold text-gray-900">Appointment History</h3>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-gray-100 text-gray-500">
+                {{ appointment_completed.count }} completed
+              </span>
+            </div>
+            <label for="ah-toggle" class="flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-gray-700 cursor-pointer select-none transition-colors">
+              <span>View</span>
+              <svg class="ah-chevron w-4 h-4 transition-transform duration-200"
+                   xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                   stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </label>
+          </div>
+
+          <div id="ah-panel" class="mt-5">
+            {% if appointment_completed %}
+              <div class="flex flex-col gap-3">
+                {% for appt in appointment_completed %}
+
+                <input type="checkbox" id="aphist-exp-{{ appt.id }}" class="exp-toggle">
+                <div class="exp-card p-4 bg-gray-50 rounded-xl border border-gray-100">
+
+                  <!-- Always-visible header -->
+                  <label for="aphist-exp-{{ appt.id }}"
+                         class="flex items-start justify-between gap-4 cursor-pointer select-none">
+                    <div class="flex flex-col gap-1 flex-1 min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <p class="text-sm font-bold text-gray-900">{{ appt.appointment.user.get_full_name }}</p>
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 tracking-widest">
+                          {{ appt.booking_number }}
+                        </span>
+                      </div>
+                      <p class="text-xs text-gray-500">{{ appt.appointment.user.email }}</p>
+                      <p class="text-sm text-gray-700 font-medium">{{ appt.appointment.selected_package.name }}</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                      <span class="text-xs font-semibold px-3 py-1 rounded-full bg-gray-200 text-gray-600">Details</span>
+                      <svg class="exp-chevron w-4 h-4 text-gray-400 transition-transform duration-200"
+                           xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                           stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                      </svg>
+                    </div>
+                  </label>
+
+                  <!-- Expandable details -->
+                  <div class="exp-body mt-4 pt-4 border-t border-gray-100">
+                    <div class="flex flex-col gap-1 text-xs text-gray-500 mb-3">
+                      <p>
+                        <span class="font-medium text-gray-600">Route:</span>
+                        {{ appt.appointment.country_of_origin }} → {{ appt.appointment.destination.city }}, {{ appt.appointment.destination.province }}
+                      </p>
+                      <p>
+                        <span class="font-medium text-gray-600">Airport:</span>
+                        {{ appt.appointment.pickup_airport.airports_name }} ({{ appt.appointment.pickup_airport.airports_code }})
+                      </p>
+                      <p>
+                        <span class="font-medium text-gray-600">Pickup:</span>
+                        {{ appt.appointment.pickup_date_n_time|date:"M j, Y, g:i A" }}
+                      </p>
+                      <p>
+                        <span class="font-medium text-gray-600">Agent:</span>
+                        <span class="font-semibold text-gray-700">{{ appt.agent.user.get_full_name }}</span>
+                        ({{ appt.agent.agent_id }})
+                      </p>
+                      <p>
+                        <span class="font-medium text-gray-600">Confirmed:</span>
+                        {{ appt.confirmation_time|date:"M j, Y, g:i A" }}
+                      </p>
+                      {% if appt.appointment_completion_time %}
+                      <p>
+                        <span class="font-medium text-gray-600">Completed:</span>
+                        {{ appt.appointment_completion_time|date:"M j, Y, g:i A" }}
+                      </p>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                </div><!-- /exp-card -->
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-sm text-gray-400">No completed appointments yet.</p>
+            {% endif %}
+          </div>
+
         </div>
 
       </div>
@@ -265,5 +591,8 @@
     </div>
   </div>
 </div>
+
+<!-- HTMX target for agent card modal -->
+<div id="agent-modal-container"></div>
 
 {% endblock %}

@@ -26,6 +26,8 @@ class Appointment(models.Model):
     confirmation_time  = models.DateTimeField()
     appointment_status = models.CharField(max_length=20, default='Confirmed')
     appointment_completion_time = models.DateTimeField(blank=True, null=True)
+    agent_confirmed      = models.BooleanField(default=False)
+    agent_confirmed_time = models.DateTimeField(blank=True, null=True)
 
     def save(self, *args, **kwargs):
         if not self.booking_number and self.appointment_id:

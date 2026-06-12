@@ -22,5 +22,5 @@ def submit_proof(request, payment_id):
     payment.user_confirmed_payment  = True
     payment.save()
 
-    messages.success(request, 'Payment proof submitted! A staff member will confirm your booking shortly.')
+    messages.success(request, 'Payment proof submitted! We will confirm your booking shortly.')
     return redirect('Profile')

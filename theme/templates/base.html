@@ -17,6 +17,44 @@
       });
     </script>
     <style>
+      /* ── Flash toasts ── */
+      #toast-container {
+        position: fixed;
+        top: 5.5rem;       /* below the navbar */
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.625rem;
+        pointer-events: none;
+      }
+      .flash-toast {
+        pointer-events: all;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        min-width: 18rem;
+        max-width: 22rem;
+        padding: 0.875rem 1rem;
+        border-radius: 0.875rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+        font-size: 0.875rem;
+        font-weight: 500;
+        animation: toast-life 20s ease-in-out forwards;
+      }
+      .flash-toast-success { background:#f0fdfa; border:1px solid #99f6e4; color:#0f766e; }
+      .flash-toast-error   { background:#fff1f2; border:1px solid #fecdd3; color:#be123c; }
+      .flash-toast-info    { background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; }
+      .flash-toast-warning { background:#fffbeb; border:1px solid #fde68a; color:#92400e; }
+      @keyframes toast-life {
+        0%   { opacity: 0; transform: translateX(1.5rem); }
+        8%   { opacity: 1; transform: translateX(0); }
+        80%  { opacity: 1; transform: translateX(0); }
+        100% { opacity: 0; transform: translateX(1.5rem); }
+      }
+
       /* ── Auth Modals (login / signup) ── */
       .auth-modal-toggle { display: none; }
       .auth-modal-overlay {
@@ -56,6 +94,45 @@
     {% endblock %}
 
     {% include 'includes/auth_modals.html' %}
+
+    {% if messages %}
+    <div id="toast-container">
+      {% for message in messages %}
+      <div class="flash-toast
+        {% if message.tags == 'error' %}flash-toast-error
+        {% elif message.tags == 'warning' %}flash-toast-warning
+        {% elif message.tags == 'info' %}flash-toast-info
+        {% else %}flash-toast-success{% endif %}"
+           hx-get="{% url 'dismiss_toast' %}"
+           hx-trigger="load delay:20s"
+           hx-swap="outerHTML">
+
+        <!-- Icon -->
+        {% if message.tags == 'error' %}
+        <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd"/>
+        </svg>
+        {% else %}
+        <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/>
+        </svg>
+        {% endif %}
+
+        <!-- Message text -->
+        <span class="flex-1">{{ message }}</span>
+
+        <!-- Manual dismiss (✕) -->
+        <button hx-get="{% url 'dismiss_toast' %}"
+                hx-target="closest .flash-toast"
+                hx-swap="outerHTML"
+                class="flex-shrink-0 opacity-50 hover:opacity-100 transition-opacity leading-none text-lg font-bold cursor-pointer bg-transparent border-0 p-0"
+                aria-label="Dismiss">
+          &times;
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
 
 </body>
 </html>

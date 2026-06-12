@@ -2,9 +2,16 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('',                          views.queue_view,     name='queue'),
+    path('',                          views.queue_view,       name='queue'),
+    path('search/',                   views.queue_search,     name='queue_search'),
+    path('agent/<int:agent_id>/',     views.agent_card,       name='agent_card'),
     path('confirm/<int:booking_id>/', views.confirm_payment, name='confirm_payment'),
     path('assign/<int:booking_id>/',  views.assign_agent,   name='assign_agent'),
-    path('create-agent/',             views.create_agent,      name='create_agent'),
-    path('complete/<int:appt_id>/',   views.complete_appointment, name='complete_appointment'),
+    path('manage-users/',             views.create_user,        name='create_user'),
+    path('booking-log/<int:booking_id>/', views.booking_change_log, name='booking_change_log'),
+    path('manage-users/toggle/<int:user_id>/', views.toggle_user_active, name='toggle_user_active'),
+    path('self-assign/<int:booking_id>/',     views.self_assign,          name='self_assign'),
+    path('approve-request/<int:appt_id>/',   views.approve_request,      name='approve_request'),
+    path('confirm-assignment/<int:appt_id>/', views.confirm_assignment,   name='confirm_assignment'),
+    path('complete/<int:appt_id>/',          views.complete_appointment, name='complete_appointment'),
 ]

@@ -1,0 +1,172 @@
+{% if query %}
+<div class="mt-3 bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+
+  <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+    <p class="text-xs font-bold text-gray-500 uppercase tracking-widest">
+      Results for "<span class="text-gray-800">{{ query }}</span>"
+    </p>
+    <p class="text-xs text-gray-400">{{ total }} result{{ total|pluralize }}</p>
+  </div>
+
+  {% if bookings %}
+  <div class="px-5 py-4 {% if appointments %}border-b border-gray-100{% endif %}">
+    <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Bookings</p>
+    <div class="flex flex-col gap-2">
+      {% for booking in bookings %}
+
+      <input type="checkbox" id="sr-bk-{{ booking.id }}" class="sr-toggle">
+
+      <div class="sr-card rounded-xl border border-gray-100 overflow-hidden">
+
+        <!-- Summary row -->
+        <label for="sr-bk-{{ booking.id }}"
+               class="flex items-center justify-between gap-4 px-4 py-3 bg-gray-50 cursor-pointer select-none hover:bg-gray-100 transition-colors">
+          <div class="flex flex-col gap-0.5 flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-semibold text-gray-900">{{ booking.user.get_full_name }}</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 tracking-widest">
+                Ref: {{ booking.booking_number }}
+              </span>
+            </div>
+            <p class="text-xs text-gray-500">
+              {{ booking.selected_package.name }} · {{ booking.destination.city }}, {{ booking.destination.province }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <span class="text-xs font-semibold px-3 py-1 rounded-full
+              {% if booking.booking_status == 'Pending' %}bg-yellow-100 text-yellow-700
+              {% elif booking.booking_status == 'Confirmed' %}bg-teal-100 text-teal-700
+              {% elif booking.booking_status == 'Cancelled' %}bg-red-100 text-red-600
+              {% elif booking.booking_status == 'Completed' %}bg-gray-200 text-gray-600
+              {% else %}bg-gray-100 text-gray-600{% endif %}">
+              {{ booking.booking_status }}
+            </span>
+            <svg class="sr-chevron w-4 h-4 text-gray-400 transition-transform duration-200"
+                 xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </div>
+        </label>
+
+        <!-- Expanded details -->
+        <div class="sr-body px-4 py-4 border-t border-gray-100 bg-white">
+          <div class="flex flex-col gap-1.5 text-xs text-gray-500 mb-3">
+            <p><span class="font-medium text-gray-600">Client:</span> {{ booking.user.get_full_name }} · {{ booking.user.email }}</p>
+            <p><span class="font-medium text-gray-600">Package:</span> {{ booking.selected_package.name }} — ${{ booking.selected_package.price }}</p>
+            <p><span class="font-medium text-gray-600">Route:</span> {{ booking.country_of_origin }} → {{ booking.destination.city }}, {{ booking.destination.province }}</p>
+            <p><span class="font-medium text-gray-600">Airport:</span> {{ booking.pickup_airport.airports_name }} ({{ booking.pickup_airport.airports_code }})</p>
+            <p><span class="font-medium text-gray-600">Pickup:</span> {{ booking.pickup_date_n_time|date:"M j, Y · g:i A" }}</p>
+            <p><span class="font-medium text-gray-600">Submitted:</span> {{ booking.created_at|date:"M j, Y · g:i A" }}</p>
+            {% if booking.payment %}
+            <p>
+              <span class="font-medium text-gray-600">Payment:</span>
+              {% if booking.payment.user_confirmed_payment %}
+                <span class="text-green-700 font-semibold">Proof submitted</span>
+                {% if booking.payment.payment_status == 'Confirmed' %}· <span class="text-teal-700 font-semibold">Confirmed</span>{% endif %}
+              {% else %}
+                <span class="text-yellow-700">Awaiting client</span>
+              {% endif %}
+            </p>
+            {% endif %}
+            {% with appt=booking.appointment_set.first %}
+            {% if appt %}
+            <p><span class="font-medium text-gray-600">Agent:</span>
+              <button type="button" hx-get="{% url 'agent_card' appt.agent.id %}" hx-target="#agent-modal-container" hx-swap="innerHTML"
+                      class="font-semibold text-teal-700 hover:underline cursor-pointer bg-transparent border-0 p-0">{{ appt.agent.user.get_full_name }}</button>
+              ({{ appt.agent.agent_id }}) · <span class="{% if appt.appointment_status == 'Confirmed' %}text-teal-700{% elif appt.appointment_status == 'Requested' %}text-amber-700{% else %}text-gray-600{% endif %} font-semibold">{{ appt.appointment_status }}</span></p>
+            {% endif %}
+            {% endwith %}
+          </div>
+        </div>
+
+      </div><!-- /sr-card -->
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if appointments %}
+  <div class="px-5 py-4">
+    <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Appointments</p>
+    <div class="flex flex-col gap-2">
+      {% for appt in appointments %}
+
+      <input type="checkbox" id="sr-ap-{{ appt.id }}" class="sr-toggle">
+
+      <div class="sr-card rounded-xl border border-gray-100 overflow-hidden">
+
+        <!-- Summary row -->
+        <label for="sr-ap-{{ appt.id }}"
+               class="flex items-center justify-between gap-4 px-4 py-3 bg-gray-50 cursor-pointer select-none hover:bg-gray-100 transition-colors">
+          <div class="flex flex-col gap-0.5 flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-semibold text-gray-900">{{ appt.appointment.user.get_full_name }}</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 tracking-widest">
+                Ref: {{ appt.booking_number }}
+              </span>
+              {% if appt.agent %}
+              <span class="text-xs text-gray-400">Agent: {{ appt.agent.user.get_full_name }}</span>
+              {% endif %}
+            </div>
+            <p class="text-xs text-gray-500">
+              {{ appt.appointment.selected_package.name }} · {{ appt.appointment.destination.city }}, {{ appt.appointment.destination.province }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <span class="text-xs font-semibold px-3 py-1 rounded-full
+              {% if appt.appointment_status == 'Requested' %}bg-amber-100 text-amber-700
+              {% elif appt.appointment_status == 'Confirmed' %}bg-teal-100 text-teal-700
+              {% elif appt.appointment_status == 'Cancelled' %}bg-red-100 text-red-600
+              {% elif appt.appointment_status == 'Completed' %}bg-gray-200 text-gray-600
+              {% else %}bg-gray-100 text-gray-600{% endif %}">
+              {% if appt.appointment_status == 'Requested' %}Pending Approval{% else %}{{ appt.appointment_status }}{% endif %}
+            </span>
+            <svg class="sr-chevron w-4 h-4 text-gray-400 transition-transform duration-200"
+                 xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </div>
+        </label>
+
+        <!-- Expanded details -->
+        <div class="sr-body px-4 py-4 border-t border-gray-100 bg-white">
+          <div class="flex flex-col gap-1.5 text-xs text-gray-500">
+            <p><span class="font-medium text-gray-600">Client:</span> {{ appt.appointment.user.get_full_name }} · {{ appt.appointment.user.email }}</p>
+            <p><span class="font-medium text-gray-600">Package:</span> {{ appt.appointment.selected_package.name }} — ${{ appt.appointment.selected_package.price }}</p>
+            <p><span class="font-medium text-gray-600">Route:</span> {{ appt.appointment.country_of_origin }} → {{ appt.appointment.destination.city }}, {{ appt.appointment.destination.province }}</p>
+            <p><span class="font-medium text-gray-600">Airport:</span> {{ appt.appointment.pickup_airport.airports_name }} ({{ appt.appointment.pickup_airport.airports_code }})</p>
+            <p><span class="font-medium text-gray-600">Pickup:</span> {{ appt.appointment.pickup_date_n_time|date:"M j, Y · g:i A" }}</p>
+            {% if appt.agent %}
+            <p><span class="font-medium text-gray-600">Agent:</span>
+              <button type="button" hx-get="{% url 'agent_card' appt.agent.id %}" hx-target="#agent-modal-container" hx-swap="innerHTML"
+                      class="font-semibold text-teal-700 hover:underline cursor-pointer bg-transparent border-0 p-0">{{ appt.agent.user.get_full_name }}</button>
+              ({{ appt.agent.agent_id }})</p>
+            {% endif %}
+            <p><span class="font-medium text-gray-600">Confirmed:</span> {{ appt.confirmation_time|date:"M j, Y · g:i A" }}</p>
+            {% if appt.secret_code %}
+            <p>
+              <span class="font-medium text-gray-600">Pickup Code:</span>
+              <span class="font-mono font-bold text-amber-800 tracking-widest">{{ appt.secret_code }}</span>
+            </p>
+            {% endif %}
+            {% if appt.appointment_completion_time %}
+            <p><span class="font-medium text-gray-600">Completed:</span> {{ appt.appointment_completion_time|date:"M j, Y · g:i A" }}</p>
+            {% endif %}
+          </div>
+        </div>
+
+      </div><!-- /sr-card -->
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not bookings and not appointments %}
+  <div class="px-5 py-8 text-center text-gray-400">
+    <p class="text-sm font-medium">No results found for "{{ query }}".</p>
+    <p class="text-xs mt-1">Try a booking ref (e.g. W96M7) or a client's name.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endif %}

@@ -52,6 +52,10 @@ def booking_post_save(sender, instance, created, **kwargs):
     Booking_History.objects.create(
         booking=instance,
         status=instance.booking_status,
+        changed_by=getattr(instance, '_changed_by', None),
+        field_name='Status',
+        old_value=changed_from or '',
+        new_value=instance.booking_status or '',
     )
 
     # Auto-create Appointment when booking becomes Confirmed
@@ -82,30 +86,20 @@ def _create_payment(booking):
 def _create_appointment(booking):
     """
     Creates an Appointment and Appointment_History for a confirmed booking.
-    Assigns the agent set on the booking's Payment (via queue page) or falls
-    back to the first available Agent.
+    Only runs when staff explicitly selected an agent at confirmation time.
+    If no agent was chosen, the booking remains unassigned and appears in
+    the agents' Available tab for self-assignment.
     """
     from appointment.models import Appointment, Appointment_History, generate_secret_code
-    from users.models import Agent
 
     # Don't create a duplicate appointment
     if Appointment.objects.filter(appointment=booking).exists():
         return
 
-    # Try to get the agent chosen from the queue page (stored on payment)
-    agent = None
-    try:
-        payment = booking.payment
-        if hasattr(payment, '_assigned_agent'):
-            agent = payment._assigned_agent
-    except Exception:
-        pass
-
+    # Only create if staff explicitly selected an agent (stored on booking instance)
+    agent = getattr(booking, '_pre_confirmed_agent', None)
     if agent is None:
-        agent = Agent.objects.first()
-
-    if agent is None:
-        return  # No agents configured yet
+        return  # No agent chosen — agents will self-assign from their dashboard
 
     appointment = Appointment.objects.create(
         appointment=booking,

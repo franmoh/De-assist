@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db.models import Q
 from .models import Profile
 from booking.models import Booking, Booking_History
 from appointment.models import Appointment, Appointment_History
@@ -24,14 +25,20 @@ def Profile_view(request):
         profile.save()
         return redirect('Profile')
 
+    # Current = Pending  +  Confirmed bookings where agent hasn't accepted yet
     active_bookings = Booking.objects.filter(
-        user=request.user,
-        booking_status='Pending'
+        user=request.user
+    ).filter(
+        Q(booking_status='Pending') |
+        Q(booking_status='Confirmed', appointment__agent_confirmed=False)
     ).order_by('-created_at')
 
+    # History = Confirmed (agent accepted)  +  Completed  +  Cancelled
     booking_history = Booking.objects.filter(
-        user=request.user,
-        booking_status__in=['Confirmed', 'Completed', 'Cancelled']
+        user=request.user
+    ).filter(
+        Q(booking_status__in=['Completed', 'Cancelled']) |
+        Q(booking_status='Confirmed', appointment__agent_confirmed=True)
     ).order_by('-created_at')
 
     active_appointments = Appointment.objects.filter(

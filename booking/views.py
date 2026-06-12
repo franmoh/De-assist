@@ -37,6 +37,10 @@ def booking(request):
         if not edit_booking:
             messages.error(request, 'That booking cannot be edited.')
             return redirect('Profile')
+        # Block edit if payment proof has already been submitted
+        if edit_booking.payment and edit_booking.payment.user_confirmed_payment:
+            messages.error(request, 'Booking cannot be edited after payment has been submitted.')
+            return redirect('Profile')
 
     # ── Prevent new booking while a Pending or Confirmed booking exists ──────────
     active_booking = None
@@ -67,17 +71,54 @@ def booking(request):
 
         if not errors:
             if edit_booking:
+                # Detect per-field changes before saving
+                FIELD_LABELS = {
+                    'selected_package':   'Package',
+                    'country_of_origin':  'Country of Origin',
+                    'destination':        'Destination',
+                    'pickup_airport':     'Pickup Airport',
+                    'pickup_date_n_time': 'Pickup Date & Time',
+                }
+                new_values = {
+                    'selected_package':   package,
+                    'country_of_origin':  country,
+                    'destination':        destination,
+                    'pickup_airport':     airport,
+                    'pickup_date_n_time': pickup_dt,
+                }
+                diffs = []
+                for field, label in FIELD_LABELS.items():
+                    old_val = getattr(edit_booking, field)
+                    new_val = new_values[field]
+                    if str(old_val) != str(new_val):
+                        diffs.append((label, str(old_val), str(new_val)))
+
                 # Update existing Pending booking
                 edit_booking.selected_package    = package
                 edit_booking.country_of_origin   = country
                 edit_booking.destination         = destination
                 edit_booking.pickup_airport      = airport
                 edit_booking.pickup_date_n_time  = pickup_dt
+                edit_booking._changed_by = request.user
                 edit_booking.save()
-                Booking_History.objects.create(
-                    booking=edit_booking,
-                    status='Edited',
-                )
+
+                for label, old_val, new_val in diffs:
+                    Booking_History.objects.create(
+                        booking=edit_booking,
+                        status='Edited',
+                        changed_by=request.user,
+                        field_name=label,
+                        old_value=old_val,
+                        new_value=new_val,
+                    )
+                if not diffs:
+                    # No fields changed — still record a minimal edit entry
+                    Booking_History.objects.create(
+                        booking=edit_booking,
+                        status='Edited',
+                        changed_by=request.user,
+                        field_name='(no changes)',
+                    )
                 messages.success(request, 'Booking updated successfully.')
             else:
                 booking_obj = Booking.objects.create(
@@ -119,11 +160,8 @@ def cancel_booking(request, booking_id):
 
     if booking_obj.booking_status not in ['Completed', 'Cancelled']:
         booking_obj.booking_status = 'Cancelled'
-        booking_obj.save()
-        Booking_History.objects.create(
-            booking=booking_obj,
-            status='Cancelled',
-        )
+        booking_obj._changed_by = request.user
+        booking_obj.save()   # signal handles Booking_History creation
         messages.success(request, 'Your booking has been cancelled.')
     else:
         messages.error(request, 'This booking cannot be cancelled.')

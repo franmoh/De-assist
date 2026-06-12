@@ -123,7 +123,12 @@ def login(request):
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
+            is_first_login = user.last_login is None
             auth_login(request, user)
+            if is_first_login:
+                messages.success(request, f'Welcome, {user.first_name}!')
+            else:
+                messages.success(request, f'Welcome back, {user.first_name}!')
             if _is_htmx(request):
                 from django.urls import reverse
                 response = HttpResponse()
@@ -148,3 +153,8 @@ def logout(request):
     auth_logout(request)
     messages.success(request, f'See you soon, {first_name}!')
     return redirect('index')
+
+
+def dismiss_toast(request):
+    """HTMX endpoint — returns empty content so the toast element is removed."""
+    return HttpResponse('')

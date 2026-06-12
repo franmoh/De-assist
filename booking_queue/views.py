@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.utils import timezone
+from django.db.models import Q
 
 from booking.models import Booking, Booking_History
 from appointment.models import Appointment, Appointment_History, generate_secret_code
@@ -17,27 +18,46 @@ def staff_required(user):
 @login_required(login_url='/login/')
 @user_passes_test(staff_required, login_url='/login/')
 def queue_view(request):
+    # Bookings queryset — exclude:
+    #   • agent-confirmed bookings (those live in Appointments section)
+    #   • completed bookings (those live in Booking History section)
     _bqs = Booking.objects.select_related(
         'user', 'selected_package', 'destination', 'pickup_airport'
+    ).exclude(
+        booking_status='Confirmed',
+        appointment__agent_confirmed=True,
+    ).exclude(
+        booking_status='Completed',
     ).order_by('-created_at')
 
+    # Appointments queryset — active only (exclude completed)
     _aqs = Appointment.objects.select_related(
         'appointment__user', 'appointment__selected_package',
         'appointment__destination', 'appointment__pickup_airport', 'agent'
-    ).order_by('-confirmation_time')
+    ).exclude(appointment_status='Completed').order_by('-confirmation_time')
 
-    # ── Bookings by status ────────────────────────────────────────────────────
+    # ── Bookings by status (active only — no completed) ──────────────────────
     all_bookings       = _bqs
     pending_bookings   = _bqs.filter(booking_status='Pending')
     confirmed_bookings = _bqs.filter(booking_status='Confirmed')
     cancelled_bookings = _bqs.filter(booking_status='Cancelled')
-    completed_bookings = _bqs.filter(booking_status='Completed')
 
-    # ── Appointments by status ────────────────────────────────────────────────
-    all_appointments       = _aqs
-    confirmed_appointments = _aqs.filter(appointment_status='Confirmed')
-    completed_appointments = _aqs.filter(appointment_status='Completed')
-    cancelled_appointments = _aqs.filter(appointment_status='Cancelled')
+    # ── Booking History (completed bookings) ──────────────────────────────────
+    booking_history = Booking.objects.select_related(
+        'user', 'selected_package', 'destination', 'pickup_airport'
+    ).filter(booking_status='Completed').order_by('-created_at')
+
+    # ── Appointments by status (active only) ─────────────────────────────────
+    all_appointments        = _aqs
+    requested_appointments  = _aqs.filter(appointment_status='Requested')
+    confirmed_appointments  = _aqs.filter(appointment_status='Confirmed')
+    cancelled_appointments  = _aqs.filter(appointment_status='Cancelled')
+
+    # ── Appointment History (completed appointments) ──────────────────────────
+    appointment_completed = Appointment.objects.select_related(
+        'appointment__user', 'appointment__selected_package',
+        'appointment__destination', 'appointment__pickup_airport', 'agent'
+    ).filter(appointment_status='Completed').order_by('-appointment_completion_time')
 
     # Keep for sidebar reassignment trail
     appointment_history = Appointment_History.objects.select_related(
@@ -54,8 +74,8 @@ def queue_view(request):
 
     # Default tab: Pending if any exist, else All
     bk_default  = 'pending'   if pending_bookings.exists()   else 'all'
-    # Default tab: Confirmed if any active appointments exist, else All
-    ap_default  = 'confirmed' if confirmed_appointments.exists() else 'all'
+    # Default tab: Requested (needs action) > Confirmed > All
+    ap_default = 'requested' if requested_appointments.exists() else ('confirmed' if confirmed_appointments.exists() else 'all')
 
     context = {
         # sidebar
@@ -63,17 +83,20 @@ def queue_view(request):
         'active_appointments': active_appointments,
         'appointment_history': appointment_history,
         'agents':              agents,
-        # booking tabs
+        # booking tabs (active only)
         'all_bookings':       all_bookings,
         'pending_bookings':   pending_bookings,
         'confirmed_bookings': confirmed_bookings,
         'cancelled_bookings': cancelled_bookings,
-        'completed_bookings': completed_bookings,
-        # appointment tabs
-        'all_appointments':       all_appointments,
-        'confirmed_appointments': confirmed_appointments,
-        'completed_appointments': completed_appointments,
-        'cancelled_appointments': cancelled_appointments,
+        # booking history (completed)
+        'booking_history':    booking_history,
+        # appointment tabs (active only)
+        'all_appointments':        all_appointments,
+        'requested_appointments':  requested_appointments,
+        'confirmed_appointments':  confirmed_appointments,
+        'cancelled_appointments':  cancelled_appointments,
+        # appointment history (completed)
+        'appointment_completed':  appointment_completed,
         # default tab selection
         'bk_default': bk_default,
         'ap_default': ap_default,
@@ -103,7 +126,7 @@ def confirm_payment(request, booking_id):
         return redirect('queue')
 
     # Assign agent on the appointment if booking is already confirmed,
-    # or store it so the signal can pick it up
+    # or store it on the booking instance so the signal can pick it up
     if agent_id:
         agent = get_object_or_404(Agent, id=agent_id)
         # If appointment already exists, update agent
@@ -112,12 +135,13 @@ def confirm_payment(request, booking_id):
             appt.agent = agent
             appt.save()
         else:
-            # Store for signal (will be used when booking status set to Confirmed)
-            payment._assigned_agent = agent
+            # Store on the booking instance — signal reads it from the same object
+            booking._pre_confirmed_agent = agent
 
     # Confirm the booking — triggers signal → creates Appointment + Appointment_History
     if booking.booking_status == 'Pending':
         booking.booking_status = 'Confirmed'
+        booking._changed_by = request.user
         booking.save()
 
     messages.success(request, f'Payment confirmed and booking #{booking.id} is now Confirmed.')
@@ -163,6 +187,122 @@ def assign_agent(request, booking_id):
 
 
 @login_required(login_url='/login/')
+def self_assign(request, booking_id):
+    """Agent requests a confirmed booking. Creates a 'Requested' appointment
+    that staff must approve before the agent is officially assigned."""
+    if request.method != 'POST':
+        return redirect('agent_dashboard')
+
+    try:
+        agent = request.user.agent
+    except Exception:
+        messages.error(request, 'Access denied. Agent account required.')
+        return redirect('index')
+
+    booking = get_object_or_404(Booking, id=booking_id, booking_status='Confirmed')
+
+    # Guard: booking already has an appointment (confirmed or pending request)
+    if Appointment.objects.filter(appointment=booking).exists():
+        messages.error(request, 'This booking already has a pending request or assigned agent.')
+        return redirect('agent_dashboard')
+
+    # Create a 'Requested' appointment — no secret code until staff approves
+    appointment = Appointment.objects.create(
+        appointment=booking,
+        agent=agent,
+        confirmed_by=request.user,
+        confirmation_time=timezone.now(),
+        appointment_status='Requested',
+    )
+    Appointment_History.objects.create(
+        appointment=appointment,
+        status='Requested',
+        performed_by=request.user,
+        agent=agent,
+    )
+
+    messages.success(request, f'Request submitted for booking #{booking.booking_number}. Awaiting staff approval.')
+    return redirect('agent_dashboard')
+
+
+@login_required(login_url='/login/')
+@user_passes_test(staff_required, login_url='/login/')
+def approve_request(request, appt_id):
+    """Staff approves an agent's booking request → appointment becomes Confirmed."""
+    if request.method != 'POST':
+        return redirect('queue')
+
+    appt = get_object_or_404(Appointment, id=appt_id, appointment_status='Requested')
+
+    appt.appointment_status = 'Confirmed'
+    appt.confirmed_by       = request.user
+    appt.confirmation_time  = timezone.now()
+    appt.secret_code        = generate_secret_code()
+    appt.save()
+
+    Appointment_History.objects.create(
+        appointment=appt,
+        status='Approved',
+        performed_by=request.user,
+        agent=appt.agent,
+    )
+    Booking_History.objects.create(
+        booking=appt.appointment,
+        status='Agent Confirmed',
+        changed_by=request.user,
+        field_name='Agent',
+        new_value=appt.agent.user.get_full_name(),
+    )
+
+    messages.success(request, f'Request approved — {appt.agent.user.get_full_name()} assigned to booking #{appt.appointment.booking_number}.')
+    return redirect('queue')
+
+
+@login_required(login_url='/login/')
+def confirm_assignment(request, appt_id):
+    """Agent confirms they accept an appointment assigned to them."""
+    if request.method != 'POST':
+        return redirect('agent_dashboard')
+
+    appt = get_object_or_404(Appointment, id=appt_id)
+
+    # Only the assigned agent may confirm
+    try:
+        if request.user.agent != appt.agent:
+            messages.error(request, 'You can only confirm your own appointments.')
+            return redirect('agent_dashboard')
+    except Exception:
+        messages.error(request, 'Access denied.')
+        return redirect('index')
+
+    if appt.agent_confirmed:
+        messages.info(request, 'You have already confirmed this assignment.')
+        return redirect('agent_dashboard')
+
+    appt.agent_confirmed      = True
+    appt.agent_confirmed_time = timezone.now()
+    appt.save()
+
+    booking = appt.appointment
+    Booking_History.objects.create(
+        booking=booking,
+        status='Agent Confirmed',
+        changed_by=request.user,
+        field_name='Agent',
+        new_value=appt.agent.user.get_full_name(),
+    )
+    Appointment_History.objects.create(
+        appointment=appt,
+        status='Agent Confirmed',
+        performed_by=request.user,
+        agent=appt.agent,
+    )
+
+    messages.success(request, f'Assignment confirmed for booking #{booking.booking_number}.')
+    return redirect('agent_dashboard')
+
+
+@login_required(login_url='/login/')
 def complete_appointment(request, appt_id):
     """Agent submits the client's pickup code → validates and marks appointment Completed."""
     if request.method != 'POST':
@@ -197,6 +337,7 @@ def complete_appointment(request, appt_id):
     # Also update the booking status
     booking = appt.appointment
     booking.booking_status = 'Completed'
+    booking._changed_by = request.user
     booking.save()
 
     Appointment_History.objects.create(
@@ -210,90 +351,210 @@ def complete_appointment(request, appt_id):
     return redirect('agent_dashboard')
 
 
+@login_required(login_url='/login/')
+@user_passes_test(staff_required, login_url='/login/')
+def queue_search(request):
+    """HTMX: live search bookings and appointments by booking ref or client name."""
+    query = request.GET.get('q', '').strip()
+    bookings = []
+    appointments = []
+
+    if query:
+        name_parts = query.split()
+        name_q = Q()
+        for part in name_parts:
+            name_q |= Q(user__first_name__icontains=part) | Q(user__last_name__icontains=part)
+
+        bookings = Booking.objects.select_related(
+            'user', 'selected_package', 'destination', 'pickup_airport'
+        ).filter(
+            Q(booking_number__icontains=query) | name_q
+        ).order_by('-created_at')[:20]
+
+        appt_name_q = Q()
+        for part in name_parts:
+            appt_name_q |= (
+                Q(appointment__user__first_name__icontains=part) |
+                Q(appointment__user__last_name__icontains=part)
+            )
+
+        appointments = Appointment.objects.select_related(
+            'appointment__user', 'appointment__selected_package',
+            'appointment__destination', 'appointment__pickup_airport', 'agent__user'
+        ).filter(
+            Q(appointment__booking_number__icontains=query) | appt_name_q
+        ).order_by('-confirmation_time')[:20]
+
+    total = len(bookings) + len(appointments)
+    return render(request, 'booking_queue/_search_results.html', {
+        'query': query,
+        'bookings': bookings,
+        'appointments': appointments,
+        'total': total,
+    })
+
+
+@login_required(login_url='/login/')
+@user_passes_test(staff_required, login_url='/login/')
+def agent_card(request, agent_id):
+    """HTMX: return agent info modal partial."""
+    agent = get_object_or_404(Agent, id=agent_id)
+    current_appointments = Appointment.objects.select_related(
+        'appointment__user', 'appointment__selected_package',
+        'appointment__destination', 'appointment__pickup_airport',
+    ).filter(
+        agent=agent,
+        appointment_status__in=['Requested', 'Confirmed'],
+    ).order_by('-confirmation_time')
+
+    return render(request, 'booking_queue/_agent_card.html', {
+        'agent': agent,
+        'current_appointments': current_appointments,
+    })
+
+
+@login_required(login_url='/login/')
+@user_passes_test(staff_required, login_url='/login/')
+def booking_change_log(request, booking_id):
+    """HTMX: return the change trail modal for a booking (staff/admin only)."""
+    booking = get_object_or_404(Booking, id=booking_id)
+    logs = Booking_History.objects.filter(
+        booking=booking,
+        status='Edited',
+    ).exclude(field_name='(no changes)').select_related('changed_by').order_by('-timestamp')
+    return render(request, 'booking_queue/_booking_change_log.html', {
+        'booking': booking,
+        'logs': logs,
+    })
+
+
 def admin_required(user):
     return user.is_authenticated and user.is_superuser
 
 
 @login_required(login_url='/login/')
 @user_passes_test(admin_required, login_url='/login/')
-def create_agent(request):
-    """Admin-only: create a User account + Agent profile in one form submission."""
-    if request.method == 'GET':
-        return render(request, 'booking_queue/create_agent.html')
+def toggle_user_active(request, user_id):
+    """Admin: activate or deactivate a user account."""
+    if request.method != 'POST':
+        return redirect('create_user')
+    target = get_object_or_404(User, id=user_id)
+    if target == request.user:
+        messages.error(request, "You cannot deactivate your own account.")
+        return redirect('create_user')
+    target.is_active = not target.is_active
+    target.save()
+    state = 'activated' if target.is_active else 'deactivated'
+    messages.success(request, f'{target.get_full_name()} has been {state}.')
+    return redirect('create_user')
 
-    # ── Account fields ──
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_required, login_url='/login/')
+def create_user(request):
+    """Admin-only: create a Client, Staff, or Agent account."""
+    from users.models import Profile
+
+    if request.method == 'GET':
+        from users.models import Profile
+        clients = User.objects.filter(
+            is_staff=False, is_superuser=False, agent__isnull=True
+        ).select_related('profile').order_by('first_name')
+        staff_users = User.objects.filter(is_staff=True, is_superuser=False).order_by('first_name')
+        agents = Agent.objects.select_related('user').order_by('user__first_name')
+        return render(request, 'booking_queue/create_user.html', {
+            'clients': clients,
+            'staff_users': staff_users,
+            'agents': agents,
+        })
+
+    user_type  = request.POST.get('user_type', 'client')   # client | staff | agent
     first_name = request.POST.get('first_name', '').strip()
     last_name  = request.POST.get('last_name', '').strip()
     email      = request.POST.get('email', '').strip()
     password   = request.POST.get('password', '')
 
-    # ── Agent fields ──
-    agent_id                   = request.POST.get('agent_id', '').strip()
-    agent_address              = request.POST.get('agent_address', '').strip()
-    contact_number             = request.POST.get('contact_number', '').strip()
-    emergency_contact_person   = request.POST.get('emergency_contact_person', '').strip()
-    license_number             = request.POST.get('license_number', '').strip()
-    license_type               = request.POST.get('license_type', '').strip()
-    license_issuing_authority  = request.POST.get('license_issuing_authority', '').strip()
-    license_issuing_date       = request.POST.get('license_issuing_date', '')
-    license_expiry_date        = request.POST.get('license_expiry_date', '')
-    license_status             = request.POST.get('license_status', '').strip()
-    agent_photo                = request.FILES.get('agent_photo')
-    license_document           = request.FILES.get('license_document')
-
-    # ── Validation ──
     errors = []
-    if not all([first_name, last_name, email, password, agent_id, agent_address,
-                contact_number, emergency_contact_person, license_number,
-                license_type, license_issuing_authority, license_issuing_date,
-                license_expiry_date, license_status]):
-        errors.append('All required fields must be filled in.')
 
+    # ── Common validation ──
+    if not all([first_name, last_name, email, password]):
+        errors.append('First name, last name, email and password are required.')
     if not errors and len(password) < 8:
         errors.append('Password must be at least 8 characters.')
-
     if not errors and User.objects.filter(email=email).exists():
         errors.append(f'A user with email "{email}" already exists.')
 
-    if not errors and Agent.objects.filter(agent_id=agent_id).exists():
-        errors.append(f'Agent ID "{agent_id}" is already in use.')
+    # ── Agent-specific validation ──
+    agent_id = agent_address = contact_number = emergency_contact_person = ''
+    license_number = license_type = license_issuing_authority = ''
+    license_issuing_date = license_expiry_date = license_status = ''
+    agent_photo = license_document = None
 
-    if not errors and Agent.objects.filter(license_number=license_number).exists():
-        errors.append(f'Licence number "{license_number}" is already in use.')
+    if user_type == 'agent':
+        agent_id                  = request.POST.get('agent_id', '').strip()
+        agent_address             = request.POST.get('agent_address', '').strip()
+        contact_number            = request.POST.get('contact_number', '').strip()
+        emergency_contact_person  = request.POST.get('emergency_contact_person', '').strip()
+        license_number            = request.POST.get('license_number', '').strip()
+        license_type              = request.POST.get('license_type', '').strip()
+        license_issuing_authority = request.POST.get('license_issuing_authority', '').strip()
+        license_issuing_date      = request.POST.get('license_issuing_date', '')
+        license_expiry_date       = request.POST.get('license_expiry_date', '')
+        license_status            = request.POST.get('license_status', '').strip()
+        agent_photo               = request.FILES.get('agent_photo')
+        license_document          = request.FILES.get('license_document')
+
+        if not errors and not all([agent_id, agent_address, contact_number,
+                                   emergency_contact_person, license_number,
+                                   license_type, license_issuing_authority,
+                                   license_issuing_date, license_expiry_date,
+                                   license_status]):
+            errors.append('All agent and licence fields are required.')
+        if not errors and Agent.objects.filter(agent_id=agent_id).exists():
+            errors.append(f'Agent ID "{agent_id}" is already in use.')
+        if not errors and Agent.objects.filter(license_number=license_number).exists():
+            errors.append(f'Licence number "{license_number}" is already in use.')
 
     if errors:
         for err in errors:
             messages.error(request, err)
-        return redirect('create_agent')
+        return redirect('create_user')
 
-    # ── Create User + Agent ──
+    # ── Create Django User ──
     user = User.objects.create_user(
-        username=email,
-        email=email,
-        password=password,
-        first_name=first_name,
-        last_name=last_name,
+        username=email, email=email, password=password,
+        first_name=first_name, last_name=last_name,
     )
 
-    agent_kwargs = dict(
-        user=user,
-        agent_id=agent_id,
-        agent_address=agent_address,
-        contact_number=contact_number,
-        emergency_contact_person=emergency_contact_person,
-        license_number=license_number,
-        license_type=license_type,
-        license_issuing_authority=license_issuing_authority,
-        license_issuing_date=license_issuing_date,
-        license_expiry_date=license_expiry_date,
-        license_status=license_status,
-    )
-    if agent_photo:
-        agent_kwargs['agent_photo'] = agent_photo
-    if license_document:
-        agent_kwargs['license_document'] = license_document
+    if user_type == 'staff':
+        user.is_staff = True
+        user.save()
+        Profile.objects.create(user=user)
+        messages.success(request, f'Staff account for {first_name} {last_name} created successfully.')
 
-    Agent.objects.create(**agent_kwargs)
+    elif user_type == 'agent':
+        agent_kwargs = dict(
+            user=user,
+            agent_id=agent_id,
+            agent_address=agent_address,
+            contact_number=contact_number,
+            emergency_contact_person=emergency_contact_person,
+            license_number=license_number,
+            license_type=license_type,
+            license_issuing_authority=license_issuing_authority,
+            license_issuing_date=license_issuing_date,
+            license_expiry_date=license_expiry_date,
+            license_status=license_status,
+        )
+        if agent_photo:
+            agent_kwargs['agent_photo'] = agent_photo
+        if license_document:
+            agent_kwargs['license_document'] = license_document
+        Agent.objects.create(**agent_kwargs)
+        messages.success(request, f'Agent {first_name} {last_name} ({agent_id}) created successfully.')
 
-    messages.success(request, f'Agent {first_name} {last_name} ({agent_id}) created successfully.')
-    return redirect('create_agent')
+    else:  # client
+        Profile.objects.create(user=user)
+        messages.success(request, f'Client account for {first_name} {last_name} created successfully.')
+
+    return redirect('create_user')

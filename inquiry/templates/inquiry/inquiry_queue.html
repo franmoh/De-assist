@@ -8,7 +8,7 @@
   /* CSS-only modal via checkbox hack */
   .modal-toggle  { display: none; }
   .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; }
-  .modal-toggle:checked ~ .modal-overlay { display: flex; }
+  .modal-toggle:checked + .modal-overlay { display: flex; }
 
   /* ── Card expand/collapse ── */
   .exp-toggle  { display: none; }
@@ -45,15 +45,6 @@
       </div>
     </div>
 
-    {% if messages %}
-      {% for message in messages %}
-      <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
-        {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
-        {% else %}bg-teal-50 text-teal-700 border border-teal-200{% endif %}">
-        {{ message }}
-      </div>
-      {% endfor %}
-    {% endif %}
 
     <div class="flex flex-col lg:flex-row gap-6 items-start">
 

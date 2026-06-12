@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Book a Service — De'assist{% endblock %}
+{% block title %}Book a Service · De'Assist{% endblock %}
 
 {% block content %}
 <div class="bg-gray-100 w-full min-h-screen" style="padding-top:5rem;">
@@ -12,7 +12,7 @@
         {% if edit_booking %}Edit Booking{% else %}Book a Service{% endif %}
       </span>
       <h1 class="text-3xl font-bold text-gray-900 mt-1">
-        {% if edit_booking %}Update Your Transfer{% else %}Schedule Your Transfer{% endif %}
+        {% if edit_booking %}Change Booking Details{% else %}Schedule Your Transfer{% endif %}
       </h1>
       {% if edit_booking %}
       <p class="text-gray-500 mt-2 text-sm">
@@ -24,15 +24,7 @@
       {% endif %}
     </div>
 
-    {% if messages %}
-      {% for message in messages %}
-      <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
-        {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
-        {% else %}bg-teal-50 text-teal-700 border border-teal-200{% endif %}">
-        {{ message }}
-      </div>
-      {% endfor %}
-    {% endif %}
+
 
     {% if active_booking %}
     <!-- User already has an active booking -->
@@ -55,7 +47,7 @@
         <p class="text-xs text-gray-500">
           {{ active_booking.country_of_origin }} → {{ active_booking.destination.city }}, {{ active_booking.destination.province }}
         </p>
-        <p class="text-xs text-gray-500">Pickup: {{ active_booking.pickup_date_n_time|date:"M j, Y — g:i A" }}</p>
+        <p class="text-xs text-gray-500">Pickup: {{ active_booking.pickup_date_n_time|date:"M j, Y · g:i A" }}</p>
         <span class="self-start text-xs font-semibold px-3 py-1 rounded-full
           {% if active_booking.booking_status == 'Pending' %}bg-yellow-100 text-yellow-700
           {% elif active_booking.booking_status == 'Confirmed' %}bg-teal-100 text-teal-700
@@ -81,7 +73,7 @@
 
         <!-- Package selection -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-sm font-semibold text-gray-700">Package <span class="text-red-400">*</span></label>
+          <label class="text-sm font-semibold text-gray-700">Package<span class="text-red-400">*</span></label>
           <div class="grid grid-cols-1 gap-3">
             {% for package in packages %}
             <label class="flex items-start gap-4 p-4 rounded-xl border-2 border-gray-100 hover:border-teal-400 cursor-pointer transition-colors has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50">
@@ -117,7 +109,7 @@
         <!-- Destination (2-col on md+) -->
         <div class="grid gap-4" style="grid-template-columns:1fr 1fr;">
           <div class="flex flex-col gap-1.5">
-            <label for="destination" class="text-sm font-semibold text-gray-700">Destination <span class="text-red-400">*</span></label>
+            <label for="destination" class="text-sm font-semibold text-gray-700">Destination<span class="text-red-400">*</span></label>
             <select id="destination" name="destination"
                     class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                     required>

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}My Profile — De'assist{% endblock %}
+{% block title %}My Profile · De'Assist{% endblock %}
 
 {% block head_extra %}
 <style>
@@ -27,16 +27,6 @@
 {% block content %}
 <div class="bg-gray-100 w-full" style="padding-top:5rem;">
   <div class="max-w-7xl mx-auto px-6 py-10">
-
-    {% if messages %}
-      {% for message in messages %}
-      <div class="mb-4 px-4 py-3 rounded-xl text-sm font-medium
-        {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
-        {% else %}bg-teal-50 text-teal-700 border border-teal-200{% endif %}">
-        {{ message }}
-      </div>
-      {% endfor %}
-    {% endif %}
 
     <!-- Checkbox MUST be a direct sibling of .profile-wrap for CSS ~ to work -->
     <input type="checkbox" id="edit-toggle">
@@ -243,6 +233,16 @@
                     <span class="font-medium text-gray-500">Booked:</span> {{ booking.created_at|date:"M j, Y" }}
                   </p>
 
+                  <!-- Awaiting agent confirmation notice -->
+                  {% if booking.booking_status == 'Confirmed' %}
+                  <div class="mt-2 flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-50 border border-blue-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="text-blue-500 flex-shrink-0" viewBox="0 0 16 16">
+                      <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/>
+                    </svg>
+                    <p class="text-xs text-blue-700">Payment confirmed, awaiting agent acceptance.</p>
+                  </div>
+                  {% endif %}
+
                   <!-- Actions — Pending only -->
                   {% if booking.booking_status == 'Pending' %}
                   <div class="mt-2 flex gap-2 flex-wrap items-center">
@@ -252,7 +252,7 @@
                       {% if booking.payment.user_confirmed_payment %}
                         <!-- Already submitted -->
                         <span class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-100 text-green-700 border border-green-200">
-                          ✓ Payment Submitted — Awaiting Staff Confirmation
+                          Awaiting Confirmation
                         </span>
                       {% else %}
                         <!-- Show Make Payment button -->
@@ -263,10 +263,17 @@
                       {% endif %}
                     {% endif %}
 
+                    {% if not booking.payment or not booking.payment.user_confirmed_payment %}
                     <a href="{% url 'booking' %}?edit={{ booking.id }}"
                        class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-yellow-400 text-yellow-600 hover:bg-yellow-400 hover:text-white transition-colors">
                       Edit Booking
                     </a>
+                    {% else %}
+                    <span class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                          title="Editing is locked after payment is submitted">
+                      Edit Locked
+                    </span>
+                    {% endif %}
                     <a href="{% url 'cancel_booking' booking.id %}"
                        onclick="return confirm('Are you sure you want to cancel this booking?')"
                        class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-red-300 text-red-500 hover:bg-red-500 hover:text-white transition-colors">
@@ -277,10 +284,10 @@
                 </div>
                 <span class="flex-shrink-0 text-xs font-semibold px-3 py-1 rounded-full
                   {% if booking.booking_status == 'Pending' %}bg-yellow-100 text-yellow-700
-                  {% elif booking.booking_status == 'Confirmed' %}bg-teal-100 text-teal-700
+                  {% elif booking.booking_status == 'Confirmed' %}bg-blue-100 text-blue-700
                   {% elif booking.booking_status == 'Cancelled' %}bg-red-100 text-red-600
                   {% else %}bg-gray-100 text-gray-600{% endif %}">
-                  {{ booking.booking_status }}
+                  {% if booking.booking_status == 'Confirmed' %}Awaiting Agent{% else %}{{ booking.booking_status }}{% endif %}
                 </span>
               </div>
 
@@ -292,14 +299,15 @@
                   <label for="pay-modal-{{ booking.id }}" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 cursor-pointer text-xl font-bold leading-none">✕</label>
 
                   <h4 class="text-lg font-bold text-gray-900 mb-1">Make Payment</h4>
-                  <p class="text-sm text-gray-500 mb-5">
-                    {{ booking.selected_package.name }} — <span class="font-semibold text-gray-800">${{ booking.selected_package.price }}</span>
+                  <p class="text-sm text-gray-500 mb-5 font-semibold">
+                    {{ booking.selected_package.name }}:&nbsp;<span class=" text-gray-800">${{ booking.selected_package.price }}</span>
                   </p>
 
                   <!-- E-transfer instruction -->
                   <div class="bg-blue-50 border border-blue-200 rounded-xl px-5 py-4 mb-5 flex flex-col gap-1">
+                    Use Booking Ref: ({{ booking.booking_number }}) as  description
                     <p class="text-sm font-semibold text-blue-900">
-                      E-Transfer the correct amount to:
+                      E-Transfer the exact amount to:
                     </p>
                     <p class="text-base font-bold text-blue-800 tracking-wide">deassist@gmail.com</p>
                     <p class="text-xs text-blue-500 mt-0.5">Interac e-Transfer</p>
@@ -348,17 +356,18 @@
                 <div class="flex flex-col gap-0.5">
                   <div class="flex items-center gap-2 flex-wrap">
                     <p class="text-sm text-gray-700 font-medium">
-                      {{ booking.selected_package.name }} — {{ booking.destination.city }}, {{ booking.destination.province }}
+                      {{ booking.selected_package.name }} → {{ booking.destination.city }}, {{ booking.destination.province }}
                     </p>
                     <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 tracking-widest">Booking Ref: {{ booking.booking_number }}</span>
                   </div>
                   <p class="text-xs text-gray-400">Booked: {{ booking.created_at|date:"M j, Y" }}</p>
                 </div>
                 <span class="text-xs font-semibold px-3 py-1 rounded-full
-                  {% if booking.booking_status == 'Confirmed' or booking.booking_status == 'Completed' %}bg-blue-100 text-blue-600
+                  {% if booking.booking_status == 'Confirmed' %}bg-teal-100 text-teal-700
+                  {% elif booking.booking_status == 'Completed' %}bg-blue-100 text-blue-600
                   {% elif booking.booking_status == 'Cancelled' %}bg-red-100 text-red-600
                   {% else %}bg-gray-100 text-gray-600{% endif %}">
-                  {% if booking.booking_status == 'Confirmed' %}Completed{% else %}{{ booking.booking_status }}{% endif %}
+                  {% if booking.booking_status == 'Confirmed' %}Agent Confirmed{% else %}{{ booking.booking_status }}{% endif %}
                 </span>
               </div>
               {% endfor %}
@@ -450,7 +459,7 @@
               <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0 gap-4">
                 <div class="flex flex-col gap-0.5">
                   <p class="text-sm text-gray-700 font-medium">
-                    {{ appt.appointment.selected_package.name }} — {{ appt.appointment.destination.city }}, {{ appt.appointment.destination.province }}
+                    {{ appt.appointment.selected_package.name }} → {{ appt.appointment.destination.city }}, {{ appt.appointment.destination.province }}
                   </p>
                   <p class="text-xs text-gray-400">
                     <span class="font-medium text-gray-500">Booking Ref:</span> {{ appt.booking_number }}

@@ -1,0 +1,91 @@
+<!-- Change Log Modal — rendered into #agent-modal-container via HTMX -->
+<style>
+  #cl-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9990; display:flex; align-items:center; justify-content:center; padding:1rem; }
+  #cl-panel    { background:#fff; border-radius:1.25rem; box-shadow:0 20px 60px rgba(0,0,0,.2); width:100%; max-width:560px; max-height:85vh; display:flex; flex-direction:column; overflow:hidden; }
+</style>
+
+<div id="cl-backdrop" onclick="if(event.target===this) this.parentElement.innerHTML=''">
+  <div id="cl-panel">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
+      <div>
+        <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest">Client Edit History</p>
+        <h3 class="text-base font-bold text-gray-900">
+          {{ booking.user.get_full_name }}
+          <span class="text-gray-400 font-normal text-sm">· Ref: {{ booking.booking_number }}</span>
+        </h3>
+      </div>
+      <button onclick="this.closest('#cl-backdrop').parentElement.innerHTML=''"
+              class="text-gray-400 hover:text-gray-700 text-xl font-bold leading-none cursor-pointer bg-transparent border-0">✕</button>
+    </div>
+
+    <!-- Log entries -->
+    <div class="overflow-y-auto flex-1 px-6 py-4">
+      {% if logs %}
+      <ol class="relative border-l-2 border-gray-200 flex flex-col gap-0">
+        {% for log in logs %}
+        <li class="ml-5 pb-5 last:pb-0">
+          <!-- Timeline dot -->
+          <div class="absolute -left-2 mt-1 w-3.5 h-3.5 rounded-full border-2 border-white
+            {% if log.status == 'Confirmed' or log.status == 'Agent Confirmed' %}bg-teal-500
+            {% elif log.status == 'Cancelled' %}bg-red-400
+            {% elif log.status == 'Completed' %}bg-gray-400
+            {% elif log.status == 'Edited' %}bg-blue-400
+            {% elif log.status == 'Pending' %}bg-yellow-400
+            {% else %}bg-gray-300{% endif %}">
+          </div>
+
+          <!-- Content -->
+          <div class="bg-gray-50 rounded-xl border border-gray-100 p-4">
+            <div class="flex items-center justify-between gap-3 flex-wrap mb-1.5">
+              <!-- Event label -->
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full
+                {% if log.status == 'Confirmed' or log.status == 'Agent Confirmed' %}bg-teal-100 text-teal-700
+                {% elif log.status == 'Cancelled' %}bg-red-100 text-red-600
+                {% elif log.status == 'Completed' %}bg-gray-200 text-gray-600
+                {% elif log.status == 'Edited' %}bg-blue-100 text-blue-700
+                {% elif log.status == 'Pending' %}bg-yellow-100 text-yellow-700
+                {% else %}bg-gray-100 text-gray-500{% endif %}">
+                {% if log.status %}{{ log.status }}{% else %}Update{% endif %}
+              </span>
+              <span class="text-xs text-gray-400 flex-shrink-0">{{ log.timestamp|date:"M j, Y · g:i A" }}</span>
+            </div>
+
+            <!-- Field change detail -->
+            {% if log.field_name and log.field_name != '(no changes)' %}
+            <div class="mt-2 text-xs text-gray-600 flex flex-col gap-1">
+              <p class="font-semibold text-gray-700">{{ log.field_name }}</p>
+              {% if log.old_value and log.new_value %}
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="bg-red-50 text-red-600 px-2 py-0.5 rounded font-mono line-through">{{ log.old_value }}</span>
+                <span class="text-gray-400">→</span>
+                <span class="bg-green-50 text-green-700 px-2 py-0.5 rounded font-mono font-semibold">{{ log.new_value }}</span>
+              </div>
+              {% elif log.new_value %}
+              <span class="bg-green-50 text-green-700 px-2 py-0.5 rounded font-mono font-semibold self-start">{{ log.new_value }}</span>
+              {% endif %}
+            </div>
+            {% elif log.field_name == '(no changes)' %}
+            <p class="text-xs text-gray-400 italic mt-1">Saved with no field changes.</p>
+            {% endif %}
+
+            <!-- Who made the change -->
+            {% if log.changed_by %}
+            <p class="text-xs text-gray-400 mt-2">
+              by <span class="font-semibold text-gray-600">{{ log.changed_by.get_full_name }}</span>
+            </p>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="py-12 text-center text-gray-400">
+        <p class="font-medium">No edits made by the client yet.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>

@@ -27,9 +27,9 @@ def agent_dashboard(request):
         'appointment__payment',
     )
 
-    # Active: only Confirmed (not yet completed)
+    # Active: Requested (awaiting approval) + Confirmed (approved, not yet completed)
     my_appointments = _appt_qs.filter(
-        appointment_status='Confirmed'
+        appointment_status__in=['Requested', 'Confirmed']
     ).order_by('-confirmation_time')
 
     # Past: Completed

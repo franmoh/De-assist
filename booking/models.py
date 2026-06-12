@@ -60,9 +60,14 @@ class Booking(models.Model):
         return f"Booking: {self.user.first_name} {self.user.last_name} - {self.booking_status}"
     
 class Booking_History(models.Model):
-    booking        = models.ForeignKey(Booking, on_delete=models.CASCADE)
+    booking        = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='change_logs')
     booking_number = models.CharField(max_length=5, blank=True)
-    status         = models.CharField(max_length=20)
+    status         = models.CharField(max_length=20, blank=True)
+    # Per-field change trail
+    changed_by     = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='booking_changes')
+    field_name     = models.CharField(max_length=100, blank=True)
+    old_value      = models.TextField(blank=True)
+    new_value      = models.TextField(blank=True)
     timestamp      = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):
