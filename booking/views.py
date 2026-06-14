@@ -1,10 +1,44 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.contrib import messages
 from django.utils import timezone
+from django.utils.timezone import localtime
 
+import uuid
+import math
+import json
+import urllib.request
+import urllib.parse
+from datetime import datetime
 from .models import Booking, Booking_History, Package, Location, Airport
 from users.models import Profile
+
+
+def _geocode(query):
+    """Return (lat, lon) for a query string via Nominatim, or None."""
+    url = (
+        'https://nominatim.openstreetmap.org/search?'
+        + urllib.parse.urlencode({'q': query, 'format': 'json', 'limit': 1})
+    )
+    req = urllib.request.Request(url, headers={'User-Agent': 'DeAssist-BookingApp/1.0'})
+    try:
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = json.loads(resp.read())
+        if data:
+            return float(data[0]['lat']), float(data[0]['lon'])
+    except Exception:
+        pass
+    return None
+
+
+def _haversine_km(lat1, lon1, lat2, lon2):
+    R = 6371
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi    = math.radians(lat2 - lat1)
+    dlambda = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
+    return round(2 * R * math.asin(math.sqrt(a)), 1)
 
 
 @login_required(login_url='/login/')
@@ -56,10 +90,23 @@ def booking(request):
         airport_id     = request.POST.get('pickup_airport')
         country        = request.POST.get('country_of_origin', '').strip()
         pickup_dt      = request.POST.get('pickup_date_n_time', '').strip()
+        dropoff_addr   = request.POST.get('dropoff_address', '').strip()
 
         errors = []
         if not all([package_id, destination_id, airport_id, country, pickup_dt]):
             errors.append('All fields are required.')
+
+        try:
+            num_adults   = int(request.POST.get('num_adults', 1))
+            num_children = int(request.POST.get('num_children', 0))
+            num_infants  = int(request.POST.get('num_infants', 0))
+            if num_adults < 0 or num_children < 0 or num_infants < 0:
+                raise ValueError
+            if num_adults + num_children + num_infants == 0:
+                errors.append('At least one passenger is required.')
+        except (ValueError, TypeError):
+            errors.append('Passenger counts must be valid numbers.')
+            num_adults, num_children, num_infants = 1, 0, 0
 
         if not errors:
             try:
@@ -78,6 +125,10 @@ def booking(request):
                     'destination':        'Destination',
                     'pickup_airport':     'Pickup Airport',
                     'pickup_date_n_time': 'Pickup Date & Time',
+                    'num_adults':         'Adults',
+                    'num_children':       'Children',
+                    'num_infants':        'Infants',
+                    'dropoff_address':    'Drop-off Address',
                 }
                 new_values = {
                     'selected_package':   package,
@@ -85,13 +136,35 @@ def booking(request):
                     'destination':        destination,
                     'pickup_airport':     airport,
                     'pickup_date_n_time': pickup_dt,
+                    'num_adults':         num_adults,
+                    'num_children':       num_children,
+                    'num_infants':        num_infants,
+                    'dropoff_address':    dropoff_addr,
                 }
+                def _fmt(field, val):
+                    if field == 'selected_package':
+                        return f"{val.name} (${val.price})"
+                    if field != 'pickup_date_n_time':
+                        return str(val)
+                    # Timezone-aware datetime object from the DB
+                    if hasattr(val, 'strftime'):
+                        return localtime(val).strftime('%Y-%m-%d · %H:%M')
+                    # Raw POST string e.g. "2026-06-12T10:53"
+                    try:
+                        cleaned = str(val).replace('T', ' ').split('+')[0].split('.')[0].strip()
+                        return datetime.strptime(cleaned, '%Y-%m-%d %H:%M:%S').strftime('%Y-%m-%d · %H:%M')
+                    except ValueError:
+                        try:
+                            return datetime.strptime(str(val).replace('T', ' '), '%Y-%m-%d %H:%M').strftime('%Y-%m-%d · %H:%M')
+                        except ValueError:
+                            return str(val)
+
                 diffs = []
                 for field, label in FIELD_LABELS.items():
                     old_val = getattr(edit_booking, field)
                     new_val = new_values[field]
-                    if str(old_val) != str(new_val):
-                        diffs.append((label, str(old_val), str(new_val)))
+                    if _fmt(field, old_val) != _fmt(field, new_val):
+                        diffs.append((label, _fmt(field, old_val), _fmt(field, new_val)))
 
                 # Update existing Pending booking
                 edit_booking.selected_package    = package
@@ -99,9 +172,14 @@ def booking(request):
                 edit_booking.destination         = destination
                 edit_booking.pickup_airport      = airport
                 edit_booking.pickup_date_n_time  = pickup_dt
+                edit_booking.num_adults          = num_adults
+                edit_booking.num_children        = num_children
+                edit_booking.num_infants         = num_infants
+                edit_booking.dropoff_address     = dropoff_addr
                 edit_booking._changed_by = request.user
                 edit_booking.save()
 
+                session = uuid.uuid4()
                 for label, old_val, new_val in diffs:
                     Booking_History.objects.create(
                         booking=edit_booking,
@@ -110,14 +188,7 @@ def booking(request):
                         field_name=label,
                         old_value=old_val,
                         new_value=new_val,
-                    )
-                if not diffs:
-                    # No fields changed — still record a minimal edit entry
-                    Booking_History.objects.create(
-                        booking=edit_booking,
-                        status='Edited',
-                        changed_by=request.user,
-                        field_name='(no changes)',
+                        edit_session=session,
                     )
                 messages.success(request, 'Booking updated successfully.')
             else:
@@ -128,6 +199,10 @@ def booking(request):
                     destination=destination,
                     pickup_airport=airport,
                     pickup_date_n_time=pickup_dt,
+                    num_adults=num_adults,
+                    num_children=num_children,
+                    num_infants=num_infants,
+                    dropoff_address=dropoff_addr,
                     booking_status='Pending',
                 )
                 Booking_History.objects.create(
@@ -155,13 +230,75 @@ def booking(request):
 
 
 @login_required(login_url='/login/')
+def distance_check(request):
+    """HTMX: return distance snippet from a selected airport to a drop-off address."""
+    airport_id       = request.GET.get('pickup_airport', '').strip()
+    address          = request.GET.get('dropoff_address', '').strip()
+    destination_city = request.GET.get('destination_city', '').strip()
+
+    if not airport_id or not address:
+        return HttpResponse('')
+
+    # Enrich the address with destination city so short inputs like "511 Lisgar St" resolve
+    if destination_city:
+        enriched_address = f"{address}, {destination_city}, Canada"
+    else:
+        enriched_address = f"{address}, Canada"
+
+    try:
+        airport = Airport.objects.select_related('province_code').get(id=airport_id)
+        airport_query = f"{airport.airports_name} Canada"
+
+        airport_coords = _geocode(airport_query)
+        dest_coords    = _geocode(enriched_address)
+
+        if not airport_coords or not dest_coords:
+            return render(request, 'booking/_distance_result.html', {'status': 'not_found'})
+
+        distance_km = _haversine_km(*airport_coords, *dest_coords)
+        return render(request, 'booking/_distance_result.html', {
+            'status': 'ok',
+            'distance_km': distance_km,
+            'origin': airport.airports_name,
+            'destination': enriched_address,
+        })
+    except Airport.DoesNotExist:
+        return HttpResponse('')
+    except Exception:
+        return render(request, 'booking/_distance_result.html', {'status': 'error'})
+
+
+@login_required(login_url='/login/')
 def cancel_booking(request, booking_id):
+    if request.method != 'POST':
+        return redirect('Profile')
+
     booking_obj = get_object_or_404(Booking, id=booking_id, user=request.user)
+
+    if not request.POST.get('confirmed'):
+        messages.error(request, 'Please confirm the cancellation.')
+        return redirect('Profile')
+
+    if not request.POST.get('refund_interac', '').strip():
+        messages.error(request, 'A refund Interac email is required to cancel.')
+        return redirect('Profile')
 
     if booking_obj.booking_status not in ['Completed', 'Cancelled']:
         booking_obj.booking_status = 'Cancelled'
         booking_obj._changed_by = request.user
-        booking_obj.save()   # signal handles Booking_History creation
+        booking_obj.save()
+
+        # Store refund details on the payment record
+        refund_interac = request.POST.get('refund_interac', '').strip()
+        try:
+            payment = booking_obj.payment
+            if refund_interac:
+                payment.refund_interac = refund_interac
+                payment.refund_status = 'Requested'
+            payment.save()
+        except Exception:
+            pass
+
         messages.success(request, 'Your booking has been cancelled.')
     else:
         messages.error(request, 'This booking cannot be cancelled.')

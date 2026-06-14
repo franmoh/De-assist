@@ -12,7 +12,7 @@
         {% if edit_booking %}Edit Booking{% else %}Book a Service{% endif %}
       </span>
       <h1 class="text-3xl font-bold text-gray-900 mt-1">
-        {% if edit_booking %}Change Booking Details{% else %}Schedule Your Transfer{% endif %}
+        {% if edit_booking %}Change Booking Details{% else %}Select Your preferred Plan{% endif %}
       </h1>
       {% if edit_booking %}
       <p class="text-gray-500 mt-2 text-sm">
@@ -96,6 +96,35 @@
           </div>
         </div>
 
+        <!-- Passenger counts -->
+        <div class="grid gap-4" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="flex flex-col gap-1.5">
+            <label for="num_adults" class="text-sm font-semibold text-gray-700">
+              Adults <span class="text-xs font-normal text-gray-400">(18+)</span>
+              <span class="text-red-400">*</span>
+            </label>
+            <input type="number" id="num_adults" name="num_adults" min="0" required
+                   value="{% if edit_booking %}{{ edit_booking.num_adults }}{% else %}{{ request.POST.num_adults|default:'1' }}{% endif %}"
+                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="num_children" class="text-sm font-semibold text-gray-700">
+              Children <span class="text-xs font-normal text-gray-400">(2–17)</span>
+            </label>
+            <input type="number" id="num_children" name="num_children" min="0"
+                   value="{% if edit_booking %}{{ edit_booking.num_children }}{% else %}{{ request.POST.num_children|default:'0' }}{% endif %}"
+                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="num_infants" class="text-sm font-semibold text-gray-700">
+              Infants <span class="text-xs font-normal text-gray-400">(0–2)</span>
+            </label>
+            <input type="number" id="num_infants" name="num_infants" min="0"
+                   value="{% if edit_booking %}{{ edit_booking.num_infants }}{% else %}{{ request.POST.num_infants|default:'0' }}{% endif %}"
+                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+          </div>
+        </div>
+
         <!-- Country of origin -->
         <div class="flex flex-col gap-1.5">
           <label for="country_of_origin" class="text-sm font-semibold text-gray-700">Country of Origin <span class="text-red-400">*</span></label>
@@ -147,6 +176,45 @@
                  class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                  required>
         </div>
+
+        <!-- Drop-off address -->
+        <input type="hidden" id="destination-city-hidden" name="destination_city" value="">
+        <div class="flex flex-col gap-1.5">
+          <label for="dropoff_address" class="text-sm font-semibold text-gray-700">Drop-off Address</label>
+          <input type="text" id="dropoff_address" name="dropoff_address"
+                 placeholder="e.g. 123 Main St, Toronto, ON"
+                 value="{% if edit_booking %}{{ edit_booking.dropoff_address }}{% else %}{{ request.POST.dropoff_address|default:'' }}{% endif %}"
+                 hx-get="{% url 'distance_check' %}"
+                 hx-trigger="input changed delay:800ms"
+                 hx-target="#distance-result"
+                 hx-swap="innerHTML"
+                 hx-include="#pickup_airport, #destination-city-hidden"
+                 class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+        </div>
+
+        <!-- Distance from airport (read-only, populated by HTMX) -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-sm font-semibold text-gray-700">Distance from Airport</label>
+          <div id="distance-result"
+               class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-400 select-none"
+               style="min-height:2.875rem;">
+            <span class="italic">Enter a drop-off address to calculate</span>
+          </div>
+        </div>
+
+        <script>
+          document.getElementById('destination').addEventListener('change', function () {
+            var opt = this.options[this.selectedIndex];
+            document.getElementById('destination-city-hidden').value = opt.value ? opt.text : '';
+          });
+          // Populate on page load for edit mode
+          (function () {
+            var sel = document.getElementById('destination');
+            if (sel && sel.value) {
+              document.getElementById('destination-city-hidden').value = sel.options[sel.selectedIndex].text;
+            }
+          })();
+        </script>
 
         <div class="flex gap-3 pt-2">
           <button type="submit"

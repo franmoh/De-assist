@@ -71,6 +71,8 @@
               </span>
               {% if booking.payment.proof_of_payment %}
                 <a href="{{ booking.payment.proof_of_payment.url }}" target="_blank"
+                   id="proof-link-{{ panel_id }}-{{ booking.id }}"
+                   onclick="markProofViewed({{ booking.id }})"
                    class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 hover:underline">
                   View Proof
                 </a>
@@ -103,7 +105,8 @@
           {% if booking.booking_status == 'Pending' %}
             {% if booking.payment.user_confirmed_payment %}
               <label for="{{ panel_id }}-confirm-{{ booking.id }}"
-                 class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white cursor-pointer transition-colors">
+                 class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white cursor-pointer transition-colors"
+                 {% if booking.payment.proof_of_payment %}onclick="return requireProofViewed({{ booking.id }}, event)"{% endif %}>
                 Confirm Payment
               </label>
             {% else %}
@@ -121,14 +124,16 @@
             </label>
           {% endif %}
 
-          {% if request.user.is_staff or request.user.is_superuser %}
-          <button type="button"
-                  hx-get="{% url 'booking_change_log' booking.id %}"
-                  hx-target="#agent-modal-container"
-                  hx-swap="innerHTML"
-                  class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-gray-300 text-gray-500 hover:border-gray-500 hover:text-gray-700 cursor-pointer transition-colors bg-transparent ml-auto">
-            View Changes
-          </button>
+          {% if booking.has_client_edits %}
+            {% if request.user.is_staff or request.user.is_superuser %}
+            <button type="button"
+                    hx-get="{% url 'booking_change_log' booking.id %}"
+                    hx-target="#agent-modal-container"
+                    hx-swap="innerHTML"
+                    class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-gray-300 text-gray-500 hover:border-gray-500 hover:text-gray-700 cursor-pointer transition-colors bg-transparent ml-auto">
+              View Changes
+            </button>
+            {% endif %}
           {% endif %}
         </div>
       </div><!-- /exp-body -->
@@ -159,9 +164,17 @@
               {% endfor %}
             </select>
           </div>
-          <div class="flex gap-3">
+          <input type="number" name="amount_received" min="0" step="1"
+                 placeholder="Enter the amount"
+                 class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <input type="checkbox" id="pay-cb-{{ panel_id }}-{{ booking.id }}" class="pay-confirm-cb">
+          <label for="pay-cb-{{ panel_id }}-{{ booking.id }}" class="pay-confirm-label">
+            <span class="pay-confirm-box"></span>
+            I have confirmed client's payment
+          </label>
+          <div class="pay-confirm-actions flex gap-3">
             <button type="submit"
-              class="flex-1 py-3 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+              class="pay-confirm-submit flex-1 py-3 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
               Confirm & Activate Booking
             </button>
             <label for="{{ panel_id }}-confirm-{{ booking.id }}"

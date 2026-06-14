@@ -46,6 +46,10 @@ class Booking(models.Model):
     destination = models.ForeignKey(Location, on_delete=models.CASCADE)
     pickup_airport = models.ForeignKey(Airport, on_delete=models.CASCADE)
     pickup_date_n_time = models.DateTimeField()
+    num_adults      = models.PositiveSmallIntegerField(default=1)   # 18+
+    num_children    = models.PositiveSmallIntegerField(default=0)   # 2–17
+    num_infants     = models.PositiveSmallIntegerField(default=0)   # 0–2
+    dropoff_address = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     confirmation_status = models.BooleanField(default=False)
     confirmation_time = models.DateTimeField(blank=True, null=True)
@@ -55,6 +59,10 @@ class Booking(models.Model):
         if not self.booking_number:
             self.booking_number = generate_booking_number()
         super().save(*args, **kwargs)
+
+    @property
+    def has_client_edits(self):
+        return self.change_logs.filter(status='Edited').exclude(field_name='').exists()
 
     def __str__(self):
         return f"Booking: {self.user.first_name} {self.user.last_name} - {self.booking_status}"
@@ -68,6 +76,7 @@ class Booking_History(models.Model):
     field_name     = models.CharField(max_length=100, blank=True)
     old_value      = models.TextField(blank=True)
     new_value      = models.TextField(blank=True)
+    edit_session   = models.UUIDField(null=True, blank=True)
     timestamp      = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):

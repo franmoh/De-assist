@@ -11,6 +11,14 @@ class Payment(models.Model):
         ('Refunded',  'Refunded'),
     ]
 
+    REFUND_STATUS_CHOICES = [
+        ('Not Applicable', 'Not Applicable'),
+        ('Requested',      'Requested'),
+        ('Processing',     'Processing'),
+        ('Refunded',       'Refunded'),
+        ('Denied',         'Denied'),
+    ]
+
     booking        = models.OneToOneField(Booking, on_delete=models.CASCADE, related_name='payment')
     user           = models.ForeignKey(User, on_delete=models.CASCADE, related_name='payments')
     package        = models.ForeignKey(Package, on_delete=models.CASCADE)
@@ -22,9 +30,12 @@ class Payment(models.Model):
         null=True, blank=True,
         related_name='confirmed_payments'
     )
-    confirmed_at            = models.DateTimeField(null=True, blank=True)
-    user_confirmed_payment  = models.BooleanField(default=False)
-    proof_of_payment        = models.ImageField(upload_to='payment_proofs/', null=True, blank=True)
+    confirmed_at           = models.DateTimeField(null=True, blank=True)
+    user_confirmed_payment = models.BooleanField(default=False)
+    proof_of_payment       = models.ImageField(upload_to='payment_proofs/', null=True, blank=True)
+    refund_status          = models.CharField(max_length=20, choices=REFUND_STATUS_CHOICES, default='Not Applicable')
+    refund_interac         = models.EmailField(max_length=255, blank=True)
+    amount_received        = models.DecimalField(max_digits=30, decimal_places=2, null=True, blank=True)
 
     def __str__(self):
         return f"Payment #{self.id} — {self.user.get_full_name()} — {self.payment_status}"

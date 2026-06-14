@@ -10,6 +10,15 @@
   .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; }
   .modal-toggle:checked + .modal-overlay { display: flex; }
 
+  /* ── Confirm checkbox inside modals ── */
+  .pay-confirm-cb    { display: none; }
+  .pay-confirm-label { display: flex; align-items: center; gap: 0.65rem; font-size: 0.8125rem; font-weight: 600; color: #374151; cursor: pointer; user-select: none; }
+  .pay-confirm-box   { display: inline-flex; align-items: center; justify-content: center; width: 1.15rem; height: 1.15rem; border-radius: 0.3rem; border: 2px solid #d1d5db; background: #fff; flex-shrink: 0; transition: background 0.15s, border-color 0.15s; }
+  .pay-confirm-cb:checked + .pay-confirm-label .pay-confirm-box { background: #0f766e; border-color: #0f766e; }
+  .pay-confirm-cb:checked + .pay-confirm-label .pay-confirm-box::after { content: '✓'; color: #fff; font-size: 0.7rem; font-weight: 900; }
+  .pay-confirm-submit { opacity: 0.4; pointer-events: none; }
+  .pay-confirm-cb:checked ~ .pay-confirm-actions .pay-confirm-submit { opacity: 1; pointer-events: auto; }
+
   /* ── Card expand/collapse ── */
   .exp-toggle { display: none; }
   .exp-body   { display: none; }
@@ -61,6 +70,20 @@
   .sr-body   { display: none; }
   .sr-toggle:checked + .sr-card .sr-body    { display: block; }
   .sr-toggle:checked + .sr-card .sr-chevron { transform: rotate(180deg); }
+
+  /* ── Proof-gate toast ── */
+  #proof-gate-toast {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; font-size: 0.8125rem; font-weight: 600;
+    padding: 0.65rem 1.25rem; border-radius: 0.75rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    display: flex; align-items: center; gap: 0.6rem;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 9999;
+    white-space: nowrap;
+  }
+  #proof-gate-toast.show { opacity: 1; }
 </style>
 {% endblock %}
 
@@ -594,5 +617,32 @@
 
 <!-- HTMX target for agent card modal -->
 <div id="agent-modal-container"></div>
+
+<!-- Proof-gate toast -->
+<div id="proof-gate-toast">
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"
+       style="width:1rem;height:1rem;color:#f87171;flex-shrink:0;">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+  </svg>
+  Please open and review the proof of payment before confirming.
+</div>
+
+<script>
+  const _proofViewed = new Set();
+
+  function markProofViewed(bookingId) {
+    _proofViewed.add(bookingId);
+  }
+
+  function requireProofViewed(bookingId, event) {
+    if (_proofViewed.has(bookingId)) return true;
+    event.preventDefault();
+    const toast = document.getElementById('proof-gate-toast');
+    toast.classList.add('show');
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+    return false;
+  }
+</script>
 
 {% endblock %}

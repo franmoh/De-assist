@@ -22,9 +22,16 @@
         </div>
         {% endif %}
         <div>
-          <p style="font-size:1.05rem;font-weight:700;color:#111827;margin:0;">
-            {{ agent.user.get_full_name }}
-          </p>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <p style="font-size:1.05rem;font-weight:700;color:#111827;margin:0;">
+              {{ agent.user.get_full_name }}
+            </p>
+            {% if agent.user.is_active %}
+            <span style="font-size:0.65rem;font-weight:700;padding:0.15rem 0.6rem;border-radius:9999px;background:#dcfce7;color:#15803d;">Active</span>
+            {% else %}
+            <span style="font-size:0.65rem;font-weight:700;padding:0.15rem 0.6rem;border-radius:9999px;background:#fee2e2;color:#dc2626;">Inactive</span>
+            {% endif %}
+          </div>
           <p style="font-size:0.75rem;color:#6b7280;margin:0.2rem 0 0;">
             Agent ID: <span style="font-weight:600;color:#374151;">{{ agent.agent_id }}</span>
             &nbsp;·&nbsp; {{ agent.license_type }}

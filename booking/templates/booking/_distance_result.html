@@ -1,0 +1,14 @@
+{% if status == 'ok' %}
+<span class="font-semibold text-teal-700">~{{ distance_km }} km</span>
+<span class="text-teal-500 ml-1">· straight-line distance from airport</span>
+<div style="margin-top:0.5rem;display:flex;flex-direction:column;gap:0.2rem;font-size:0.72rem;color:#6b7280;">
+  <span><span style="font-weight:600;color:#374151;min-width:4rem;display:inline-block;">From</span>{{ origin }}</span>
+  <span><span style="font-weight:600;color:#374151;min-width:4rem;display:inline-block;">To</span>{{ destination }}</span>
+</div>
+{% elif status == 'not_found' %}
+<span class="text-red-400 italic">Address not recognised — try a more specific address.</span>
+{% elif status == 'error' %}
+<span class="text-red-400 italic">Could not calculate distance right now.</span>
+{% else %}
+<span class="italic">Enter a drop-off address to calculate</span>
+{% endif %}

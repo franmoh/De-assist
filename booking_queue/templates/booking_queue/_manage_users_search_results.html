@@ -1,0 +1,212 @@
+{% if query and clients or query and staff_users or query and agents %}
+<div class="mt-4 flex flex-col gap-2">
+
+  {% for u in clients %}
+  <input type="checkbox" id="sr-cli-{{ u.id }}" style="display:none;" class="sr-exp-toggle">
+  <div class="sr-exp-card bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <label for="sr-cli-{{ u.id }}"
+           class="flex items-center justify-between gap-4 p-4 cursor-pointer select-none flex-wrap">
+      <div class="flex items-center gap-3 flex-1 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 text-sm font-bold flex-shrink-0">
+          {{ u.first_name|first|upper }}{{ u.last_name|first|upper }}
+        </div>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-gray-900">{{ u.get_full_name }}</p>
+          <p class="text-xs text-gray-400">{{ u.email }}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full
+          {% if u.is_active %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-600{% endif %}">
+          {% if u.is_active %}Active{% else %}Inactive{% endif %}
+        </span>
+        <svg class="sr-exp-chevron w-4 h-4 text-gray-400 transition-transform duration-200 flex-shrink-0"
+             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+        </svg>
+      </div>
+    </label>
+    <div class="sr-exp-body border-t border-gray-100 px-4 py-4 bg-gray-50">
+      <div class="grid gap-3 text-sm mb-4" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Email</p>
+          <p class="text-gray-800">{{ u.email }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Joined</p>
+          <p class="text-gray-800">{{ u.date_joined|date:"M j, Y" }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Type</p>
+          <p class="text-gray-800">Client</p>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button type="button"
+                hx-get="{% url 'toggle_user_confirm' u.id %}"
+                hx-target="#toggle-modal-target"
+                hx-swap="innerHTML"
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 transition-colors cursor-pointer
+                  {% if u.is_active %}border-red-300 text-red-500 hover:bg-red-500 hover:text-white
+                  {% else %}border-teal-400 text-teal-600 hover:bg-teal-600 hover:text-white{% endif %}">
+          {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% for u in staff_users %}
+  <input type="checkbox" id="sr-stf-{{ u.id }}" style="display:none;" class="sr-exp-toggle">
+  <div class="sr-exp-card bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <label for="sr-stf-{{ u.id }}"
+           class="flex items-center justify-between gap-4 p-4 cursor-pointer select-none flex-wrap">
+      <div class="flex items-center gap-3 flex-1 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 text-sm font-bold flex-shrink-0">
+          {{ u.first_name|first|upper }}{{ u.last_name|first|upper }}
+        </div>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-gray-900">{{ u.get_full_name }}</p>
+          <p class="text-xs text-gray-400">{{ u.email }}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full
+          {% if u.is_active %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-600{% endif %}">
+          {% if u.is_active %}Active{% else %}Inactive{% endif %}
+        </span>
+        <svg class="sr-exp-chevron w-4 h-4 text-gray-400 transition-transform duration-200 flex-shrink-0"
+             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+        </svg>
+      </div>
+    </label>
+    <div class="sr-exp-body border-t border-gray-100 px-4 py-4 bg-gray-50">
+      <div class="grid gap-3 text-sm mb-4" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Email</p>
+          <p class="text-gray-800">{{ u.email }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Joined</p>
+          <p class="text-gray-800">{{ u.date_joined|date:"M j, Y" }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Type</p>
+          <p class="text-gray-800">Staff</p>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button type="button"
+                hx-get="{% url 'toggle_user_confirm' u.id %}"
+                hx-target="#toggle-modal-target"
+                hx-swap="innerHTML"
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 transition-colors cursor-pointer
+                  {% if u.is_active %}border-red-300 text-red-500 hover:bg-red-500 hover:text-white
+                  {% else %}border-teal-400 text-teal-600 hover:bg-teal-600 hover:text-white{% endif %}">
+          {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% for agent in agents %}
+  <input type="checkbox" id="sr-agt-{{ agent.id }}" style="display:none;" class="sr-exp-toggle">
+  <div class="sr-exp-card bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <label for="sr-agt-{{ agent.id }}"
+           class="flex items-center justify-between gap-4 p-4 cursor-pointer select-none flex-wrap">
+      <div class="flex items-center gap-3 flex-1 min-w-0">
+        {% if agent.agent_photo %}
+        <img src="{{ agent.agent_photo.url }}" alt=""
+             class="w-9 h-9 rounded-full object-cover flex-shrink-0 border-2 border-purple-200">
+        {% else %}
+        <div class="w-9 h-9 rounded-full bg-purple-100 flex items-center justify-center text-purple-700 text-sm font-bold flex-shrink-0">
+          {{ agent.user.first_name|first|upper }}{{ agent.user.last_name|first|upper }}
+        </div>
+        {% endif %}
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <p class="text-sm font-semibold text-gray-900">{{ agent.user.get_full_name }}</p>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">{{ agent.agent_id }}</span>
+          </div>
+          <p class="text-xs text-gray-400">{{ agent.user.email }} · {{ agent.contact_number }}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full
+          {% if agent.user.is_active %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-600{% endif %}">
+          {% if agent.user.is_active %}Active{% else %}Inactive{% endif %}
+        </span>
+        <svg class="sr-exp-chevron w-4 h-4 text-gray-400 transition-transform duration-200 flex-shrink-0"
+             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+        </svg>
+      </div>
+    </label>
+    <div class="sr-exp-body border-t border-gray-100 px-4 py-4 bg-gray-50">
+      <div class="grid gap-3 text-sm mb-4" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Contact</p>
+          <p class="text-gray-800">{{ agent.contact_number }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Emergency</p>
+          <p class="text-gray-800">{{ agent.emergency_contact_person }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Address</p>
+          <p class="text-gray-800">{{ agent.agent_address }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Licence No.</p>
+          <p class="text-gray-800 font-mono">{{ agent.license_number }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Licence Type</p>
+          <p class="text-gray-800">{{ agent.license_type }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Licence Status</p>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full
+            {% if agent.license_status|lower == 'active' %}bg-green-100 text-green-700
+            {% elif agent.license_status|lower == 'expired' %}bg-red-100 text-red-600
+            {% else %}bg-yellow-100 text-yellow-700{% endif %}">
+            {{ agent.license_status }}
+          </span>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Expiry Date</p>
+          <p class="text-gray-800">{{ agent.license_expiry_date|date:"M j, Y" }}</p>
+        </div>
+        {% if agent.license_document %}
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1">Licence Doc</p>
+          <a href="{{ agent.license_document.url }}" target="_blank"
+             class="text-xs font-semibold text-blue-600 hover:underline">View →</a>
+        </div>
+        {% endif %}
+      </div>
+      <div class="flex justify-end">
+        <button type="button"
+                hx-get="{% url 'toggle_user_confirm' agent.user.id %}"
+                hx-target="#toggle-modal-target"
+                hx-swap="innerHTML"
+                class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 transition-colors cursor-pointer
+                  {% if agent.user.is_active %}border-red-300 text-red-500 hover:bg-red-500 hover:text-white
+                  {% else %}border-teal-400 text-teal-600 hover:bg-teal-600 hover:text-white{% endif %}">
+          {% if agent.user.is_active %}Deactivate Agent{% else %}Activate Agent{% endif %}
+        </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+
+<style>
+  .sr-exp-toggle:checked + .sr-exp-card .sr-exp-body    { display: block !important; }
+  .sr-exp-toggle:checked + .sr-exp-card .sr-exp-chevron { transform: rotate(180deg); }
+  .sr-exp-body { display: none; }
+</style>
+{% endif %}

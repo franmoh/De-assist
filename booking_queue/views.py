@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
@@ -13,6 +15,40 @@ from users.models import Agent
 
 def staff_required(user):
     return user.is_authenticated and user.is_staff
+
+
+def _agent_eligible(agent, pickup_dt, exclude_booking_id=None):
+    """
+    Returns (ok: bool, error_msg: str).
+    Checks user active, licence active, and no existing appointment within 5 hours.
+    """
+    if not agent.user.is_active:
+        return False, f"{agent.user.get_full_name()} is currently inactive."
+
+    if agent.license_status.lower() != 'active':
+        return False, (
+            f"{agent.user.get_full_name()}'s licence is {agent.license_status} "
+            f"and cannot be assigned."
+        )
+
+    qs = Appointment.objects.filter(
+        agent=agent,
+        appointment_status__in=['Requested', 'Confirmed'],
+    ).select_related('appointment')
+
+    if exclude_booking_id:
+        qs = qs.exclude(appointment_id=exclude_booking_id)
+
+    for appt in qs:
+        existing_dt = appt.appointment.pickup_date_n_time
+        if existing_dt and abs((existing_dt - pickup_dt).total_seconds()) < 5 * 3600:
+            return False, (
+                f"{agent.user.get_full_name()} already has an appointment at "
+                f"{existing_dt.strftime('%b %d, %Y %H:%M')} — "
+                f"less than 5 hours from this booking."
+            )
+
+    return True, ''
 
 
 @login_required(login_url='/login/')
@@ -114,12 +150,34 @@ def confirm_payment(request, booking_id):
     booking = get_object_or_404(Booking, id=booking_id)
     agent_id = request.POST.get('agent_id')
 
+    # Validate amount received
+    raw_amount = request.POST.get('amount_received', '').strip()
+    if not raw_amount:
+        messages.error(request, 'Please enter the amount received before confirming.')
+        return redirect('queue')
+    try:
+        from decimal import Decimal, InvalidOperation
+        amount_received = Decimal(raw_amount)
+    except InvalidOperation:
+        messages.error(request, 'Invalid amount entered.')
+        return redirect('queue')
+
+    expected = booking.selected_package.price
+    if amount_received != expected:
+        messages.error(
+            request,
+            f'Amount mismatch: received ${amount_received} but the package price is ${expected}. '
+            f'Please verify before confirming.'
+        )
+        return redirect('queue')
+
     # Update payment record
     try:
         payment = booking.payment
-        payment.payment_status = 'Confirmed'
-        payment.confirmed_by   = request.user
-        payment.confirmed_at   = timezone.now()
+        payment.payment_status  = 'Confirmed'
+        payment.confirmed_by    = request.user
+        payment.confirmed_at    = timezone.now()
+        payment.amount_received = amount_received
         payment.save()
     except Payment.DoesNotExist:
         messages.error(request, 'No payment record found for this booking.')
@@ -129,6 +187,10 @@ def confirm_payment(request, booking_id):
     # or store it on the booking instance so the signal can pick it up
     if agent_id:
         agent = get_object_or_404(Agent, id=agent_id)
+        ok, err = _agent_eligible(agent, booking.pickup_date_n_time)
+        if not ok:
+            messages.error(request, err)
+            return redirect('queue')
         # If appointment already exists, update agent
         appt = Appointment.objects.filter(appointment=booking).first()
         if appt:
@@ -163,6 +225,11 @@ def assign_agent(request, booking_id):
         return redirect('queue')
 
     agent = get_object_or_404(Agent, id=agent_id)
+    ok, err = _agent_eligible(agent, booking.pickup_date_n_time, exclude_booking_id=booking.id)
+    if not ok:
+        messages.error(request, err)
+        return redirect('queue')
+
     appt  = Appointment.objects.filter(appointment=booking).first()
 
     if appt:
@@ -206,6 +273,12 @@ def self_assign(request, booking_id):
         messages.error(request, 'This booking already has a pending request or assigned agent.')
         return redirect('agent_dashboard')
 
+    # Guard: agent eligibility (licence, user status, 5-hour gap)
+    ok, err = _agent_eligible(agent, booking.pickup_date_n_time)
+    if not ok:
+        messages.error(request, err)
+        return redirect('agent_dashboard')
+
     # Create a 'Requested' appointment — no secret code until staff approves
     appointment = Appointment.objects.create(
         appointment=booking,
@@ -233,6 +306,16 @@ def approve_request(request, appt_id):
         return redirect('queue')
 
     appt = get_object_or_404(Appointment, id=appt_id, appointment_status='Requested')
+
+    # Re-validate at approval time (booking time may have changed since request)
+    ok, err = _agent_eligible(
+        appt.agent,
+        appt.appointment.pickup_date_n_time,
+        exclude_booking_id=appt.appointment_id,
+    )
+    if not ok:
+        messages.error(request, f'Cannot approve: {err}')
+        return redirect('queue')
 
     appt.appointment_status = 'Confirmed'
     appt.confirmed_by       = request.user
@@ -418,18 +501,88 @@ def agent_card(request, agent_id):
 def booking_change_log(request, booking_id):
     """HTMX: return the change trail modal for a booking (staff/admin only)."""
     booking = get_object_or_404(Booking, id=booking_id)
-    logs = Booking_History.objects.filter(
+    raw_logs = Booking_History.objects.filter(
         booking=booking,
         status='Edited',
-    ).exclude(field_name='(no changes)').select_related('changed_by').order_by('-timestamp')
+    ).exclude(field_name='').select_related('changed_by').order_by('timestamp')
+
+    # Group rows by edit_session so one save = one entry
+    from itertools import groupby
+    grouped = []
+    for session_id, rows in groupby(raw_logs, key=lambda l: l.edit_session):
+        rows = list(rows)
+        grouped.append({
+            'timestamp': rows[0].timestamp,
+            'changed_by': rows[0].changed_by,
+            'fields': rows,
+        })
+    grouped.reverse()  # most recent first
+
     return render(request, 'booking_queue/_booking_change_log.html', {
         'booking': booking,
-        'logs': logs,
+        'edits': grouped,
     })
 
 
 def admin_required(user):
     return user.is_authenticated and user.is_superuser
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_required, login_url='/login/')
+def manage_users_search(request):
+    """HTMX: search clients, staff, and agents by name, email, or phone."""
+    query = request.GET.get('q', '').strip()
+    clients = staff_users = agents = []
+
+    if query:
+        parts = query.split()
+
+        # Build a Q that matches: full "first last" combo, any individual part, or email
+        name_q = Q(email__icontains=query)
+        if len(parts) >= 2:
+            # "David Myles" → first matches parts[0], last matches rest
+            name_q |= Q(first_name__icontains=parts[0]) & Q(last_name__icontains=' '.join(parts[1:]))
+        for part in parts:
+            name_q |= Q(first_name__icontains=part) | Q(last_name__icontains=part)
+
+        agent_q = Q(user__email__icontains=query) | Q(contact_number__icontains=query)
+        if len(parts) >= 2:
+            agent_q |= (
+                Q(user__first_name__icontains=parts[0]) &
+                Q(user__last_name__icontains=' '.join(parts[1:]))
+            )
+        for part in parts:
+            agent_q |= Q(user__first_name__icontains=part) | Q(user__last_name__icontains=part)
+
+        clients = User.objects.filter(
+            name_q, is_staff=False, is_superuser=False, agent__isnull=True
+        ).order_by('first_name')
+
+        staff_users = User.objects.filter(
+            name_q, is_staff=True, is_superuser=False
+        ).order_by('first_name')
+
+        agents = Agent.objects.select_related('user').filter(
+            agent_q
+        ).order_by('user__first_name')
+
+    total = len(clients) + len(staff_users) + len(agents)
+    return render(request, 'booking_queue/_manage_users_search_results.html', {
+        'query': query,
+        'clients': clients,
+        'staff_users': staff_users,
+        'agents': agents,
+        'total': total,
+    })
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_required, login_url='/login/')
+def toggle_user_confirm(request, user_id):
+    """HTMX: return confirmation modal partial for activating/deactivating a user."""
+    target = get_object_or_404(User, id=user_id)
+    return render(request, 'booking_queue/_toggle_confirm.html', {'target': target})
 
 
 @login_required(login_url='/login/')

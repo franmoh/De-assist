@@ -21,6 +21,23 @@
   .pay-toggle  { display: none; }
   .pay-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
   .pay-toggle:checked + .pay-overlay { display: flex; }
+
+  /* ── CSS-only cancel modals ── */
+  .cancel-toggle  { display: none; }
+  .cancel-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+  .cancel-toggle:checked ~ .cancel-overlay { display: flex; }
+
+  /* ── Confirm checkbox inside cancel modal ── */
+  .cancel-confirm-wrap  { display: flex; align-items: flex-start; gap: 0.75rem; }
+  .cancel-confirm-cb    { display: none; }
+  .cancel-confirm-label { display: flex; align-items: center; gap: 0.65rem; font-size: 0.8125rem; font-weight: 600; color: #374151; cursor: pointer; user-select: none; }
+  .cancel-confirm-box   { display: inline-flex; align-items: center; justify-content: center; width: 1.15rem; height: 1.15rem; border-radius: 0.3rem; border: 2px solid #d1d5db; background: #fff; flex-shrink: 0; transition: background 0.15s, border-color 0.15s; }
+  .cancel-confirm-cb:checked + .cancel-confirm-label .cancel-confirm-box { background: #ef4444; border-color: #ef4444; }
+  .cancel-confirm-cb:checked + .cancel-confirm-label .cancel-confirm-box::after { content: '✓'; color: #fff; font-size: 0.7rem; font-weight: 900; }
+
+  /* Submit locked until confirmed — cb → label → .cancel-actions div → button */
+  .cancel-submit-btn { opacity: 0.4; pointer-events: none; }
+  .cancel-confirm-cb:checked ~ .cancel-actions .cancel-submit-btn { opacity: 1; pointer-events: auto; }
 </style>
 {% endblock %}
 
@@ -239,7 +256,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="text-blue-500 flex-shrink-0" viewBox="0 0 16 16">
                       <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/>
                     </svg>
-                    <p class="text-xs text-blue-700">Payment confirmed, awaiting agent acceptance.</p>
+                    <p class="text-xs text-blue-700">Payment confirmed, an agent will be assigned shortly.</p>
                   </div>
                   {% endif %}
 
@@ -274,11 +291,10 @@
                       Edit Locked
                     </span>
                     {% endif %}
-                    <a href="{% url 'cancel_booking' booking.id %}"
-                       onclick="return confirm('Are you sure you want to cancel this booking?')"
-                       class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-red-300 text-red-500 hover:bg-red-500 hover:text-white transition-colors">
+                    <label for="cancel-modal-{{ booking.id }}"
+                           class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-red-300 text-red-500 hover:bg-red-500 hover:text-white transition-colors cursor-pointer">
                       Cancel
-                    </a>
+                    </label>
                   </div>
                   {% endif %}
                 </div>
@@ -340,6 +356,52 @@
                 </div>
               </div>
               {% endif %}
+
+              <!-- Cancel Booking Modal -->
+              <input type="checkbox" id="cancel-modal-{{ booking.id }}" class="cancel-toggle">
+              <div class="cancel-overlay">
+                <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md mx-4 relative">
+                  <label for="cancel-modal-{{ booking.id }}" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 cursor-pointer text-xl font-bold leading-none">✕</label>
+
+                  <h4 class="text-lg font-bold text-gray-900 mb-1">Cancel Booking</h4>
+                  <p class="text-sm text-gray-500 mb-5">
+                    Ref: <span class="font-semibold text-gray-700">{{ booking.booking_number }}</span> ·
+                    {{ booking.selected_package.name }}: ${{ booking.selected_package.price }}
+                  </p>
+
+                  <form method="POST" action="{% url 'cancel_booking' booking.id %}" class="flex flex-col gap-5">
+                    {% csrf_token %}
+
+                    <!-- Refund Interac -->
+                    <div class="flex flex-col gap-1.5">
+                      <label class="text-sm font-semibold text-gray-700">
+                        Refund Interac
+                        <span class="text-xs font-normal text-gray-400 ml-1">(e-transfer email for refund)</span>
+                      </label>
+                      <input type="email" name="refund_interac" placeholder="you@example.com" required
+                             class="px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-400">
+                    </div>
+
+                    <!-- Confirmation checkbox (must be direct sibling of actions div for CSS lock) -->
+                    <input type="checkbox" id="confirm-cancel-{{ booking.id }}" name="confirmed" value="1" class="cancel-confirm-cb">
+                    <label for="confirm-cancel-{{ booking.id }}" class="cancel-confirm-label">
+                      <span class="cancel-confirm-box"></span>
+                      I understand this cancellation cannot be undone
+                    </label>
+
+                    <!-- Actions -->
+                    <div class="cancel-actions flex gap-3 mt-1">
+                      <button type="submit" class="cancel-submit-btn flex-1 py-3 bg-red-500 text-white font-semibold rounded-xl text-sm transition-colors">
+                        Confirm Cancellation
+                      </button>
+                      <label for="cancel-modal-{{ booking.id }}"
+                             class="px-6 py-3 border-2 border-gray-200 text-gray-500 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm cursor-pointer text-center">
+                        Go Back
+                      </label>
+                    </div>
+                  </form>
+                </div>
+              </div>
 
               {% endfor %}
             </div>

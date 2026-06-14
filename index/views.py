@@ -136,12 +136,25 @@ def login(request):
                 return response
             return redirect(_role_redirect(user))
         else:
+            # Check if credentials are correct but account is inactive
+            try:
+                inactive_user = User.objects.get(email=email)
+                if not inactive_user.is_active and inactive_user.check_password(password):
+                    error_msg = (
+                        f'Your account has been deactivated. '
+                        f'Please contact an administrator for assistance.'
+                    )
+                else:
+                    error_msg = 'Invalid email or password. Please try again.'
+            except User.DoesNotExist:
+                error_msg = 'Invalid email or password. Please try again.'
+
             if _is_htmx(request):
                 return render(request, 'includes/_login_form.html', {
-                    'auth_error': 'Invalid email or password. Please try again.',
+                    'auth_error': error_msg,
                     'form_email': email,
                 })
-            messages.error(request, 'Invalid email or password.')
+            messages.error(request, error_msg)
             return redirect('index')
 
     # GET — no standalone page
