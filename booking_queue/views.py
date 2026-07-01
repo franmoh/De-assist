@@ -206,6 +206,15 @@ def confirm_payment(request, booking_id):
         booking._changed_by = request.user
         booking.save()
 
+    # Email client confirmation; email agent their assignment
+    from core.emails import send_booking_confirmed, send_agent_assigned
+    assigned_agent = agent if agent_id else None
+    send_booking_confirmed(booking, agent=assigned_agent)
+    if assigned_agent:
+        appt_obj = Appointment.objects.filter(appointment=booking).first()
+        if appt_obj:
+            send_agent_assigned(appt_obj)
+
     messages.success(request, f'Payment confirmed and booking #{booking.id} is now Confirmed.')
     return redirect('queue')
 
@@ -232,11 +241,13 @@ def assign_agent(request, booking_id):
 
     appt  = Appointment.objects.filter(appointment=booking).first()
 
+    from core.emails import send_agent_assigned
     if appt:
         appt.agent = agent
         appt.secret_code = generate_secret_code()   # new code for new agent
         appt.save()
         Appointment_History.objects.create(appointment=appt, status='Agent Reassigned', performed_by=request.user, agent=agent)
+        send_agent_assigned(appt)
         messages.success(request, f'Agent updated to {agent.user.get_full_name()}.')
     else:
         # No appointment yet (agent was unavailable at confirm time) — create it now
@@ -248,6 +259,7 @@ def assign_agent(request, booking_id):
             appointment_status='Confirmed',
         )
         Appointment_History.objects.create(appointment=appt, status='Confirmed', performed_by=request.user, agent=agent)
+        send_agent_assigned(appt)
         messages.success(request, f'Appointment created and assigned to {agent.user.get_full_name()}.')
 
     return redirect('queue')
@@ -478,6 +490,21 @@ def queue_search(request):
 
 
 @login_required(login_url='/login/')
+def client_profile_card(request, user_id):
+    """HTMX: return client profile modal partial for staff and agents."""
+    if not (request.user.is_staff or request.user.is_superuser or hasattr(request.user, 'agent')):
+        return HttpResponse('', status=403)
+    from django.contrib.auth.models import User
+    from users.models import Profile
+    client = get_object_or_404(User, id=user_id)
+    profile, _ = Profile.objects.get_or_create(user=client)
+    return render(request, 'booking_queue/_client_profile_card.html', {
+        'client': client,
+        'profile': profile,
+    })
+
+
+@login_required(login_url='/login/')
 @user_passes_test(staff_required, login_url='/login/')
 def agent_card(request, agent_id):
     """HTMX: return agent info modal partial."""
@@ -493,6 +520,25 @@ def agent_card(request, agent_id):
     return render(request, 'booking_queue/_agent_card.html', {
         'agent': agent,
         'current_appointments': current_appointments,
+    })
+
+
+@login_required(login_url='/login/')
+def client_agent_card(request, agent_id):
+    """HTMX: simplified agent card for clients — only when they have an active appointment with this agent."""
+    agent = get_object_or_404(Agent, id=agent_id)
+    has_access = Appointment.objects.filter(
+        agent=agent,
+        appointment__user=request.user,
+        appointment_status__in=['Requested', 'Confirmed'],
+    ).exists()
+    if not has_access:
+        return HttpResponse('', status=403)
+    from users.models import Profile
+    agent_profile, _ = Profile.objects.get_or_create(user=agent.user)
+    return render(request, 'booking_queue/_client_agent_card.html', {
+        'agent': agent,
+        'agent_profile': agent_profile,
     })
 
 

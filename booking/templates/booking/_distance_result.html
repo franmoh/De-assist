@@ -1,14 +1,18 @@
 {% if status == 'ok' %}
-<span class="font-semibold text-teal-700">~{{ distance_km }} km</span>
-<span class="text-teal-500 ml-1">· straight-line distance from airport</span>
+<div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+  <span style="font-size:0.9375rem;font-weight:700;color:#0f766e;">{{ distance_km }} km</span>
+  <span style="font-size:0.8125rem;color:#0d9488;">· ~{{ duration_min }} min drive</span>
+</div>
 <div style="margin-top:0.5rem;display:flex;flex-direction:column;gap:0.2rem;font-size:0.72rem;color:#6b7280;">
-  <span><span style="font-weight:600;color:#374151;min-width:4rem;display:inline-block;">From</span>{{ origin }}</span>
-  <span><span style="font-weight:600;color:#374151;min-width:4rem;display:inline-block;">To</span>{{ destination }}</span>
+  <span><span style="font-weight:600;color:#374151;display:inline-block;min-width:3.5rem;">From</span>{{ origin }}</span>
+  <span><span style="font-weight:600;color:#374151;display:inline-block;min-width:3.5rem;">To</span>{{ destination }}</span>
 </div>
 {% elif status == 'not_found' %}
-<span class="text-red-400 italic">Address not recognised — try a more specific address.</span>
+<span style="font-size:0.8125rem;color:#f87171;font-style:italic;">Address not recognised — try a more specific address.</span>
+{% elif status == 'no_key' %}
+<span style="font-size:0.8125rem;color:#f87171;font-style:italic;">OpenRouteService API key not configured in settings.</span>
 {% elif status == 'error' %}
-<span class="text-red-400 italic">Could not calculate distance right now.</span>
+<span style="font-size:0.8125rem;color:#f87171;font-style:italic;">Could not calculate distance right now.</span>
 {% else %}
-<span class="italic">Enter a drop-off address to calculate</span>
+<span style="font-size:0.8125rem;color:#9ca3af;font-style:italic;">Enter a drop-off address to calculate</span>
 {% endif %}

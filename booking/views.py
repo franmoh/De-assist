@@ -6,17 +6,18 @@ from django.utils import timezone
 from django.utils.timezone import localtime
 
 import uuid
-import math
 import json
 import urllib.request
 import urllib.parse
+import requests as http_requests
 from datetime import datetime
+from django.conf import settings
 from .models import Booking, Booking_History, Package, Location, Airport
 from users.models import Profile
 
 
 def _geocode(query):
-    """Return (lat, lon) for a query string via Nominatim, or None."""
+    """Return (lat, lon) via Nominatim, or None."""
     url = (
         'https://nominatim.openstreetmap.org/search?'
         + urllib.parse.urlencode({'q': query, 'format': 'json', 'limit': 1})
@@ -32,13 +33,33 @@ def _geocode(query):
     return None
 
 
-def _haversine_km(lat1, lon1, lat2, lon2):
-    R = 6371
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    dphi    = math.radians(lat2 - lat1)
-    dlambda = math.radians(lon2 - lon1)
-    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
-    return round(2 * R * math.asin(math.sqrt(a)), 1)
+def _ors_driving(origin_coords, dest_coords):
+    """
+    Call OpenRouteService Directions API.
+    Returns (distance_km, duration_min) or (None, None).
+    ORS expects coordinates as longitude,latitude.
+    """
+    api_key = getattr(settings, 'OPENROUTESERVICE_API_KEY', '')
+    if not api_key:
+        return None, None
+
+    olat, olon = origin_coords
+    dlat, dlon = dest_coords
+    try:
+        resp = http_requests.get(
+            'https://api.openrouteservice.org/v2/directions/driving-car',
+            params={'start': f"{olon},{olat}", 'end': f"{dlon},{dlat}"},
+            headers={
+                'Authorization': api_key,
+                'Accept': 'application/json, application/geo+json',
+            },
+            timeout=8,
+        )
+        resp.raise_for_status()
+        seg = resp.json()['features'][0]['properties']['segments'][0]
+        return round(seg['distance'] / 1000, 1), round(seg['duration'] / 60)
+    except Exception:
+        return None, None
 
 
 @login_required(login_url='/login/')
@@ -210,6 +231,8 @@ def booking(request):
                     status='Pending',
                 )
                 messages.success(request, 'Booking submitted! We will confirm it shortly.')
+                from core.emails import send_booking_submitted
+                send_booking_submitted(booking_obj)
             return redirect('Profile')
 
         for error in errors:
@@ -255,12 +278,16 @@ def distance_check(request):
         if not airport_coords or not dest_coords:
             return render(request, 'booking/_distance_result.html', {'status': 'not_found'})
 
-        distance_km = _haversine_km(*airport_coords, *dest_coords)
+        distance_km, duration_min = _ors_driving(airport_coords, dest_coords)
+        if distance_km is None:
+            return render(request, 'booking/_distance_result.html', {'status': 'no_key'})
+
         return render(request, 'booking/_distance_result.html', {
             'status': 'ok',
-            'distance_km': distance_km,
-            'origin': airport.airports_name,
-            'destination': enriched_address,
+            'distance_km':  distance_km,
+            'duration_min': duration_min,
+            'origin':       airport.airports_name,
+            'destination':  enriched_address,
         })
     except Airport.DoesNotExist:
         return HttpResponse('')
@@ -279,7 +306,15 @@ def cancel_booking(request, booking_id):
         messages.error(request, 'Please confirm the cancellation.')
         return redirect('Profile')
 
-    if not request.POST.get('refund_interac', '').strip():
+    # Only require refund email if client has already submitted payment proof
+    payment_submitted = False
+    try:
+        payment_submitted = booking_obj.payment and booking_obj.payment.user_confirmed_payment
+    except Exception:
+        pass
+
+    refund_interac = request.POST.get('refund_interac', '').strip()
+    if payment_submitted and not refund_interac:
         messages.error(request, 'A refund Interac email is required to cancel.')
         return redirect('Profile')
 
@@ -288,8 +323,7 @@ def cancel_booking(request, booking_id):
         booking_obj._changed_by = request.user
         booking_obj.save()
 
-        # Store refund details on the payment record
-        refund_interac = request.POST.get('refund_interac', '').strip()
+        # Store refund details on the payment record if applicable
         try:
             payment = booking_obj.payment
             if refund_interac:

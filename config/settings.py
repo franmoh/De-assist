@@ -115,3 +115,6 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# OpenRouteService API key — get a free key at https://openrouteservice.org/dev/#/signup
+OPENROUTESERVICE_API_KEY = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjA0ZjYwMmE3OTlhYTQyNWZiYWE1NTIyMjc2ZDJmNjg5IiwiaCI6Im11cm11cjY0In0='

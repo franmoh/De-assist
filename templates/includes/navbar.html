@@ -39,12 +39,47 @@
     <!-- Desktop Nav Links — hidden for staff/admin/agents -->
     {% if not user.is_staff and not user.agent %}
     <div id="nav-links" class="items-center gap-8">
-      <a href="/#our-services" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">Services</a>
-      <a href="/#our-packages" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">Packages</a>
-      <a href="/#help"         class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">FAQ</a>
-      <a href="/#get-in-touch" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">Contact</a>
+      <!-- Services dropdown -->
+      <div class="nav-services-dropdown" style="position:relative;">
+        <button class="flex items-center gap-1 text-blue-900 hover:text-teal-700 font-semibold transition-colors bg-transparent border-0 cursor-pointer text-sm"
+                onclick="this.parentElement.classList.toggle('open')">
+          Services
+          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/>
+          </svg>
+        </button>
+        <div class="nav-services-menu" style="display:none;position:absolute;top:calc(100% + 0.75rem);left:50%;transform:translateX(-50%);background:#fff;border:1px solid #e5e7eb;border-radius:0.875rem;box-shadow:0 8px 30px rgba(0,0,0,0.10);min-width:13rem;overflow:hidden;z-index:200;">
+          <a href="{% url 'settlement' %}" class="flex items-center gap-3 px-4 py-3.5 hover:bg-gray-50 transition-colors border-b border-gray-100 text-sm font-semibold text-gray-800">
+            <span class="w-7 h-7 bg-teal-50 rounded-lg flex items-center justify-center flex-shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="#0d9488" viewBox="0 0 16 16"><path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+            </span>
+            Settlement
+          </a>
+          <a href="{% url 'seniors' %}" class="flex items-center gap-3 px-4 py-3.5 hover:bg-gray-50 transition-colors text-sm font-semibold text-gray-800">
+            <span class="w-7 h-7 bg-purple-50 rounded-lg flex items-center justify-center flex-shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="#7c3aed" viewBox="0 0 16 16"><path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/><path fill-rule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1z"/></svg>
+            </span>
+            Seniors
+            <span style="font-size:0.6rem;font-weight:700;padding:0.15rem 0.45rem;border-radius:9999px;background:#fef3c7;color:#92400e;margin-left:auto;">Soon</span>
+          </a>
+        </div>
+      </div>
+      <a href="/settlement/#our-packages" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">Packages</a>
+      <a href="/settlement/#help"         class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">FAQ</a>
+      <a href="/settlement/#get-in-touch" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">Contact</a>
     </div>
     {% endif %}
+
+    <style>
+      .nav-services-dropdown.open .nav-services-menu { display: block !important; }
+    </style>
+    <script>
+      document.addEventListener('click', function(e) {
+        document.querySelectorAll('.nav-services-dropdown.open').forEach(function(el) {
+          if (!el.contains(e.target)) el.classList.remove('open');
+        });
+      });
+    </script>
 
     <!-- Desktop Auth Buttons -->
     <div id="auth-buttons" class="items-center gap-3">
@@ -123,10 +158,14 @@
   <div id="mobile-menu" class="bg-white border-t border-gray-100 px-6 py-4">
     <div class="flex flex-col gap-4">
       {% if not user.is_staff and not user.agent %}
-      <a href="/#our-services" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Services</a>
-      <a href="/#our-packages" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Packages</a>
-      <a href="/#help"         class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">FAQ</a>
-      <a href="/#get-in-touch" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Contact</a>
+      <a href="{% url 'settlement' %}" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Settlement</a>
+      <a href="{% url 'seniors' %}" class="flex items-center gap-2 text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">
+        Seniors
+        <span style="font-size:0.6rem;font-weight:700;padding:0.15rem 0.45rem;border-radius:9999px;background:#fef3c7;color:#92400e;">Soon</span>
+      </a>
+      <a href="/settlement/#our-packages" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Packages</a>
+      <a href="/settlement/#help"         class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">FAQ</a>
+      <a href="/settlement/#get-in-touch" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Contact</a>
       {% endif %}
       <div class="flex flex-col gap-3 pt-2">
         {% if user.is_authenticated %}

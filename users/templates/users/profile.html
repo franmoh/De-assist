@@ -117,10 +117,6 @@
               <span class="text-gray-800 font-medium text-sm">{{ profile.country|default:"—" }}</span>
             </div>
             <div class="flex flex-col gap-1">
-              <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Date of Birth</span>
-              <span class="text-gray-800 font-medium text-sm">{{ profile.date_of_birth|date:"M j, Y"|default:"—" }}</span>
-            </div>
-            <div class="flex flex-col gap-1">
               <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Status</span>
               {% if user.is_active %}
                 <span class="text-teal-600 font-semibold text-sm">Active</span>
@@ -140,18 +136,43 @@
                 class="bg-white rounded-2xl shadow-md border border-gray-100 p-6 flex flex-col items-center gap-4">
             {% csrf_token %}
 
-            <!-- Static avatar preview in edit mode (click to change is in display mode) -->
-            <div class="flex flex-col items-center gap-1">
-              {% if profile.profile_picture %}
-                <img src="{{ profile.profile_picture.url }}" alt="Profile photo"
-                     class="w-24 h-24 rounded-full object-cover border-4 border-teal-600">
-              {% else %}
-                <div class="w-24 h-24 rounded-full bg-teal-700 flex items-center justify-center text-white text-3xl font-bold border-4 border-teal-600">
+            <!-- Clickable avatar photo upload -->
+            <div class="flex flex-col items-center gap-1.5">
+              <input type="file" id="photo-upload-input" name="profile_picture" accept="image/*"
+                     class="hidden" onchange="previewPhoto(this)">
+              <div class="relative w-24 h-24 cursor-pointer group" onclick="document.getElementById('photo-upload-input').click()">
+                <img id="photo-preview"
+                     src="{% if profile.profile_picture %}{{ profile.profile_picture.url }}{% endif %}"
+                     alt="Profile photo"
+                     class="w-24 h-24 rounded-full object-cover border-4 border-teal-600{% if not profile.profile_picture %} hidden{% endif %}">
+                <div id="photo-initials"
+                     class="w-24 h-24 rounded-full bg-teal-700 flex items-center justify-center text-white text-3xl font-bold border-4 border-teal-600{% if profile.profile_picture %} hidden{% endif %}">
                   {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
                 </div>
-              {% endif %}
-              <span class="text-xs text-gray-400">Cancel to change photo</span>
+                <div class="absolute inset-0 rounded-full bg-black bg-opacity-40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="white" viewBox="0 0 16 16">
+                    <path d="M10.5 8.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>
+                    <path d="M2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4H2zm.5 2a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1zm9 2.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z"/>
+                  </svg>
+                </div>
+              </div>
+              <span class="text-xs text-gray-400">Click photo to change</span>
             </div>
+
+            <script>
+              function previewPhoto(input) {
+                if (!input.files || !input.files[0]) return;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                  const preview = document.getElementById('photo-preview');
+                  const initials = document.getElementById('photo-initials');
+                  preview.src = e.target.result;
+                  preview.classList.remove('hidden');
+                  if (initials) initials.classList.add('hidden');
+                };
+                reader.readAsDataURL(input.files[0]);
+              }
+            </script>
 
             <!-- Read-only: first name, last name, email -->
             <div class="w-full flex flex-col gap-1">
@@ -372,7 +393,8 @@
                   <form method="POST" action="{% url 'cancel_booking' booking.id %}" class="flex flex-col gap-5">
                     {% csrf_token %}
 
-                    <!-- Refund Interac -->
+                    <!-- Refund Interac — only when payment proof has been submitted -->
+                    {% if booking.payment and booking.payment.user_confirmed_payment %}
                     <div class="flex flex-col gap-1.5">
                       <label class="text-sm font-semibold text-gray-700">
                         Refund Interac
@@ -381,6 +403,7 @@
                       <input type="email" name="refund_interac" placeholder="you@example.com" required
                              class="px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-400">
                     </div>
+                    {% endif %}
 
                     <!-- Confirmation checkbox (must be direct sibling of actions div for CSS lock) -->
                     <input type="checkbox" id="confirm-cancel-{{ booking.id }}" name="confirmed" value="1" class="cancel-confirm-cb">
@@ -480,7 +503,16 @@
                     <span class="font-medium text-gray-600">Time:</span> {{ appt.appointment.pickup_date_n_time|date:"g:i A" }}
                   </p>
                   <p class="text-xs text-gray-500">
-                    <span class="font-medium text-gray-600">Agent:</span> {{ appt.agent.user.first_name }} {{ appt.agent.user.last_name }}
+                    <span class="font-medium text-gray-600">Agent:</span>
+                    <button type="button"
+                            hx-get="{% url 'client_agent_card' appt.agent.id %}"
+                            hx-target="#client-agent-modal-target"
+                            hx-swap="innerHTML"
+                            title="View Profile"
+                            style="background:none;border:none;padding:0;margin-left:0.3rem;color:#0f766e;font-weight:600;font-size:0.75rem;cursor:pointer;text-decoration:none;text-underline-offset:2px;"
+                            onmouseenter="this.style.textDecoration='underline'" onmouseleave="this.style.textDecoration='none'">
+                      {{ appt.agent.user.first_name }} {{ appt.agent.user.last_name }}
+                    </button>
                   </p>
                   <p class="text-xs text-gray-400">
                     <span class="font-medium text-gray-500">Confirmed:</span> {{ appt.confirmation_time|date:"M j, Y" }}
@@ -557,4 +589,8 @@
     </div>
   </div>
 </div>
+
+<!-- Agent card modal target (populated by HTMX) -->
+<div id="client-agent-modal-target"></div>
+
 {% endblock %}

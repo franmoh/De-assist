@@ -140,3 +140,15 @@ MEDIA_URL  = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 TAILWIND_APP_NAME = "theme"
+
+# ── Email (Gmail SMTP) ────────────────────────────────────────────────────────
+# Generate an App Password at: https://myaccount.google.com/apppasswords
+EMAIL_BACKEND       = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST          = 'smtp.gmail.com'
+EMAIL_PORT          = 587
+EMAIL_USE_TLS       = True
+EMAIL_HOST_USER     = 'your-gmail@gmail.com'        # ← replace
+EMAIL_HOST_PASSWORD = 'your-app-password'            # ← replace (16-char app password)
+DEFAULT_FROM_EMAIL  = "De'Assist <your-gmail@gmail.com>"  # ← replace
+
+OPENROUTESERVICE_API_KEY = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjA0ZjYwMmE3OTlhYTQyNWZiYWE1NTIyMjc2ZDJmNjg5IiwiaCI6Im11cm11cjY0In0='

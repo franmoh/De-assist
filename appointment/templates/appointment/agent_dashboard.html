@@ -126,9 +126,15 @@
             <div class="flex items-start justify-between gap-4 flex-wrap">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <p class="font-semibold text-slate-900">
+                  <button type="button"
+                          hx-get="{% url 'client_profile_card' appt.appointment.user.id %}"
+                          hx-target="#client-modal-container"
+                          hx-swap="innerHTML"
+                          title="View Profile"
+                          style="background:none;border:none;padding:0;color:#0f766e;font-weight:600;font-size:0.9375rem;cursor:pointer;text-decoration:none;text-underline-offset:2px;"
+                          onmouseenter="this.style.textDecoration='underline'" onmouseleave="this.style.textDecoration='none'">
                     {{ appt.appointment.user.first_name }} {{ appt.appointment.user.last_name }}
-                  </p>
+                  </button>
                   <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 tracking-widest">Booking Ref: {{ appt.booking_number }}</span>
                 </div>
                 <p class="text-sm text-slate-700 mt-0.5"><span class="font-bold">Package:</span> {{ appt.appointment.selected_package.name }}</p>
@@ -246,9 +252,15 @@
             <div class="flex items-start justify-between gap-4 flex-wrap">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
-                  <p class="font-semibold text-slate-900">
+                  <button type="button"
+                          hx-get="{% url 'client_profile_card' booking.user.id %}"
+                          hx-target="#client-modal-container"
+                          hx-swap="innerHTML"
+                          title="View Profile"
+                          style="background:none;border:none;padding:0;color:#0f766e;font-weight:600;font-size:0.9375rem;cursor:pointer;text-decoration:none;text-underline-offset:2px;"
+                          onmouseenter="this.style.textDecoration='underline'" onmouseleave="this.style.textDecoration='none'">
                     {{ booking.user.first_name }} {{ booking.user.last_name }}
-                  </p>
+                  </button>
                   <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 tracking-widest">Booking Ref: {{ booking.booking_number }}</span>
                 </div>
                 <p class="text-sm text-slate-500 mt-0.5">
@@ -391,4 +403,7 @@
     </div><!-- /tab-content -->
   </div>
 </div>
+
+<div id="client-modal-container"></div>
+
 {% endblock %}

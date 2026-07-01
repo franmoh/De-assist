@@ -22,5 +22,11 @@ def submit_proof(request, payment_id):
     payment.user_confirmed_payment  = True
     payment.save()
 
+    from core.emails import send_proof_submitted_to_staff
+    try:
+        send_proof_submitted_to_staff(payment.booking)
+    except Exception:
+        pass
+
     messages.success(request, 'Payment proof submitted! We will confirm your booking shortly.')
     return redirect('Profile')

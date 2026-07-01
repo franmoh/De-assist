@@ -618,6 +618,9 @@
 <!-- HTMX target for agent card modal -->
 <div id="agent-modal-container"></div>
 
+<!-- HTMX target for client profile modal -->
+<div id="client-modal-container"></div>
+
 <!-- Proof-gate toast -->
 <div id="proof-gate-toast">
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"
@@ -642,6 +645,37 @@
     clearTimeout(toast._hideTimer);
     toast._hideTimer = setTimeout(() => toast.classList.remove('show'), 3500);
     return false;
+  }
+
+  function checkAmount(input) {
+    const price    = parseFloat(input.dataset.price);
+    const entered  = parseFloat(input.value);
+    const msg      = document.getElementById(input.dataset.feedback);
+    const btn      = document.getElementById(input.dataset.submit);
+
+    if (!input.value) {
+      msg.style.display = 'none';
+      input.style.borderColor = '';
+      btn.disabled = false;
+      btn.style.opacity = '';
+      return;
+    }
+
+    if (entered === price) {
+      msg.textContent = 'Amount matches, $' + price.toFixed(2) + ' ✓';
+      msg.style.color = '#059669';
+      msg.style.display = 'block';
+      input.style.borderColor = '#059669';
+      btn.disabled = false;
+      btn.style.opacity = '';
+    } else {
+      msg.textContent = 'Mismatch, $' + price.toFixed(2) + ' ✗';
+      msg.style.color = '#dc2626';
+      msg.style.display = 'block';
+      input.style.borderColor = '#dc2626';
+      btn.disabled = true;
+      btn.style.opacity = '0.4';
+    }
   }
 </script>
 

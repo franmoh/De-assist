@@ -1,0 +1,65 @@
+<!-- Client Agent Info Modal -->
+<div id="client-agent-modal-overlay"
+     style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9000;display:flex;align-items:center;justify-content:center;padding:1rem;"
+     onclick="if(event.target===this)this.remove()">
+
+  <div style="background:#fff;border-radius:1.25rem;box-shadow:0 8px 40px rgba(0,0,0,0.18);width:100%;max-width:26rem;position:relative;">
+
+    <!-- Close button -->
+    <button onclick="document.getElementById('client-agent-modal-overlay').remove()"
+            style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:1.25rem;font-weight:700;color:#9ca3af;cursor:pointer;line-height:1;"
+            aria-label="Close">✕</button>
+
+    <!-- Header -->
+    <div style="padding:1.5rem 1.5rem 1rem;">
+      <div style="display:flex;align-items:center;gap:1rem;">
+        {% with photo=agent.agent_photo.name.url|default:'' profile_photo=agent_profile.profile_picture.url|default:'' %}
+        {% if agent.agent_photo.name or agent_profile.profile_picture %}
+        <img src="{% if agent.agent_photo.name %}{{ agent.agent_photo.name.url }}{% else %}{{ agent_profile.profile_picture.url }}{% endif %}"
+             alt="Agent photo"
+             onclick="document.getElementById('agent-photo-lightbox').style.display='flex'"
+             style="width:4rem;height:4rem;border-radius:9999px;object-fit:cover;border:3px solid #0d9488;flex-shrink:0;cursor:zoom-in;">
+        {% else %}
+        <div style="width:4rem;height:4rem;border-radius:9999px;background:#0f766e;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.25rem;font-weight:700;flex-shrink:0;">
+          {{ agent.user.first_name|slice:":1" }}{{ agent.user.last_name|slice:":1" }}
+        </div>
+        {% endif %}
+        {% endwith %}
+        <div>
+          <p style="font-size:1.05rem;font-weight:700;color:#111827;margin:0 0 0.25rem;">
+            {{ agent.user.get_full_name }}
+          </p>
+          <p style="font-size:0.75rem;color:#6b7280;margin:0;">
+            Your assigned agent
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info rows -->
+    <div style="padding:0 1.5rem 1.5rem;">
+      <div style="display:flex;flex-direction:column;gap:0.6rem;font-size:0.8rem;color:#6b7280;background:#f9fafb;border-radius:0.75rem;padding:1rem;">
+        <div style="display:flex;gap:0.5rem;">
+          <span style="font-weight:600;color:#374151;min-width:7rem;">Contact</span>
+          <span>{{ agent.contact_number }}</span>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+          <span style="font-weight:600;color:#374151;min-width:7rem;">Email</span>
+          <span>{{ agent.user.email }}</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% if agent.agent_photo.name or agent_profile.profile_picture %}
+<!-- Photo lightbox -->
+<div id="agent-photo-lightbox"
+     onclick="this.style.display='none'"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;cursor:zoom-out;padding:1rem;">
+  <img src="{% if agent.agent_photo.name %}{{ agent.agent_photo.name.url }}{% else %}{{ agent_profile.profile_picture.url }}{% endif %}"
+       alt="Agent photo"
+       style="max-width:90vw;max-height:90vh;border-radius:0.75rem;object-fit:contain;box-shadow:0 8px 40px rgba(0,0,0,0.5);">
+</div>
+{% endif %}

@@ -1,0 +1,78 @@
+<!-- Client Profile Modal -->
+<div id="client-profile-overlay"
+     style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9000;display:flex;align-items:center;justify-content:center;padding:1rem;"
+     onclick="if(event.target===this)this.remove()">
+
+  <div style="background:#fff;border-radius:1.25rem;box-shadow:0 8px 40px rgba(0,0,0,0.18);width:100%;max-width:26rem;position:relative;">
+
+    <!-- Close -->
+    <button onclick="document.getElementById('client-profile-overlay').remove()"
+            style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:1.25rem;font-weight:700;color:#9ca3af;cursor:pointer;line-height:1;"
+            aria-label="Close">✕</button>
+
+    <!-- Header -->
+    <div style="padding:1.5rem 1.5rem 1rem;">
+      <div style="display:flex;align-items:center;gap:1rem;">
+        {% if profile.profile_picture %}
+        <img src="{{ profile.profile_picture.url }}" alt="Profile photo"
+             onclick="document.getElementById('client-photo-lightbox').style.display='flex'"
+             style="width:4rem;height:4rem;border-radius:9999px;object-fit:cover;border:3px solid #0d9488;flex-shrink:0;cursor:zoom-in;">
+        {% else %}
+        <div style="width:4rem;height:4rem;border-radius:9999px;background:#0f766e;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.25rem;font-weight:700;flex-shrink:0;">
+          {{ client.first_name|slice:":1" }}{{ client.last_name|slice:":1" }}
+        </div>
+        {% endif %}
+        <div>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <p style="font-size:1.05rem;font-weight:700;color:#111827;margin:0;">
+              {{ client.get_full_name }}
+            </p>
+            {% if client.is_active %}
+            <span style="font-size:0.65rem;font-weight:700;padding:0.15rem 0.6rem;border-radius:9999px;background:#dcfce7;color:#15803d;">Active</span>
+            {% else %}
+            <span style="font-size:0.65rem;font-weight:700;padding:0.15rem 0.6rem;border-radius:9999px;background:#fee2e2;color:#dc2626;">Inactive</span>
+            {% endif %}
+          </div>
+          <p style="font-size:0.75rem;color:#6b7280;margin:0.2rem 0 0;">Client</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info rows -->
+    <div style="padding:0 1.5rem 1.5rem;">
+      <div style="display:flex;flex-direction:column;gap:0.6rem;font-size:0.8rem;color:#6b7280;background:#f9fafb;border-radius:0.75rem;padding:1rem;">
+        <div style="display:flex;gap:0.5rem;">
+          <span style="font-weight:600;color:#374151;min-width:7rem;">Email</span>
+          <span>{{ client.email }}</span>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+          <span style="font-weight:600;color:#374151;min-width:7rem;">Phone</span>
+          <span>{{ profile.phone_number|default:"—" }}</span>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+          <span style="font-weight:600;color:#374151;min-width:7rem;">WhatsApp</span>
+          <span>{{ profile.whatsapp_number|default:"—" }}</span>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+          <span style="font-weight:600;color:#374151;min-width:7rem;">Country</span>
+          <span>{{ profile.country|default:"—" }}</span>
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+          <span style="font-weight:600;color:#374151;min-width:7rem;">Member Since</span>
+          <span>{{ client.date_joined|date:"M j, Y" }}</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% if profile.profile_picture %}
+<!-- Photo lightbox -->
+<div id="client-photo-lightbox"
+     onclick="this.style.display='none'"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;align-items:center;justify-content:center;cursor:zoom-out;padding:1rem;">
+  <img src="{{ profile.profile_picture.url }}" alt="Profile photo"
+       style="max-width:90vw;max-height:90vh;border-radius:0.75rem;object-fit:contain;box-shadow:0 8px 40px rgba(0,0,0,0.5);">
+</div>
+{% endif %}

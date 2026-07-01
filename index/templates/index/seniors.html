@@ -1,0 +1,39 @@
+{% extends 'index/main.html' %}
+{% block page_content %}
+{% load static %}
+
+<div class="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-6">
+
+  <div class="flex flex-col items-center gap-6 text-center max-w-md">
+
+    <!-- Icon -->
+    <div class="w-20 h-20 bg-purple-100 rounded-2xl flex items-center justify-center shadow-md">
+      <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="#7c3aed" viewBox="0 0 16 16">
+        <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+        <path fill-rule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1z"/>
+      </svg>
+    </div>
+
+    <!-- Coming Soon badge -->
+    <span class="inline-block px-4 py-1.5 text-sm font-bold bg-amber-100 text-amber-700 rounded-full tracking-wide">
+      Coming Soon
+    </span>
+
+    <div>
+      <h1 class="text-3xl font-extrabold text-blue-900">De'Assist Seniors</h1>
+      <p class="text-gray-500 text-sm mt-3 leading-relaxed">
+        We're working on a dedicated assistance service for seniors.<br>
+        Check back soon for updates.
+      </p>
+    </div>
+
+    <a href="{% url 'index' %}"
+       class="mt-2 px-6 py-3 bg-blue-900 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md transition-colors text-sm">
+      ← Back to Home
+    </a>
+
+  </div>
+
+</div>
+
+{% endblock %}

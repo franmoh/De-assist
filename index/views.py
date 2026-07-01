@@ -12,8 +12,16 @@ def _is_htmx(request):
 
 
 def index(request):
+    return render(request, 'index/landing.html')
+
+
+def settlement(request):
     packages = Package.objects.all().order_by('price')
     return render(request, 'index/index.html', {'packages': packages})
+
+
+def seniors(request):
+    return render(request, 'index/seniors.html')
 
 
 def _client_has_active(user):
@@ -72,6 +80,8 @@ def signup(request):
             first_name=first_name, last_name=last_name,
         )
         Profile.objects.create(user=user)
+        from core.emails import send_welcome_email
+        send_welcome_email(user)
 
         if _is_htmx(request):
             # Re-target into the LOGIN form body (not signup), then open login modal
