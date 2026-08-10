@@ -29,7 +29,7 @@
             </span>
           </div>
           <p class="text-sm text-gray-700 font-semibold">{{ booking.selected_package.name }}
-            <span class="font-normal text-gray-400 text-xs">:&nbsp; ${{ booking.selected_package.price }}</span>
+            <span class="font-normal text-gray-400 text-xs">:&nbsp; ${{ booking.total_price }}</span>
           </p>
         </div>
 
@@ -69,6 +69,31 @@
             {{ booking.created_at|date:"M j, Y · g:i A" }}
           </p>
         </div>
+
+        <!-- Passengers, Luggage & Vehicle -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;margin-bottom:0.75rem;">
+          <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+            <p style="font-size:0.65rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.35rem;">Passengers</p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Adults: <strong>{{ booking.num_adults }}</strong></p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Children: <strong>{{ booking.num_children }}</strong></p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0;">Infants: <strong>{{ booking.num_infants }}</strong></p>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+            <p style="font-size:0.65rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.35rem;">Luggage</p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Small <span style="color:#9ca3af;">&le;7kg</span>: <strong>{{ booking.luggage_small }}</strong></p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Medium <span style="color:#9ca3af;">&le;15kg</span>: <strong>{{ booking.luggage_medium }}</strong></p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Large <span style="color:#9ca3af;">&le;24kg</span>: <strong>{{ booking.luggage_large }}</strong></p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0;">Jumbo <span style="color:#9ca3af;">&ge;23kg</span>: <strong>{{ booking.luggage_jumbo }}</strong></p>
+          </div>
+          <div style="background:#f0fdf4;border:1px solid #d1fae5;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+            <p style="font-size:0.65rem;font-weight:700;color:#0f766e;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.35rem;">Suggested Vehicle</p>
+            <p style="font-size:0.8rem;font-weight:700;color:#1e3a5f;margin:0 0 0.3rem;">{{ booking.suggested_vehicle }}</p>
+            <p style="font-size:0.7rem;color:#6b7280;margin:0 0 0.1rem;">Total (incl. HST + fees)</p>
+            <p style="font-size:0.85rem;font-weight:800;color:#0f766e;margin:0;">${{ booking.total_price }}</p>
+          </div>
+        </div>
+
+        {% include "booking/_services_summary.html" with booking=booking %}
 
         <!-- Badges row -->
         <div class="flex items-center gap-2 flex-wrap mb-3">
@@ -153,11 +178,43 @@
     <div class="modal-overlay">
       <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md mx-4 relative">
         <label for="{{ panel_id }}-confirm-{{ booking.id }}" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 cursor-pointer text-lg font-bold">✕</label>
-        <h4 class="text-lg font-bold text-gray-900 mb-1">Confirm Payment</h4>
-        <p class="text-sm text-gray-500 mb-5">
-          Booking Ref: {{ booking.booking_number }} → {{ booking.user.get_full_name }}<br>
-          <span class="font-semibold text-gray-700">{{ booking.selected_package.name }}: ${{ booking.selected_package.price }}</span>
-        </p>
+        <h4 class="text-lg font-bold text-gray-900 mb-0.5">Confirm Payment</h4>
+        <p class="text-sm text-gray-500 mb-1">Booking Ref: {{ booking.booking_number }} → {{ booking.user.get_full_name }}</p>
+        {% if booking.has_client_edits %}
+          {% if request.user.is_staff or request.user.is_superuser %}
+          <button type="button"
+                  hx-get="{% url 'booking_change_log' booking.id %}"
+                  hx-target="#agent-modal-container"
+                  hx-swap="innerHTML"
+                  class="text-xs font-semibold text-blue-600 hover:text-blue-800 cursor-pointer transition-colors bg-transparent border-0 p-0 mb-3 underline underline-offset-2">
+            View client's edit history before confirming
+          </button>
+          {% endif %}
+        {% endif %}
+        <!-- Expected amount breakdown -->
+        <div style="border:1px solid #e5e7eb;border-radius:0.75rem;overflow:hidden;margin-bottom:1.25rem;">
+          <div style="padding:0.5rem 0.875rem;background:#f9fafb;border-bottom:1px solid #e5e7eb;">
+            <p style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;margin:0;">Expected Amount</p>
+          </div>
+          <div style="padding:0.6rem 0.875rem;display:flex;flex-direction:column;gap:0.25rem;">
+            <div style="display:flex;justify-content:space-between;">
+              <span style="font-size:0.78rem;color:#6b7280;">{{ booking.selected_package.name }}</span>
+              <span style="font-size:0.78rem;color:#374151;">${{ booking.total_price }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:0.25rem;margin-top:0.1rem;">
+              <span style="font-size:0.78rem;color:#6b7280;">HST / GST (15%)</span>
+              <span style="font-size:0.78rem;color:#374151;">+${{ booking.hst_amount }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:0.25rem;margin-top:0.1rem;">
+              <span style="font-size:0.78rem;color:#6b7280;">Service Fee (5%)</span>
+              <span style="font-size:0.78rem;color:#374151;">+${{ booking.service_fee }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;border-top:2px solid #e5e7eb;padding-top:0.3rem;margin-top:0.05rem;">
+              <span style="font-size:0.875rem;font-weight:700;color:#111827;">Total</span>
+              <span style="font-size:1rem;font-weight:800;color:#0f766e;">${{ booking.total_price }}</span>
+            </div>
+          </div>
+        </div>
         <form method="POST" action="{% url 'confirm_payment' booking.id %}" class="flex flex-col gap-4">
           {% csrf_token %}
           <div class="flex flex-col gap-1.5">
@@ -176,7 +233,7 @@
             <input type="number" name="amount_received" min="0" step="0.01"
                    id="amt-{{ panel_id }}-{{ booking.id }}"
                    placeholder="Enter the amount"
-                   data-price="{{ booking.selected_package.price }}"
+                   data-price="{{ booking.total_price }}"
                    data-feedback="amt-msg-{{ panel_id }}-{{ booking.id }}"
                    data-submit="amt-submit-{{ panel_id }}-{{ booking.id }}"
                    oninput="checkAmount(this)"

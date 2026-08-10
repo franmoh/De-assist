@@ -6,8 +6,6 @@ from django.utils import timezone
 from django.utils.timezone import localtime
 
 import uuid
-import json
-import urllib.request
 import urllib.parse
 import requests as http_requests
 from datetime import datetime
@@ -17,15 +15,16 @@ from users.models import Profile
 
 
 def _geocode(query):
-    """Return (lat, lon) via Nominatim, or None."""
-    url = (
-        'https://nominatim.openstreetmap.org/search?'
-        + urllib.parse.urlencode({'q': query, 'format': 'json', 'limit': 1})
-    )
-    req = urllib.request.Request(url, headers={'User-Agent': 'DeAssist-BookingApp/1.0'})
+    """Return (lat, lon) via Nominatim (OpenStreetMap), no API key required."""
     try:
-        with urllib.request.urlopen(req, timeout=6) as resp:
-            data = json.loads(resp.read())
+        resp = http_requests.get(
+            'https://nominatim.openstreetmap.org/search',
+            params={'q': query, 'format': 'json', 'limit': 1},
+            headers={'User-Agent': 'DeAssist-BookingApp/1.0'},
+            timeout=6,
+        )
+        resp.raise_for_status()
+        data = resp.json()
         if data:
             return float(data[0]['lat']), float(data[0]['lon'])
     except Exception:
@@ -33,31 +32,27 @@ def _geocode(query):
     return None
 
 
-def _ors_driving(origin_coords, dest_coords):
+def _osrm_driving(origin_coords, dest_coords):
     """
-    Call OpenRouteService Directions API.
+    Calculate driving distance/duration via OSRM public server — no API key needed.
     Returns (distance_km, duration_min) or (None, None).
-    ORS expects coordinates as longitude,latitude.
+    OSRM expects coordinates as longitude,latitude.
     """
-    api_key = getattr(settings, 'OPENROUTESERVICE_API_KEY', '')
-    if not api_key:
-        return None, None
-
     olat, olon = origin_coords
     dlat, dlon = dest_coords
+    coords = f"{olon},{olat};{dlon},{dlat}"
     try:
         resp = http_requests.get(
-            'https://api.openrouteservice.org/v2/directions/driving-car',
-            params={'start': f"{olon},{olat}", 'end': f"{dlon},{dlat}"},
-            headers={
-                'Authorization': api_key,
-                'Accept': 'application/json, application/geo+json',
-            },
+            f'https://router.project-osrm.org/route/v1/driving/{coords}',
+            params={'overview': 'false'},
             timeout=8,
         )
         resp.raise_for_status()
-        seg = resp.json()['features'][0]['properties']['segments'][0]
-        return round(seg['distance'] / 1000, 1), round(seg['duration'] / 60)
+        routes = resp.json().get('routes', [])
+        if not routes:
+            return None, None
+        route = routes[0]
+        return round(route['distance'] / 1000, 1), round(route['duration'] / 60)
     except Exception:
         return None, None
 
@@ -75,9 +70,13 @@ def booking(request):
     except Exception:
         pass
 
-    packages  = Package.objects.all().order_by('price')
+    packages  = Package.objects.all()
     locations = Location.objects.all()
     airports  = Airport.objects.all()
+    from booking.models import Service
+    comp_services = Service.objects.filter(category__in=['complementary', 'adhoc', 'tbd'], is_active=True)
+    meal_services = Service.objects.filter(category='meal', is_active=True)
+    city_tour_services = Service.objects.filter(category='city_tour', is_active=True)
     profile, _ = Profile.objects.get_or_create(user=request.user)
 
     # ── Edit mode: ?edit=<booking_id> ────────────────────────────────────────
@@ -106,12 +105,25 @@ def booking(request):
         ).first()
 
     if request.method == 'POST':
-        package_id     = request.POST.get('package')
-        destination_id = request.POST.get('destination')
-        airport_id     = request.POST.get('pickup_airport')
-        country        = request.POST.get('country_of_origin', '').strip()
-        pickup_dt      = request.POST.get('pickup_date_n_time', '').strip()
-        dropoff_addr   = request.POST.get('dropoff_address', '').strip()
+        package_id       = request.POST.get('package')
+        destination_id   = request.POST.get('destination')
+        airport_id       = request.POST.get('pickup_airport')
+        country          = request.POST.get('country_of_origin', '').strip()
+        pickup_dt        = request.POST.get('pickup_date_n_time', '').strip()
+        dropoff_addr     = request.POST.get('dropoff_address', '').strip()
+        vehicle_override  = request.POST.get('vehicle_override', '').strip() or None
+        accommodation_type = request.POST.get('accommodation_type', 'none')
+        add_meal           = request.POST.get('add_meal') == '1'
+        add_city_tour      = request.POST.get('add_city_tour') == '1'
+        selected_service_ids = request.POST.getlist('services')
+        try:
+            distance_km = float(request.POST.get('distance_km', '') or 0) or None
+        except (ValueError, TypeError):
+            distance_km = None
+
+        VALID_VEHICLES = {'Sedan', 'Hatchback', 'SUV (5-seater)', 'SUV (7-seater)', 'Van'}
+        if vehicle_override and vehicle_override not in VALID_VEHICLES:
+            vehicle_override = None
 
         errors = []
         if not all([package_id, destination_id, airport_id, country, pickup_dt]):
@@ -128,6 +140,16 @@ def booking(request):
         except (ValueError, TypeError):
             errors.append('Passenger counts must be valid numbers.')
             num_adults, num_children, num_infants = 1, 0, 0
+
+        try:
+            luggage_small  = max(0, int(request.POST.get('luggage_small',  0)))
+            luggage_medium = max(0, int(request.POST.get('luggage_medium', 0)))
+            luggage_large  = max(0, int(request.POST.get('luggage_large',  0)))
+            luggage_jumbo  = max(0, int(request.POST.get('luggage_jumbo',  0)))
+            if luggage_small + luggage_medium + luggage_large + luggage_jumbo == 0:
+                errors.append('Please enter at least 1 piece of luggage.')
+        except (ValueError, TypeError):
+            luggage_small = luggage_medium = luggage_large = luggage_jumbo = 0
 
         if not errors:
             try:
@@ -149,7 +171,12 @@ def booking(request):
                     'num_adults':         'Adults',
                     'num_children':       'Children',
                     'num_infants':        'Infants',
+                    'luggage_small':      'Small Luggage',
+                    'luggage_medium':     'Medium Luggage',
+                    'luggage_large':      'Large Luggage',
+                    'luggage_jumbo':      'Jumbo Luggage',
                     'dropoff_address':    'Drop-off Address',
+                    'vehicle_override':   'Vehicle',
                 }
                 new_values = {
                     'selected_package':   package,
@@ -160,11 +187,16 @@ def booking(request):
                     'num_adults':         num_adults,
                     'num_children':       num_children,
                     'num_infants':        num_infants,
+                    'luggage_small':      luggage_small,
+                    'luggage_medium':     luggage_medium,
+                    'luggage_large':      luggage_large,
+                    'luggage_jumbo':      luggage_jumbo,
                     'dropoff_address':    dropoff_addr,
+                    'vehicle_override':   vehicle_override,
                 }
                 def _fmt(field, val):
                     if field == 'selected_package':
-                        return f"{val.name} (${val.price})"
+                        return val.name
                     if field != 'pickup_date_n_time':
                         return str(val)
                     # Timezone-aware datetime object from the DB
@@ -196,9 +228,19 @@ def booking(request):
                 edit_booking.num_adults          = num_adults
                 edit_booking.num_children        = num_children
                 edit_booking.num_infants         = num_infants
+                edit_booking.luggage_small       = luggage_small
+                edit_booking.luggage_medium      = luggage_medium
+                edit_booking.luggage_large       = luggage_large
+                edit_booking.luggage_jumbo       = luggage_jumbo
                 edit_booking.dropoff_address     = dropoff_addr
+                edit_booking.distance_km         = distance_km
+                edit_booking.vehicle_override    = vehicle_override
+                edit_booking.accommodation_type  = accommodation_type
+                edit_booking.add_meal            = add_meal
+                edit_booking.add_city_tour       = add_city_tour
                 edit_booking._changed_by = request.user
                 edit_booking.save()
+                edit_booking.selected_services.set(selected_service_ids)
 
                 session = uuid.uuid4()
                 for label, old_val, new_val in diffs:
@@ -223,9 +265,19 @@ def booking(request):
                     num_adults=num_adults,
                     num_children=num_children,
                     num_infants=num_infants,
+                    luggage_small=luggage_small,
+                    luggage_medium=luggage_medium,
+                    luggage_large=luggage_large,
+                    luggage_jumbo=luggage_jumbo,
                     dropoff_address=dropoff_addr,
+                    distance_km=distance_km,
+                    vehicle_override=vehicle_override,
+                    accommodation_type=accommodation_type,
+                    add_meal=add_meal,
+                    add_city_tour=add_city_tour,
                     booking_status='Pending',
                 )
+                booking_obj.selected_services.set(selected_service_ids)
                 Booking_History.objects.create(
                     booking=booking_obj,
                     status='Pending',
@@ -241,13 +293,17 @@ def booking(request):
     # Pre-select package passed via ?package=<id> from the home page
     preselected_package_id = request.GET.get('package', '')
     context = {
-        'packages':  packages,
-        'locations': locations,
-        'airports':  airports,
-        'active_booking': active_booking,
-        'edit_booking': edit_booking,
-        'profile': profile,
+        'packages':           packages,
+        'locations':          locations,
+        'airports':           airports,
+        'comp_services':      comp_services,
+        'meal_services':      meal_services,
+        'city_tour_services': city_tour_services,
+        'active_booking':     active_booking,
+        'edit_booking':       edit_booking,
+        'profile':            profile,
         'preselected_package_id': preselected_package_id,
+        'posted_service_ids':     request.POST.getlist('services'),
     }
     return render(request, 'booking/booking.html', context)
 
@@ -278,9 +334,9 @@ def distance_check(request):
         if not airport_coords or not dest_coords:
             return render(request, 'booking/_distance_result.html', {'status': 'not_found'})
 
-        distance_km, duration_min = _ors_driving(airport_coords, dest_coords)
+        distance_km, duration_min = _osrm_driving(airport_coords, dest_coords)
         if distance_km is None:
-            return render(request, 'booking/_distance_result.html', {'status': 'no_key'})
+            return render(request, 'booking/_distance_result.html', {'status': 'error'})
 
         return render(request, 'booking/_distance_result.html', {
             'status': 'ok',

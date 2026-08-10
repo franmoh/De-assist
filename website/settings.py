@@ -151,4 +151,3 @@ EMAIL_HOST_USER     = 'your-gmail@gmail.com'        # ← replace
 EMAIL_HOST_PASSWORD = 'your-app-password'            # ← replace (16-char app password)
 DEFAULT_FROM_EMAIL  = "De'Assist <your-gmail@gmail.com>"  # ← replace
 
-OPENROUTESERVICE_API_KEY = 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjA0ZjYwMmE3OTlhYTQyNWZiYWE1NTIyMjc2ZDJmNjg5IiwiaCI6Im11cm11cjY0In0='

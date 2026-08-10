@@ -64,6 +64,7 @@
           </a>
         </div>
       </div>
+      <a href="{% url 'about' %}" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">About Us</a>
       <a href="/settlement/#our-packages" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">Packages</a>
       <a href="/settlement/#help"         class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">FAQ</a>
       <a href="/settlement/#get-in-touch" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">Contact</a>
@@ -85,6 +86,14 @@
     <div id="auth-buttons" class="items-center gap-3">
       {% if user.is_authenticated %}
         {% if user.is_staff %}
+        {% if user.is_superuser %}
+        <a href="{% url 'earnings' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-emerald-600 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M1 2a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2zm0 5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7zm0 5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-2z"/>
+          </svg>
+          Earnings
+        </a>
+        {% endif %}
         <a href="{% url 'queue' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-blue-700 text-blue-700 hover:bg-blue-700 hover:text-white transition-colors">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
             <path d="M2.5 3a.5.5 0 0 0 0 1h11a.5.5 0 0 0 0-1h-11zm0 3a.5.5 0 0 0 0 1h11a.5.5 0 0 0 0-1h-11zm0 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1h-6zm0 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1h-6z"/>
@@ -112,6 +121,12 @@
             <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5v-3zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5v-3zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5v-3zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5v-3z"/>
           </svg>
           My Appointments
+        </a>
+        <a href="{% url 'agent_payouts' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-emerald-600 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2.5 1a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1zm0 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1h-3zm6.5-5a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1h-3zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1h-3z"/>
+          </svg>
+          Payouts
         </a>
         {% endif %}
         <a href="{% url 'Profile' %}" class="flex items-center gap-2 px-4 py-1.5 border-2 font-semibold rounded-lg border-teal-700 text-teal-700 hover:bg-teal-700 hover:text-white transition-colors">
@@ -163,6 +178,7 @@
         Seniors
         <span style="font-size:0.6rem;font-weight:700;padding:0.15rem 0.45rem;border-radius:9999px;background:#fef3c7;color:#92400e;">Soon</span>
       </a>
+      <a href="{% url 'about' %}" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">About Us</a>
       <a href="/settlement/#our-packages" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Packages</a>
       <a href="/settlement/#help"         class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">FAQ</a>
       <a href="/settlement/#get-in-touch" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Contact</a>
@@ -170,6 +186,10 @@
       <div class="flex flex-col gap-3 pt-2">
         {% if user.is_authenticated %}
           {% if user.is_staff %}
+          {% if user.is_superuser %}
+          <a href="{% url 'earnings' %}" class="text-center py-2.5 border-2 border-emerald-600 text-emerald-600 font-semibold rounded-lg hover:bg-emerald-600 hover:text-white transition-colors">
+            Earnings</a>
+          {% endif %}
           <a href="{% url 'queue' %}" class="text-center py-2.5 border-2 border-blue-700 text-blue-700 font-semibold rounded-lg hover:bg-blue-700 hover:text-white transition-colors">
             Booking Queue</a>
           <a href="{% url 'inquiry_queue' %}" class="text-center py-2.5 border-2 border-purple-700 text-purple-700 font-semibold rounded-lg hover:bg-purple-700 hover:text-white transition-colors">

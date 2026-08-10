@@ -81,11 +81,36 @@
           {% endif %}
         </div>
 
+        <!-- Passengers, Luggage & Vehicle -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;margin-bottom:0.75rem;">
+          <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+            <p style="font-size:0.65rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.35rem;">Passengers</p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Adults: <strong>{{ appt.appointment.num_adults }}</strong></p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Children: <strong>{{ appt.appointment.num_children }}</strong></p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0;">Infants: <strong>{{ appt.appointment.num_infants }}</strong></p>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+            <p style="font-size:0.65rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.35rem;">Luggage</p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Small <span style="color:#9ca3af;">&le;7kg</span>: <strong>{{ appt.appointment.luggage_small }}</strong></p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Medium <span style="color:#9ca3af;">&le;15kg</span>: <strong>{{ appt.appointment.luggage_medium }}</strong></p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Large <span style="color:#9ca3af;">&le;24kg</span>: <strong>{{ appt.appointment.luggage_large }}</strong></p>
+            <p style="font-size:0.75rem;color:#1e3a5f;margin:0;">Jumbo <span style="color:#9ca3af;">&ge;23kg</span>: <strong>{{ appt.appointment.luggage_jumbo }}</strong></p>
+          </div>
+          <div style="background:#f0fdf4;border:1px solid #d1fae5;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+            <p style="font-size:0.65rem;font-weight:700;color:#0f766e;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.35rem;">Suggested Vehicle</p>
+            <p style="font-size:0.8rem;font-weight:700;color:#1e3a5f;margin:0 0 0.3rem;">{{ appt.appointment.suggested_vehicle }}</p>
+            <p style="font-size:0.7rem;color:#6b7280;margin:0 0 0.1rem;">Total (incl. HST + fees)</p>
+            <p style="font-size:0.85rem;font-weight:800;color:#0f766e;margin:0;">${{ appt.appointment.total_price }}</p>
+          </div>
+        </div>
+
+        {% include "booking/_services_summary.html" with booking=appt.appointment %}
+
         <!-- Pickup code (staff/admin only — agents don't see this) -->
         {% if appt.secret_code %}
         <div class="mb-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200">
           <span class="text-xs font-semibold text-amber-700">Pickup Code:</span>
-          <span class="font-mono font-bold text-amber-900 tracking-widest">{{ appt.secret_code }}</span>
+          <span class="font-mono font-bold text-amber-900 tracking-widest">{{ appt.display_code }}</span>
         </div>
         {% endif %}
 

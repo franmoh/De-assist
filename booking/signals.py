@@ -78,7 +78,7 @@ def _create_payment(booking):
         booking=booking,
         user=booking.user,
         package=booking.selected_package,
-        price=booking.selected_package.price,
+        price=booking.total_price,
         payment_status='Pending',
     )
 

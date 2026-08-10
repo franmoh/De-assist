@@ -17,37 +17,120 @@ def staff_required(user):
     return user.is_authenticated and user.is_staff
 
 
-def _agent_eligible(agent, pickup_dt, exclude_booking_id=None):
+def _agent_hard_blocked(agent):
     """
-    Returns (ok: bool, error_msg: str).
-    Checks user active, licence active, and no existing appointment within 5 hours.
+    Returns (blocked: bool, reason: str) for unrecoverable blocks only.
+    Inactive user or non-active licence — these can never be overridden.
     """
     if not agent.user.is_active:
-        return False, f"{agent.user.get_full_name()} is currently inactive."
-
+        return True, f"{agent.user.get_full_name()} is currently inactive."
     if agent.license_status.lower() != 'active':
-        return False, (
+        return True, (
             f"{agent.user.get_full_name()}'s licence is {agent.license_status} "
             f"and cannot be assigned."
         )
+    return False, ''
 
+
+def _agent_conflict_count(agent, pickup_dt, exclude_booking_id=None):
+    """
+    Returns the number of active appointments within 5 hours of pickup_dt.
+    0 = no conflict.
+    """
     qs = Appointment.objects.filter(
         agent=agent,
         appointment_status__in=['Requested', 'Confirmed'],
     ).select_related('appointment')
-
     if exclude_booking_id:
         qs = qs.exclude(appointment_id=exclude_booking_id)
-
+    count = 0
     for appt in qs:
         existing_dt = appt.appointment.pickup_date_n_time
         if existing_dt and abs((existing_dt - pickup_dt).total_seconds()) < 5 * 3600:
-            return False, (
-                f"{agent.user.get_full_name()} already has an appointment at "
-                f"{existing_dt.strftime('%b %d, %Y %H:%M')} — "
-                f"less than 5 hours from this booking."
-            )
+            count += 1
+    return count
 
+
+def _agent_active_count(agent, exclude_booking_id=None):
+    """Total active (Requested/Confirmed) appointments for an agent."""
+    qs = Appointment.objects.filter(
+        agent=agent,
+        appointment_status__in=['Requested', 'Confirmed'],
+    )
+    if exclude_booking_id:
+        qs = qs.exclude(appointment_id=exclude_booking_id)
+    return qs.count()
+
+
+def _best_agent(pickup_dt, preferred_agent, exclude_booking_id=None):
+    """
+    Returns (agent, note) where note is one of:
+      ''                  — preferred agent is fully eligible, use them
+      'auto_reassigned'   — preferred had a conflict; a better agent was found
+      'conflict_allowed'  — no conflict-free alternative; preferred used anyway
+
+    Hard blocks (inactive / bad licence) on the preferred agent are still raised
+    as ValueError so the caller can show a hard error.
+    """
+    blocked, reason = _agent_hard_blocked(preferred_agent)
+    if blocked:
+        raise ValueError(reason)
+
+    # Preferred agent has no 5-hour conflict → use them directly
+    if _agent_conflict_count(preferred_agent, pickup_dt, exclude_booking_id) == 0:
+        return preferred_agent, ''
+
+    # Preferred agent has a conflict — search all other eligible agents
+    candidates = (
+        Agent.objects.select_related('user')
+        .filter(user__is_active=True, license_status='Active')
+        .exclude(id=preferred_agent.id)
+    )
+
+    best = None
+    best_score = None  # (conflict_count, active_count) — lower is better
+
+    for candidate in candidates:
+        conflicts = _agent_conflict_count(candidate, pickup_dt, exclude_booking_id)
+        active    = _agent_active_count(candidate, exclude_booking_id)
+        score     = (conflicts, active)
+        if best is None or score < best_score:
+            best       = candidate
+            best_score = score
+
+    # Found a conflict-free alternative
+    if best and best_score[0] == 0:
+        return best, 'auto_reassigned'
+
+    # Found an alternative with fewer conflicts — still prefer them
+    if best and best_score < (_agent_conflict_count(preferred_agent, pickup_dt, exclude_booking_id),
+                              _agent_active_count(preferred_agent, exclude_booking_id)):
+        return best, 'auto_reassigned'
+
+    # No better option — allow preferred agent despite conflict
+    return preferred_agent, 'conflict_allowed'
+
+
+def _agent_eligible(agent, pickup_dt, exclude_booking_id=None):
+    """Legacy wrapper kept for approve_request / self_assign paths."""
+    blocked, reason = _agent_hard_blocked(agent)
+    if blocked:
+        return False, reason
+    if _agent_conflict_count(agent, pickup_dt, exclude_booking_id) > 0:
+        conflicts = Appointment.objects.filter(
+            agent=agent,
+            appointment_status__in=['Requested', 'Confirmed'],
+        ).select_related('appointment')
+        if exclude_booking_id:
+            conflicts = conflicts.exclude(appointment_id=exclude_booking_id)
+        for appt in conflicts:
+            existing_dt = appt.appointment.pickup_date_n_time
+            if existing_dt and abs((existing_dt - pickup_dt).total_seconds()) < 5 * 3600:
+                return False, (
+                    f"{agent.user.get_full_name()} already has an appointment at "
+                    f"{existing_dt.strftime('%b %d, %Y %H:%M')} — "
+                    f"less than 5 hours from this booking."
+                )
     return True, ''
 
 
@@ -162,11 +245,11 @@ def confirm_payment(request, booking_id):
         messages.error(request, 'Invalid amount entered.')
         return redirect('queue')
 
-    expected = booking.selected_package.price
+    expected = booking.total_price
     if amount_received != expected:
         messages.error(
             request,
-            f'Amount mismatch: received ${amount_received} but the package price is ${expected}. '
+            f'Amount mismatch: received ${amount_received} but the expected total is ${expected}. '
             f'Please verify before confirming.'
         )
         return redirect('queue')
@@ -186,18 +269,31 @@ def confirm_payment(request, booking_id):
     # Assign agent on the appointment if booking is already confirmed,
     # or store it on the booking instance so the signal can pick it up
     if agent_id:
-        agent = get_object_or_404(Agent, id=agent_id)
-        ok, err = _agent_eligible(agent, booking.pickup_date_n_time)
-        if not ok:
-            messages.error(request, err)
+        preferred = get_object_or_404(Agent, id=agent_id)
+        try:
+            agent, note = _best_agent(booking.pickup_date_n_time, preferred)
+        except ValueError as e:
+            messages.error(request, str(e))
             return redirect('queue')
-        # If appointment already exists, update agent
+
+        if note == 'auto_reassigned':
+            messages.warning(
+                request,
+                f'{preferred.user.get_full_name()} had a scheduling conflict — '
+                f'automatically reassigned to {agent.user.get_full_name()}.'
+            )
+        elif note == 'conflict_allowed':
+            messages.info(
+                request,
+                f'No conflict-free agent available — {agent.user.get_full_name()} '
+                f'assigned with overlapping schedule.'
+            )
+
         appt = Appointment.objects.filter(appointment=booking).first()
         if appt:
             appt.agent = agent
             appt.save()
         else:
-            # Store on the booking instance — signal reads it from the same object
             booking._pre_confirmed_agent = agent
 
     # Confirm the booking — triggers signal → creates Appointment + Appointment_History
@@ -233,24 +329,35 @@ def assign_agent(request, booking_id):
         messages.error(request, 'Please select an agent.')
         return redirect('queue')
 
-    agent = get_object_or_404(Agent, id=agent_id)
-    ok, err = _agent_eligible(agent, booking.pickup_date_n_time, exclude_booking_id=booking.id)
-    if not ok:
-        messages.error(request, err)
+    preferred = get_object_or_404(Agent, id=agent_id)
+    try:
+        agent, note = _best_agent(booking.pickup_date_n_time, preferred, exclude_booking_id=booking.id)
+    except ValueError as e:
+        messages.error(request, str(e))
         return redirect('queue')
 
-    appt  = Appointment.objects.filter(appointment=booking).first()
+    appt = Appointment.objects.filter(appointment=booking).first()
 
     from core.emails import send_agent_assigned
     if appt:
         appt.agent = agent
-        appt.secret_code = generate_secret_code()   # new code for new agent
+        appt.secret_code = generate_secret_code()
         appt.save()
         Appointment_History.objects.create(appointment=appt, status='Agent Reassigned', performed_by=request.user, agent=agent)
         send_agent_assigned(appt)
-        messages.success(request, f'Agent updated to {agent.user.get_full_name()}.')
+        if note == 'auto_reassigned':
+            messages.warning(
+                request,
+                f'{preferred.user.get_full_name()} had a conflict — automatically reassigned to {agent.user.get_full_name()}.'
+            )
+        elif note == 'conflict_allowed':
+            messages.info(
+                request,
+                f'No conflict-free agent available — {agent.user.get_full_name()} assigned with overlapping schedule.'
+            )
+        else:
+            messages.success(request, f'Agent updated to {agent.user.get_full_name()}.')
     else:
-        # No appointment yet (agent was unavailable at confirm time) — create it now
         appt = Appointment.objects.create(
             appointment=booking,
             agent=agent,
@@ -260,7 +367,18 @@ def assign_agent(request, booking_id):
         )
         Appointment_History.objects.create(appointment=appt, status='Confirmed', performed_by=request.user, agent=agent)
         send_agent_assigned(appt)
-        messages.success(request, f'Appointment created and assigned to {agent.user.get_full_name()}.')
+        if note == 'auto_reassigned':
+            messages.warning(
+                request,
+                f'{preferred.user.get_full_name()} had a conflict — automatically assigned to {agent.user.get_full_name()} instead.'
+            )
+        elif note == 'conflict_allowed':
+            messages.info(
+                request,
+                f'No conflict-free agent available — {agent.user.get_full_name()} assigned with overlapping schedule.'
+            )
+        else:
+            messages.success(request, f'Appointment created and assigned to {agent.user.get_full_name()}.')
 
     return redirect('queue')
 
@@ -414,7 +532,7 @@ def complete_appointment(request, appt_id):
         messages.error(request, 'Access denied.')
         return redirect('index')
 
-    entered_code = request.POST.get('secret_code', '').strip().upper()
+    entered_code = request.POST.get('secret_code', '').strip().upper().replace('-', '')
 
     if not entered_code:
         messages.error(request, 'Please enter the pickup code.')
@@ -572,6 +690,111 @@ def booking_change_log(request, booking_id):
 
 def admin_required(user):
     return user.is_authenticated and user.is_superuser
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_required, login_url='/login/')
+def earnings_view(request):
+    from decimal import Decimal
+    from datetime import timedelta
+    from django.utils import timezone
+    from appointment.models import Appointment
+
+    PERIOD_DAYS = {'daily': 1, 'weekly': 7, 'biweekly': 14, 'monthly': 30, 'yearly': 365}
+    period = request.GET.get('period', 'biweekly')
+    if period not in PERIOD_DAYS:
+        period = 'biweekly'
+    since = timezone.now() - timedelta(days=PERIOD_DAYS[period])
+
+    completed = Booking.objects.filter(
+        booking_status='Completed',
+        appointment__appointment_completion_time__gte=since,
+    ).select_related(
+        'user', 'selected_package', 'destination', 'pickup_airport',
+    ).prefetch_related(
+        'appointment_set__agent__user',
+    ).order_by('-created_at')
+
+    rows = []
+    total_subtotal   = Decimal('0')
+    total_hst        = Decimal('0')
+    total_svc        = Decimal('0')
+    total_revenue    = Decimal('0')
+    total_agent_cut  = Decimal('0')
+    total_company    = Decimal('0')
+
+    for booking in completed:
+        subtotal    = booking.subtotal
+        hst         = booking.hst_amount
+        svc         = booking.service_fee
+        total       = booking.total_price
+        agent_cut   = booking.agent_earnings
+        company_cut = (total - agent_cut).quantize(Decimal('0.01'))
+        appt        = booking.appointment_set.first()
+
+        rows.append({
+            'booking':      booking,
+            'agent':        appt.agent if appt else None,
+            'subtotal':     subtotal,
+            'hst':          hst,
+            'svc':          svc,
+            'total':        total,
+            'agent_cut':    agent_cut,
+            'company_cut':  company_cut,
+        })
+
+        total_subtotal  += subtotal
+        total_hst       += hst
+        total_svc       += svc
+        total_revenue   += total
+        total_agent_cut += agent_cut
+        total_company   += company_cut
+
+    # ── Per-agent biweekly payout summary (always 14-day window) ────────────
+    biweekly_since = timezone.now() - timedelta(days=14)
+    all_agents = Agent.objects.select_related('user').filter(user__is_active=True).order_by('user__first_name')
+    agent_payout_rows = []
+
+    for agent in all_agents:
+        agent_appts = Appointment.objects.filter(
+            agent=agent,
+            appointment_status='Completed',
+            appointment_completion_time__gte=biweekly_since,
+        ).select_related('appointment__selected_package')
+
+        jobs = 0
+        billed = Decimal('0')
+        earned = Decimal('0')
+        for appt in agent_appts:
+            b = appt.appointment
+            jobs  += 1
+            billed += b.total_price
+            earned += b.agent_earnings
+
+        agent_payout_rows.append({
+            'agent':  agent,
+            'jobs':   jobs,
+            'billed': billed,
+            'earned': earned,
+        })
+
+    filter_periods = [
+        ('daily', 'Daily'), ('weekly', 'Weekly'), ('biweekly', 'Bi-weekly'),
+        ('monthly', 'Monthly'), ('yearly', 'Yearly'),
+    ]
+    context = {
+        'rows':               rows,
+        'total_subtotal':     total_subtotal,
+        'total_hst':          total_hst,
+        'total_svc':          total_svc,
+        'total_revenue':      total_revenue,
+        'total_agent_cut':    total_agent_cut,
+        'total_company':      total_company,
+        'period':             period,
+        'filter_periods':     filter_periods,
+        'agent_payout_rows':  agent_payout_rows,
+    }
+    return render(request, 'booking_queue/earnings.html', context)
 
 
 @login_required(login_url='/login/')

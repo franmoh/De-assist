@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Earnings · De'Assist Admin{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-100" style="padding-top:5rem;">
+  <div class="max-w-7xl mx-auto px-6 py-10">
+
+    <!-- Header -->
+    <div class="mb-6 flex items-center justify-between flex-wrap gap-4">
+      <div>
+        <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Admin</span>
+        <h1 class="text-3xl font-bold text-gray-900 mt-1">Earnings Overview</h1>
+        <p class="text-gray-500 mt-1 text-sm">Detailed breakdown of completed bookings → tax, agent cut, and company revenue.</p>
+      </div>
+      <a href="{% url 'queue' %}" class="text-sm font-semibold text-blue-700 hover:underline">← Back to Queue</a>
+    </div>
+
+    <!-- Period filter -->
+    <div class="flex items-center gap-2 mb-7 flex-wrap">
+      {% for slug, label in filter_periods %}
+      <a href="?period={{ slug }}"
+         style="font-size:0.8rem;font-weight:600;padding:0.4rem 1rem;border-radius:9999px;border:2px solid {% if period == slug %}#1d4ed8{% else %}#e5e7eb{% endif %};background:{% if period == slug %}#1d4ed8{% else %}#fff{% endif %};color:{% if period == slug %}#fff{% else %}#6b7280{% endif %};text-decoration:none;transition:all 0.15s;">
+        {{ label }}
+      </a>
+      {% endfor %}
+    </div>
+
+    <!-- Summary chips -->
+    <div class="grid gap-4 mb-8" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 text-center">
+        <p class="text-2xl font-bold text-gray-800">{{ rows|length }}</p>
+        <p class="text-sm text-gray-500 mt-1">Completed Bookings</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 text-center">
+        <p class="text-2xl font-bold text-gray-700">${{ total_subtotal }}</p>
+        <p class="text-sm text-gray-500 mt-1">Subtotal (pre-tax)</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-amber-100 p-5 text-center">
+        <p class="text-2xl font-bold text-amber-600">${{ total_hst }}</p>
+        <p class="text-sm text-gray-500 mt-1">HST Collected (15%)</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-blue-100 p-5 text-center">
+        <p class="text-2xl font-bold text-blue-700">${{ total_revenue }}</p>
+        <p class="text-sm text-gray-500 mt-1">Total Revenue</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-teal-100 p-5 text-center">
+        <p class="text-2xl font-bold text-teal-700">${{ total_agent_cut }}</p>
+        <p class="text-sm text-gray-500 mt-1">Agent Payouts (35%)</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-5 text-center">
+        <p class="text-2xl font-bold text-emerald-600">${{ total_company }}</p>
+        <p class="text-sm text-gray-500 mt-1">Company Net (65%)</p>
+      </div>
+    </div>
+
+    <!-- ── Bookings Breakdown ─────────────────────────────────────────────── -->
+    <h2 class="text-xl font-bold text-gray-900 mb-4">Bookings Breakdown</h2>
+
+    {% if rows %}
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:0.8125rem;">
+          <thead>
+            <tr style="background:#f9fafb;border-bottom:2px solid #e5e7eb;">
+              <th style="padding:0.75rem 1rem;text-align:left;font-weight:700;color:#374151;white-space:nowrap;">Booking Ref</th>
+              <th style="padding:0.75rem 1rem;text-align:left;font-weight:700;color:#374151;white-space:nowrap;">Client</th>
+              <th style="padding:0.75rem 1rem;text-align:left;font-weight:700;color:#374151;white-space:nowrap;">Package</th>
+              <th style="padding:0.75rem 1rem;text-align:left;font-weight:700;color:#374151;white-space:nowrap;">Vehicle</th>
+              <th style="padding:0.75rem 1rem;text-align:left;font-weight:700;color:#374151;white-space:nowrap;">Agent</th>
+              <th style="padding:0.75rem 1rem;text-align:right;font-weight:700;color:#374151;white-space:nowrap;">Subtotal</th>
+              <th style="padding:0.75rem 1rem;text-align:right;font-weight:700;color:#d97706;white-space:nowrap;">HST (15%)</th>
+              <th style="padding:0.75rem 1rem;text-align:right;font-weight:700;color:#1d4ed8;white-space:nowrap;">Total</th>
+              <th style="padding:0.75rem 1rem;text-align:right;font-weight:700;color:#0f766e;white-space:nowrap;">Agent 35%</th>
+              <th style="padding:0.75rem 1rem;text-align:right;font-weight:700;color:#059669;white-space:nowrap;">Company 65%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr style="border-bottom:1px solid #f3f4f6;{% cycle 'background:#fff;' 'background:#fafafa;' %}">
+              <td style="padding:0.75rem 1rem;font-family:monospace;font-weight:700;color:#374151;white-space:nowrap;">{{ row.booking.booking_number }}</td>
+              <td style="padding:0.75rem 1rem;color:#374151;white-space:nowrap;">{{ row.booking.user.get_full_name }}</td>
+              <td style="padding:0.75rem 1rem;color:#374151;white-space:nowrap;">{{ row.booking.selected_package.name }}</td>
+              <td style="padding:0.75rem 1rem;white-space:nowrap;">
+                <span style="font-size:0.75rem;font-weight:600;padding:0.2rem 0.5rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;">
+                  {{ row.booking.suggested_vehicle }}
+                </span>
+              </td>
+              <td style="padding:0.75rem 1rem;color:#374151;white-space:nowrap;">
+                {% if row.agent %}{{ row.agent.user.get_full_name }}{% else %}<span style="color:#9ca3af;">—</span>{% endif %}
+              </td>
+              <td style="padding:0.75rem 1rem;text-align:right;color:#374151;font-weight:600;">${{ row.subtotal }}</td>
+              <td style="padding:0.75rem 1rem;text-align:right;color:#d97706;font-weight:600;">${{ row.hst }}</td>
+              <td style="padding:0.75rem 1rem;text-align:right;color:#1d4ed8;font-weight:700;">${{ row.total }}</td>
+              <td style="padding:0.75rem 1rem;text-align:right;color:#0f766e;font-weight:700;">${{ row.agent_cut }}</td>
+              <td style="padding:0.75rem 1rem;text-align:right;color:#059669;font-weight:700;">${{ row.company_cut }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <!-- Totals row -->
+          <tfoot>
+            <tr style="background:#f0fdf4;border-top:2px solid #d1fae5;">
+              <td colspan="5" style="padding:0.75rem 1rem;font-weight:700;color:#374151;">Totals</td>
+              <td style="padding:0.75rem 1rem;text-align:right;font-weight:700;color:#374151;">${{ total_subtotal }}</td>
+              <td style="padding:0.75rem 1rem;text-align:right;font-weight:700;color:#d97706;">${{ total_hst }}</td>
+              <td style="padding:0.75rem 1rem;text-align:right;font-weight:800;color:#1d4ed8;">${{ total_revenue }}</td>
+
+              <td style="padding:0.75rem 1rem;text-align:right;font-weight:800;color:#0f766e;">${{ total_agent_cut }}</td>
+              <td style="padding:0.75rem 1rem;text-align:right;font-weight:800;color:#059669;">${{ total_company }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-12 text-center">
+      <p class="text-gray-400 text-sm">No completed bookings yet.</p>
+    </div>
+    {% endif %}
+
+    <!-- ── Agent Payouts Segment ───────────────────────────────────────────── -->
+    <div class="mt-10">
+      <div class="flex items-center gap-3 mb-4">
+        <div>
+          <h2 class="text-xl font-bold text-gray-900">Agent Payouts</h2>
+          <p class="text-sm text-gray-500 mt-0.5">Expected biweekly payouts (past 14 days) · 35% of total billed</p>
+        </div>
+        <span style="margin-left:auto;font-size:0.72rem;font-weight:600;padding:0.3rem 0.85rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;border:1.5px solid #bbf7d0;">
+          Biweekly Window
+        </span>
+      </div>
+
+      {% if agent_payout_rows %}
+      <div class="grid gap-4" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));">
+        {% for row in agent_payout_rows %}
+        <div class="bg-white rounded-2xl shadow-sm border {% if row.earned %}border-emerald-100{% else %}border-gray-100{% endif %} p-5">
+          <div class="flex items-center gap-3 mb-4">
+            <div style="width:2.5rem;height:2.5rem;border-radius:9999px;background:#f0fdf4;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="#0f766e" viewBox="0 0 16 16">
+                <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.029 10 8 10c-2.03 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
+              </svg>
+            </div>
+            <div style="min-width:0;">
+              <p style="font-weight:700;color:#111827;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ row.agent.user.get_full_name }}</p>
+              <p style="font-size:0.72rem;color:#6b7280;font-weight:600;">{{ row.agent.agent_id }}</p>
+            </div>
+            {% if row.jobs %}
+            <span style="margin-left:auto;font-size:0.7rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:9999px;background:#eff6ff;color:#1d4ed8;white-space:nowrap;">
+              {{ row.jobs }} job{{ row.jobs|pluralize }}
+            </span>
+            {% else %}
+            <span style="margin-left:auto;font-size:0.7rem;font-weight:600;padding:0.2rem 0.6rem;border-radius:9999px;background:#f3f4f6;color:#9ca3af;">
+              No jobs
+            </span>
+            {% endif %}
+          </div>
+          <div style="background:#f9fafb;border-radius:0.75rem;padding:0.75rem 1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+              <span style="font-size:0.78rem;color:#6b7280;">Total Billed</span>
+              <span style="font-size:0.82rem;font-weight:600;color:#374151;">${{ row.billed }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:0.4rem;border-top:1px solid #e5e7eb;">
+              <span style="font-size:0.78rem;font-weight:700;color:#059669;">Expected Payout (35%)</span>
+              <span style="font-size:1rem;font-weight:800;color:#059669;">${{ row.earned }}</span>
+            </div>
+          </div>
+          {% if not row.jobs %}
+          <p style="text-align:center;font-size:0.75rem;color:#d1d5db;margin-top:0.75rem;">No completed jobs this period</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="bg-white rounded-2xl border border-gray-100 p-8 text-center">
+        <p class="text-gray-400 text-sm">No active agents found.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

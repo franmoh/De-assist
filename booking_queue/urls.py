@@ -18,4 +18,5 @@ urlpatterns = [
     path('approve-request/<int:appt_id>/',   views.approve_request,      name='approve_request'),
     path('confirm-assignment/<int:appt_id>/', views.confirm_assignment,   name='confirm_assignment'),
     path('complete/<int:appt_id>/',          views.complete_appointment, name='complete_appointment'),
+    path('earnings/',                        views.earnings_view,        name='earnings'),
 ]

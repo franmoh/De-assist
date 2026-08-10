@@ -16,12 +16,17 @@ def index(request):
 
 
 def settlement(request):
-    packages = Package.objects.all().order_by('price')
+    tier_order = {'essential': 0, 'luxury': 1, 'premium': 2}
+    packages = sorted(Package.objects.all(), key=lambda p: tier_order.get(p.tier, 99))
     return render(request, 'index/index.html', {'packages': packages})
 
 
 def seniors(request):
     return render(request, 'index/seniors.html')
+
+
+def about(request):
+    return render(request, 'index/about.html')
 
 
 def _client_has_active(user):

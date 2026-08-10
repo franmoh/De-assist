@@ -29,6 +29,13 @@ class Appointment(models.Model):
     agent_confirmed      = models.BooleanField(default=False)
     agent_confirmed_time = models.DateTimeField(blank=True, null=True)
 
+    @property
+    def display_code(self):
+        """Return secret_code formatted as XXX-XXX for display."""
+        if self.secret_code and len(self.secret_code) == 6:
+            return f"{self.secret_code[:3]}-{self.secret_code[3:]}"
+        return self.secret_code
+
     def save(self, *args, **kwargs):
         if not self.booking_number and self.appointment_id:
             self.booking_number = self.appointment.booking_number

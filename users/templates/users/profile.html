@@ -271,6 +271,56 @@
                     <span class="font-medium text-gray-500">Booked:</span> {{ booking.created_at|date:"M j, Y" }}
                   </p>
 
+                  {% include "booking/_services_summary.html" with booking=booking %}
+
+                  <!-- Payment confirmation receipt -->
+                  {% if booking.payment and booking.payment.payment_status == 'Confirmed' %}
+                  <div style="margin-top:0.75rem;border:1px solid #d1fae5;border-radius:0.75rem;overflow:hidden;">
+                    <!-- Header -->
+                    <div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.875rem;background:#ecfdf5;border-bottom:1px solid #d1fae5;">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="#059669" viewBox="0 0 16 16">
+                        <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.267.267 0 0 1 .02-.022z"/>
+                        <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/>
+                      </svg>
+                      <span style="font-size:0.7rem;font-weight:700;color:#065f46;text-transform:uppercase;letter-spacing:0.07em;">Payment Confirmed</span>
+                      {% if booking.payment.confirmed_at %}
+                      <span style="font-size:0.7rem;color:#6b7280;margin-left:auto;">{{ booking.payment.confirmed_at|date:"M j, Y · g:i A" }}</span>
+                      {% endif %}
+                    </div>
+                    <!-- Body -->
+                    <div style="padding:0.65rem 0.875rem;display:flex;flex-direction:column;gap:0.3rem;background:#fff;">
+                      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                        <span style="font-size:0.75rem;color:#6b7280;">Package</span>
+                        <span style="font-size:0.75rem;font-weight:700;color:#1e3a5f;">{{ booking.selected_package.name }} — ${{ booking.total_price }}</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                        <span style="font-size:0.75rem;color:#6b7280;">Route</span>
+                        <span style="font-size:0.75rem;color:#374151;">{{ booking.country_of_origin }} → {{ booking.destination.city }}, {{ booking.destination.province }}</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                        <span style="font-size:0.75rem;color:#6b7280;">Airport</span>
+                        <span style="font-size:0.75rem;color:#374151;">{{ booking.pickup_airport.airports_name }} ({{ booking.pickup_airport.airports_code }})</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                        <span style="font-size:0.75rem;color:#6b7280;">Pickup</span>
+                        <span style="font-size:0.75rem;color:#374151;">{{ booking.pickup_date_n_time|date:"M j, Y · g:i A" }}</span>
+                      </div>
+                      {% if booking.payment.amount_received %}
+                      <div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed #d1fae5;padding-top:0.3rem;margin-top:0.1rem;">
+                        <span style="font-size:0.75rem;color:#6b7280;">Amount Received</span>
+                        <span style="font-size:0.8rem;font-weight:700;color:#059669;">${{ booking.payment.amount_received }}</span>
+                      </div>
+                      {% endif %}
+                      {% if booking.payment.confirmed_by %}
+                      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                        <span style="font-size:0.75rem;color:#6b7280;">Confirmed by</span>
+                        <span style="font-size:0.75rem;color:#374151;">{{ booking.payment.confirmed_by.get_full_name }}</span>
+                      </div>
+                      {% endif %}
+                    </div>
+                  </div>
+                  {% endif %}
+
                   <!-- Awaiting agent confirmation notice -->
                   {% if booking.booking_status == 'Confirmed' %}
                   <div class="mt-2 flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-50 border border-blue-100">
@@ -335,19 +385,41 @@
                 <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md mx-4 relative">
                   <label for="pay-modal-{{ booking.id }}" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 cursor-pointer text-xl font-bold leading-none">✕</label>
 
-                  <h4 class="text-lg font-bold text-gray-900 mb-1">Make Payment</h4>
-                  <p class="text-sm text-gray-500 mb-5 font-semibold">
-                    {{ booking.selected_package.name }}:&nbsp;<span class=" text-gray-800">${{ booking.selected_package.price }}</span>
-                  </p>
+                  <h4 class="text-lg font-bold text-gray-900 mb-4">Make Payment</h4>
+
+                  <!-- Price breakdown -->
+                  <div style="border:1px solid #e5e7eb;border-radius:0.75rem;overflow:hidden;margin-bottom:1rem;">
+                    <div style="padding:0.6rem 0.875rem;background:#f9fafb;border-bottom:1px solid #e5e7eb;">
+                      <p style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;margin:0;">Price Breakdown</p>
+                    </div>
+                    <div style="padding:0.65rem 0.875rem;display:flex;flex-direction:column;gap:0.3rem;">
+                      <div style="display:flex;justify-content:space-between;">
+                        <span style="font-size:0.8rem;color:#6b7280;">{{ booking.selected_package.name }}</span>
+                        <span style="font-size:0.8rem;color:#374151;">${{ booking.total_price }}</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:0.3rem;margin-top:0.1rem;">
+                        <span style="font-size:0.8rem;color:#6b7280;">HST / GST <span style="font-size:0.7rem;">(15%)</span></span>
+                        <span style="font-size:0.8rem;color:#374151;">+${{ booking.hst_amount }}</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:0.3rem;margin-top:0.1rem;">
+                        <span style="font-size:0.8rem;color:#6b7280;">Service Fee <span style="font-size:0.7rem;">(5%)</span></span>
+                        <span style="font-size:0.8rem;color:#374151;">+${{ booking.service_fee }}</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;border-top:2px solid #e5e7eb;padding-top:0.35rem;margin-top:0.1rem;">
+                        <span style="font-size:0.875rem;font-weight:700;color:#111827;">Total</span>
+                        <span style="font-size:1rem;font-weight:800;color:#0f766e;">${{ booking.total_price }}</span>
+                      </div>
+                    </div>
+                  </div>
 
                   <!-- E-transfer instruction -->
-                  <div class="bg-blue-50 border border-blue-200 rounded-xl px-5 py-4 mb-5 flex flex-col gap-1">
-                    Use Booking Ref: ({{ booking.booking_number }}) as  description
-                    <p class="text-sm font-semibold text-blue-900">
-                      E-Transfer the exact amount to:
+                  <div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:0.875rem;padding:1rem 1.25rem;margin-bottom:1.25rem;">
+                    <p style="font-size:0.75rem;color:#1e40af;margin:0 0 0.75rem;line-height:1.5;">
+                      Use Booking Ref <strong style="color:#1d4ed8;">({{ booking.booking_number }})</strong> as description
                     </p>
-                    <p class="text-base font-bold text-blue-800 tracking-wide">deassist@gmail.com</p>
-                    <p class="text-xs text-blue-500 mt-0.5">Interac e-Transfer</p>
+                    <p style="font-size:0.75rem;font-weight:600;color:#1e40af;margin:0 0 0.3rem;">E-Transfer the exact amount to:</p>
+                    <p style="font-size:1rem;font-weight:800;color:#1e3a5f;letter-spacing:0.01em;margin:0 0 0.35rem;">deassist@gmail.com</p>
+                    <span style="display:inline-block;font-size:0.7rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:9999px;background:#dbeafe;color:#1d4ed8;letter-spacing:0.05em;text-transform:uppercase;">Interac e-Transfer</span>
                   </div>
 
                   <!-- Upload proof form -->
@@ -387,7 +459,7 @@
                   <h4 class="text-lg font-bold text-gray-900 mb-1">Cancel Booking</h4>
                   <p class="text-sm text-gray-500 mb-5">
                     Ref: <span class="font-semibold text-gray-700">{{ booking.booking_number }}</span> ·
-                    {{ booking.selected_package.name }}: ${{ booking.selected_package.price }}
+                    {{ booking.selected_package.name }}: ${{ booking.total_price }}
                   </p>
 
                   <form method="POST" action="{% url 'cancel_booking' booking.id %}" class="flex flex-col gap-5">
@@ -519,11 +591,14 @@
                     &nbsp;&nbsp;
                     <span class="font-medium text-gray-500">Time:</span> {{ appt.confirmation_time|date:"g:i A" }}
                   </p>
+
+                  {% include "booking/_services_summary.html" with booking=appt.appointment %}
+
                   {% if appt.secret_code %}
                   <div class="mt-2 p-3 rounded-xl border border-amber-200 bg-amber-50 flex flex-col gap-1">
                     <div class="flex items-center gap-2">
                       <span class="text-xs font-bold text-amber-800 uppercase tracking-widest">Pickup Code</span>
-                      <span class="font-mono font-bold text-lg text-amber-900 tracking-widest">{{ appt.secret_code }}</span>
+                      <span class="font-mono font-bold text-lg text-amber-900 tracking-widest">{{ appt.display_code }}</span>
                     </div>
                     <p class="text-xs text-amber-700">
                       ⚠ Provide this code to your agent at the pickup point only. Do not share it in advance.

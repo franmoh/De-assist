@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Payouts · De'Assist{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50" style="padding-top:5rem;">
+  <div class="max-w-6xl mx-auto px-6 py-10">
+
+    <!-- Header -->
+    <div class="mb-6 flex items-center justify-between flex-wrap gap-4">
+      <div>
+        <span class="text-teal-700 text-sm font-semibold uppercase tracking-widest">Agent</span>
+        <h1 class="text-3xl font-bold text-gray-900 mt-1">Payout Overview</h1>
+        <p class="text-gray-500 mt-1 text-sm">Your earnings breakdown → <span class="font-bold text-gray-800">{{ agent.user.get_full_name }} ({{ agent.agent_id }})</span></p>
+      </div>
+      <a href="{% url 'agent_dashboard' %}" class="text-sm font-semibold text-teal-700 hover:underline">← Dashboard</a>
+    </div>
+
+    <!-- Period filter -->
+    <div class="flex items-center gap-2 mb-7 flex-wrap">
+      {% for slug, label in filter_periods %}
+      <a href="?period={{ slug }}"
+         style="font-size:0.8rem;font-weight:600;padding:0.4rem 1rem;border-radius:9999px;border:2px solid {% if period == slug %}#0f766e{% else %}#e5e7eb{% endif %};background:{% if period == slug %}#0f766e{% else %}#fff{% endif %};color:{% if period == slug %}#fff{% else %}#6b7280{% endif %};text-decoration:none;transition:all 0.15s;">
+        {{ label }}
+      </a>
+      {% endfor %}
+    </div>
+
+    <!-- Summary chips -->
+    <div class="grid gap-4 mb-8" style="grid-template-columns:repeat(auto-fit,minmax(155px,1fr));">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 text-center">
+        <p class="text-2xl font-bold text-gray-800">{{ rows|length }}</p>
+        <p class="text-sm text-gray-500 mt-1">Jobs Completed</p>
+      </div>
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-5 text-center">
+        <p class="text-2xl font-bold text-emerald-600">${{ total_earnings }}</p>
+        <p class="text-sm text-gray-500 mt-1">Your Earnings</p>
+      </div>
+    </div>
+
+    <!-- Table -->
+    {% if rows %}
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:0.8125rem;">
+          <thead>
+            <tr style="background:#f9fafb;border-bottom:2px solid #e5e7eb;">
+              <th style="padding:0.75rem 1rem;text-align:left;font-weight:700;color:#374151;white-space:nowrap;">Booking Ref</th>
+              <th style="padding:0.75rem 1rem;text-align:left;font-weight:700;color:#374151;white-space:nowrap;">Client</th>
+              <th style="padding:0.75rem 1rem;text-align:left;font-weight:700;color:#374151;white-space:nowrap;">Package</th>
+              <th style="padding:0.75rem 1rem;text-align:left;font-weight:700;color:#374151;white-space:nowrap;">Vehicle</th>
+              <th style="padding:0.75rem 1rem;text-align:left;font-weight:700;color:#374151;white-space:nowrap;">Completed</th>
+              <th style="padding:0.75rem 1rem;text-align:right;font-weight:700;color:#059669;white-space:nowrap;">Your Earnings</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr style="border-bottom:1px solid #f3f4f6;{% cycle 'background:#fff;' 'background:#fafafa;' %}">
+              <td style="padding:0.75rem 1rem;font-family:monospace;font-weight:700;color:#374151;">{{ row.booking.booking_number }}</td>
+              <td style="padding:0.75rem 1rem;color:#374151;white-space:nowrap;">{{ row.booking.user.get_full_name }}</td>
+              <td style="padding:0.75rem 1rem;color:#374151;white-space:nowrap;">{{ row.booking.selected_package.name }}</td>
+              <td style="padding:0.75rem 1rem;white-space:nowrap;">
+                <span style="font-size:0.75rem;font-weight:600;padding:0.2rem 0.5rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;">
+                  {{ row.booking.suggested_vehicle }}
+                </span>
+              </td>
+              <td style="padding:0.75rem 1rem;color:#6b7280;white-space:nowrap;">{{ row.completed_at|date:"M j, Y · g:i A" }}</td>
+              <td style="padding:0.75rem 1rem;text-align:right;color:#059669;font-weight:800;">${{ row.earnings }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr style="background:#f0fdf4;border-top:2px solid #d1fae5;">
+              <td colspan="5" style="padding:0.75rem 1rem;font-weight:700;color:#374151;">Totals</td>
+              <td style="padding:0.75rem 1rem;text-align:right;font-weight:800;color:#059669;">${{ total_earnings }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-12 text-center">
+      <p class="text-gray-400 text-sm">No completed jobs in this period.</p>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

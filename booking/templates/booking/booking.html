@@ -73,132 +73,737 @@
 
         <!-- Package selection -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-sm font-semibold text-gray-700">Package<span class="text-red-400">*</span></label>
+          <label class="text-sm font-semibold text-gray-700">Package <span class="text-red-400">*</span></label>
           <div class="grid grid-cols-1 gap-3">
             {% for package in packages %}
-            <label class="flex items-start gap-4 p-4 rounded-xl border-2 border-gray-100 hover:border-teal-400 cursor-pointer transition-colors has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50">
-              <input type="radio" name="package" value="{{ package.id }}" class="mt-1 accent-teal-600" required
-                {% if edit_booking %}
-                  {% if package.id == edit_booking.selected_package.id %}checked{% endif %}
+            <label class="pkg-card flex items-start gap-4 p-4 rounded-xl border-2 border-gray-100 hover:border-teal-400 cursor-pointer transition-colors has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50"
+                   data-tier="{{ package.tier }}"
+                   data-comp-limit="{{ package.comp_limit|default:'999' }}"
+                   data-includes-meal="{{ package.includes_meal|yesno:'1,0' }}"
+                   data-includes-tour="{{ package.includes_city_tour|yesno:'1,0' }}">
+              <input type="radio" name="package" value="{{ package.id }}" class="mt-1 accent-teal-600 pkg-radio" required
+                {% if request.POST %}{% if request.POST.package == package.id|stringformat:"s" %}checked{% endif %}
+                {% elif edit_booking %}{% if package.id == edit_booking.selected_package.id %}checked{% endif %}
                 {% elif preselected_package_id == package.id|stringformat:"s" %}checked{% endif %}>
               <div class="flex-1">
                 <div class="flex items-center gap-2 flex-wrap">
                   <p class="font-semibold text-gray-900 text-sm">{{ package.name }}</p>
-                  {% if forloop.counter == 2 %}
+                  {% if package.tier == 'essential' %}
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">Starter</span>
+                  {% elif package.tier == 'luxury' %}
                   <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">Most Popular</span>
+                  {% elif package.tier == 'premium' %}
+                  <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">All-Inclusive</span>
                   {% endif %}
+                  <span class="ml-auto whitespace-nowrap inline-flex items-baseline gap-0.5">
+                    <span class="text-[0.58rem] font-bold uppercase tracking-wide text-gray-400">from</span>
+                    <span class="text-lg font-black leading-none text-teal-700">${{ package.starts_from }}</span>
+                  </span>
                 </div>
-                <p class="text-xs text-gray-500 mt-0.5">{{ package.description }}</p>
+                <!-- Collapsible details: hidden on non-selected cards once a package is picked -->
+                <div class="pkg-details">
+                  <p class="text-xs text-gray-500 mt-0.5">{{ package.description }}</p>
+                  <!-- Tier perks — DB-driven (booking.PackageFeature) -->
+                  <ul style="margin:0.5rem 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.2rem;">
+                    {% for f in package.features.all %}
+                    <li style="font-size:0.75rem;color:{% if f.emphasis == 'comp' %}#1d4ed8{% elif f.emphasis == 'meal' %}#92400e{% elif f.emphasis == 'tour' %}#7e22ce{% else %}#374151{% endif %};{% if f.emphasis %}font-weight:600;{% endif %}">{{ f.text }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
               </div>
-              <p class="text-teal-700 font-bold text-lg flex-shrink-0">${{ package.price }}</p>
             </label>
             {% endfor %}
           </div>
         </div>
 
+        <!-- Service selection (shown after package is picked) -->
+        <div id="services-section" style="{% if not request.POST and not edit_booking and not preselected_package_id %}display:none;{% endif %}border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
+          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.25rem;">Services &amp; Add-ons</p>
+          <p class="text-xs text-gray-400" style="margin:0 0 0.75rem;" id="services-subtitle">Select your complementary services.</p>
+
+          <!-- Always included -->
+          <div style="margin-bottom:0.875rem;">
+            <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#0f766e;margin:0 0 0.4rem;">Always included</p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+              <span style="font-size:0.75rem;font-weight:600;padding:0.2rem 0.6rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;border:1px solid #bbf7d0;">✓ Airport Pickup / Drop-off</span>
+              <span style="font-size:0.75rem;font-weight:600;padding:0.2rem 0.6rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;border:1px solid #bbf7d0;">✓ Intro to Government Programs</span>
+              <span style="font-size:0.75rem;font-weight:600;padding:0.2rem 0.6rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;border:1px solid #bbf7d0;">✓ Info on Food Banks</span>
+            </div>
+          </div>
+
+          <!-- Complementary services -->
+          <div style="margin-bottom:0.875rem;">
+            <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#1d4ed8;margin:0 0 0.4rem;">
+              Complementary Services
+              <span id="comp-counter" style="font-size:0.68rem;font-weight:600;margin-left:0.5rem;padding:0.1rem 0.45rem;border-radius:9999px;background:#dbeafe;color:#1d4ed8;"></span>
+            </p>
+            <div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));">
+              {% for svc in comp_services %}
+              <label class="comp-option flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-gray-200 bg-white cursor-pointer hover:border-blue-300 transition-colors has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50">
+                <input type="checkbox" name="services" value="{{ svc.id }}" class="comp-cb accent-blue-600"
+                  {% if request.POST %}{% if svc.id|stringformat:'s' in posted_service_ids %}checked{% endif %}{% elif edit_booking and svc in edit_booking.selected_services.all %}checked{% endif %}>
+                <span style="font-size:0.7rem;font-weight:500;color:#374151;line-height:1.2;">{{ svc.name }}
+                  {% if svc.category == 'tbd' %}<span style="font-size:0.6rem;color:#9ca3af;">(TBD)</span>{% endif %}
+                  {% if svc.category == 'adhoc' %}<span style="font-size:0.6rem;color:#d97706;">(Ad-hoc)</span>{% endif %}
+                </span>
+              </label>
+              {% endfor %}
+            </div>
+            <p id="comp-limit-msg" style="display:none;font-size:0.75rem;color:#ef4444;margin-top:0.4rem;">You've reached the add-on limit for your package.</p>
+          </div>
+
+          <!-- Meal -->
+          <div style="margin-bottom:0.875rem;" id="meal-section">
+            <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#92400e;margin:0 0 0.4rem;">
+              Meal
+              <span id="meal-badge" style="display:none;font-size:0.68rem;font-weight:600;margin-left:0.5rem;padding:0.1rem 0.45rem;border-radius:9999px;background:#fef3c7;color:#92400e;">Included free</span>
+            </p>
+            <div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));">
+              {% for svc in meal_services %}
+              <label class="flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-gray-200 bg-white cursor-pointer hover:border-amber-300 transition-colors has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+                <input type="checkbox" name="services" value="{{ svc.id }}" class="meal-cb accent-amber-600"
+                  {% if request.POST %}{% if svc.id|stringformat:'s' in posted_service_ids %}checked{% endif %}{% elif edit_booking and svc in edit_booking.selected_services.all %}checked{% endif %}>
+                <span style="font-size:0.7rem;font-weight:500;color:#374151;">{{ svc.name }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Accommodation -->
+          <div style="margin-bottom:0.875rem;">
+            <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#374151;margin:0 0 0.4rem;">Accommodation</p>
+            <select name="accommodation_type" id="accommodation-type"
+                    class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+              <option value="none"{% if request.POST %}{% if request.POST.accommodation_type == 'none' %} selected{% endif %}{% elif edit_booking and edit_booking.accommodation_type == 'none' %} selected{% endif %}>None</option>
+              <option value="short"{% if request.POST %}{% if request.POST.accommodation_type == 'short' %} selected{% endif %}{% elif edit_booking and edit_booking.accommodation_type == 'short' %} selected{% endif %}>Short-term</option>
+              <option value="long"{% if request.POST %}{% if request.POST.accommodation_type == 'long' %} selected{% endif %}{% elif edit_booking and edit_booking.accommodation_type == 'long' %} selected{% endif %}>Long-term <span style="color:#9ca3af;">(arrival date must be 2+ months ahead)</span></option>
+            </select>
+            <p id="longterm-date-msg" style="display:none;font-size:0.75rem;color:#ef4444;margin-top:0.35rem;">Long-term accommodation requires a pickup date at least 2 months from today.</p>
+          </div>
+
+          <!-- City tour (hidden for Essential) -->
+          <div id="city-tour-section" style="display:none;">
+            <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#7e22ce;margin:0 0 0.4rem;">
+              City Tour / Sight-seeing
+              <span id="tour-badge" style="display:none;font-size:0.68rem;font-weight:600;margin-left:0.5rem;padding:0.1rem 0.45rem;border-radius:9999px;background:#fdf4ff;color:#7e22ce;">Included</span>
+            </p>
+            <div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));">
+              {% for svc in city_tour_services %}
+              <label class="flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-gray-200 bg-white cursor-pointer hover:border-purple-300 transition-colors has-[:checked]:border-purple-500 has-[:checked]:bg-purple-50">
+                <input type="checkbox" name="services" value="{{ svc.id }}" class="tour-cb accent-purple-600"
+                  {% if request.POST %}{% if svc.id|stringformat:'s' in posted_service_ids %}checked{% endif %}{% elif edit_booking and svc in edit_booking.selected_services.all %}checked{% endif %}>
+                <span style="font-size:0.7rem;font-weight:500;color:#374151;">{{ svc.name }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Hidden add_meal / add_city_tour (driven by JS, kept for server compat) -->
+        <input type="hidden" name="add_meal" id="add-meal-hidden" value="0">
+        <input type="hidden" name="add_city_tour" id="add-city-tour-hidden" value="0">
+
         <!-- Passenger counts -->
-        <div class="grid gap-4" style="grid-template-columns: repeat(3, 1fr);">
-          <div class="flex flex-col gap-1.5">
-            <label for="num_adults" class="text-sm font-semibold text-gray-700">
-              Adults <span class="text-xs font-normal text-gray-400">(18+)</span>
-              <span class="text-red-400">*</span>
-            </label>
-            <input type="number" id="num_adults" name="num_adults" min="0" required
-                   value="{% if edit_booking %}{{ edit_booking.num_adults }}{% else %}{{ request.POST.num_adults|default:'1' }}{% endif %}"
-                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label for="num_children" class="text-sm font-semibold text-gray-700">
-              Children <span class="text-xs font-normal text-gray-400">(2–17)</span>
-            </label>
-            <input type="number" id="num_children" name="num_children" min="0"
-                   value="{% if edit_booking %}{{ edit_booking.num_children }}{% else %}{{ request.POST.num_children|default:'0' }}{% endif %}"
-                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
-          </div>
-          <div class="flex flex-col gap-1.5">
-            <label for="num_infants" class="text-sm font-semibold text-gray-700">
-              Infants <span class="text-xs font-normal text-gray-400">(0–2)</span>
-            </label>
-            <input type="number" id="num_infants" name="num_infants" min="0"
-                   value="{% if edit_booking %}{{ edit_booking.num_infants }}{% else %}{{ request.POST.num_infants|default:'0' }}{% endif %}"
-                   class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
+          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Passengers</p>
+          <div class="grid gap-3" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="flex flex-col gap-1">
+              <label for="num_adults" class="text-xs font-semibold text-gray-600">Adults <span class="font-normal text-gray-400">(14+)</span> <span class="text-red-400">*</span></label>
+              <input type="number" id="num_adults" name="num_adults" min="0" required
+                     value="{% if request.POST %}{{ request.POST.num_adults|default:'1' }}{% elif edit_booking %}{{ edit_booking.num_adults }}{% else %}1{% endif %}"
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="num_children" class="text-xs font-semibold text-gray-600">Children <span class="font-normal text-gray-400">(2–13)</span></label>
+              <input type="number" id="num_children" name="num_children" min="0"
+                     value="{% if request.POST %}{{ request.POST.num_children|default:'0' }}{% elif edit_booking %}{{ edit_booking.num_children }}{% else %}0{% endif %}"
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="num_infants" class="text-xs font-semibold text-gray-600">Infants <span class="font-normal text-gray-400">(0–2)</span></label>
+              <input type="number" id="num_infants" name="num_infants" min="0"
+                     value="{% if request.POST %}{{ request.POST.num_infants|default:'0' }}{% elif edit_booking %}{{ edit_booking.num_infants }}{% else %}0{% endif %}"
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+            </div>
           </div>
         </div>
 
-        <!-- Country of origin -->
+        <!-- Luggage -->
         <div class="flex flex-col gap-1.5">
-          <label for="country_of_origin" class="text-sm font-semibold text-gray-700">Country of Origin <span class="text-red-400">*</span></label>
+          <label class="text-sm font-semibold text-gray-700">Luggage <span class="text-xs font-normal text-gray-400">(enter quantity per size)</span> <span class="text-red-400">*</span></label>
+          <p id="luggage-error" style="display:none;font-size:0.75rem;color:#ef4444;margin:0;">Please enter at least 1 piece of luggage.</p>
+          <div class="grid gap-3" style="grid-template-columns: repeat(2, 1fr);">
+
+            <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
+              <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Small</p>
+              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">Under 7 kg</p>
+              <input type="number" name="luggage_small" min="0" value="{% if request.POST %}{{ request.POST.luggage_small|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_small }}{% else %}0{% endif %}"
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+            </div>
+
+            <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
+              <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Medium</p>
+              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">Under 15 kg</p>
+              <input type="number" name="luggage_medium" min="0" value="{% if request.POST %}{{ request.POST.luggage_medium|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_medium }}{% else %}0{% endif %}"
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+            </div>
+
+            <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
+              <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Large</p>
+              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">Under 24 kg</p>
+              <input type="number" name="luggage_large" min="0" value="{% if request.POST %}{{ request.POST.luggage_large|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_large }}{% else %}0{% endif %}"
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+            </div>
+
+            <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
+              <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Jumbo</p>
+              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">Over 23 kg</p>
+              <input type="number" name="luggage_jumbo" min="0" value="{% if request.POST %}{{ request.POST.luggage_jumbo|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_jumbo }}{% else %}0{% endif %}"
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Vehicle Selector -->
+        <div id="vehicle-suggestion" style="display:none;">
+          <!-- Header row: label + selection badge -->
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.6rem;">
+            <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#374151;margin:0;">Choose Vehicle <span style="color:#ef4444;">*</span></p>
+            <span id="vehicle-selection-badge"
+              style="font-size:0.68rem;font-weight:700;padding:0.2rem 0.65rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;border:1.5px solid #bbf7d0;">
+              Suggested
+            </span>
+          </div>
+
+          <!-- Vehicle option cards -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.5rem;">
+
+            <!-- Sedan -->
+            <label id="vlabel-Sedan" class="vehicle-option" data-vehicle="Sedan" data-surcharge="0"
+              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.75rem;padding:0.65rem 0.75rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.25rem;transition:all 0.15s;text-align:center;">
+              <input type="radio" name="_vehicle_radio" value="Sedan" style="display:none;">
+              <span style="font-size:1.4rem;">🚘</span>
+              <span style="font-size:0.78rem;font-weight:700;color:#1e3a5f;">Sedan</span>
+              <span style="font-size:0.68rem;color:#6b7280;">up to 4 passengers</span>
+            </label>
+
+            <!-- Hatchback -->
+            <label id="vlabel-Hatchback" class="vehicle-option" data-vehicle="Hatchback" data-surcharge="0"
+              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.75rem;padding:0.65rem 0.75rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.25rem;transition:all 0.15s;text-align:center;">
+              <input type="radio" name="_vehicle_radio" value="Hatchback" style="display:none;">
+              <span style="font-size:1.4rem;">🚗</span>
+              <span style="font-size:0.78rem;font-weight:700;color:#1e3a5f;">Hatchback</span>
+              <span style="font-size:0.68rem;color:#6b7280;">up to 4 passengers</span>
+            </label>
+
+            <!-- SUV 5 -->
+            <label id="vlabel-SUV (5-seater)" class="vehicle-option" data-vehicle="SUV (5-seater)" data-surcharge="10"
+              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.75rem;padding:0.65rem 0.75rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.25rem;transition:all 0.15s;text-align:center;">
+              <input type="radio" name="_vehicle_radio" value="SUV (5-seater)" style="display:none;">
+              <span style="font-size:1.4rem;">🚙</span>
+              <span style="font-size:0.78rem;font-weight:700;color:#1e3a5f;">SUV (5-seat)</span>
+              <span style="font-size:0.68rem;color:#6b7280;">up to 5 passengers</span>
+            </label>
+
+            <!-- SUV 7 -->
+            <label id="vlabel-SUV (7-seater)" class="vehicle-option" data-vehicle="SUV (7-seater)" data-surcharge="20"
+              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.75rem;padding:0.65rem 0.75rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.25rem;transition:all 0.15s;text-align:center;">
+              <input type="radio" name="_vehicle_radio" value="SUV (7-seater)" style="display:none;">
+              <span style="font-size:1.4rem;">🚙</span>
+              <span style="font-size:0.78rem;font-weight:700;color:#1e3a5f;">SUV (7-seat)</span>
+              <span style="font-size:0.68rem;color:#6b7280;">up to 7 passengers</span>
+            </label>
+
+            <!-- Van -->
+            <label id="vlabel-Van" class="vehicle-option" data-vehicle="Van" data-surcharge="35"
+              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.75rem;padding:0.65rem 0.75rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.25rem;transition:all 0.15s;text-align:center;">
+              <input type="radio" name="_vehicle_radio" value="Van" style="display:none;">
+              <span style="font-size:1.4rem;">🚐</span>
+              <span style="font-size:0.78rem;font-weight:700;color:#1e3a5f;">Van</span>
+              <span style="font-size:0.68rem;color:#6b7280;">large groups</span>
+            </label>
+
+          </div>
+
+          <!-- Reason / info line -->
+          <p id="vehicle-reason" style="font-size:0.75rem;color:#6b7280;margin:0.5rem 0 0;"></p>
+          <p id="vehicle-error" style="display:none;font-size:0.75rem;color:#ef4444;margin:0.35rem 0 0;">Please select a vehicle before submitting.</p>
+
+          <!-- Hidden inputs submitted with the form -->
+          <input type="hidden" name="vehicle_override" id="vehicle-override-input" value="">
+          <input type="hidden" name="distance_km" id="distance-km-input" value="{% if request.POST %}{{ request.POST.distance_km|default:'' }}{% elif edit_booking and edit_booking.distance_km %}{{ edit_booking.distance_km }}{% endif %}">
+        </div>
+
+        <script>
+        (function () {
+          // Vehicle upgrades no longer add cost — price is distance × the package's per-km rate.
+          var KM_RATE   = { 'essential': 1.8, 'luxury': 2.0, 'premium': 2.4 };
+          var HST_RATE = 0.15;
+          var SVC_RATE = 0.05;
+          var distanceKm      = {% if request.POST and request.POST.distance_km %}{{ request.POST.distance_km }}{% elif edit_booking and edit_booking.distance_km %}{{ edit_booking.distance_km }}{% else %}0{% endif %};
+          var autoVehicle     = null;  // computed suggestion
+          var selectedVehicle = null;  // user's current choice (may differ)
+          var userOverrode    = false; // true once user clicks a card manually
+
+          // Edit-mode prefill from server
+          var EDIT_VEHICLE = '{% if request.POST %}{{ request.POST.vehicle_override|default:"" }}{% else %}{{ edit_booking.vehicle_override|default:"" }}{% endif %}';
+          var PREVIOUS_TOTAL = {% if edit_booking %}{{ edit_booking.total_price }}{% else %}null{% endif %};
+
+          function getVal(id)    { return parseInt(document.getElementById(id)?.value) || 0; }
+          function getByName(n)  { return parseInt(document.querySelector('[name="' + n + '"]')?.value) || 0; }
+          function getKmRate() {
+            var checked = document.querySelector('input.pkg-radio:checked');
+            var card    = checked ? checked.closest('.pkg-card') : null;
+            var tier    = card ? card.getAttribute('data-tier') : '';
+            return KM_RATE[tier] || 1.8;
+          }
+          function getBasePrice(){ return distanceKm > 0 ? Math.round(distanceKm * getKmRate() * 100) / 100 : null; }
+
+          function applySelection(name, isUser) {
+            selectedVehicle = name;
+            // Highlight selected card
+            document.querySelectorAll('.vehicle-option').forEach(function(el) {
+              var v = el.getAttribute('data-vehicle');
+              var isSelected = (v === name);
+              var isSuggested = (v === autoVehicle);
+              el.style.borderColor   = isSelected ? '#0f766e' : '#e5e7eb';
+              el.style.background    = isSelected ? '#f0fdf4' : '#fff';
+              el.style.boxShadow     = isSelected ? '0 0 0 3px rgba(15,118,110,0.12)' : 'none';
+              // Mark the suggested card with a subtle ring even when not selected
+              if (isSuggested && !isSelected) {
+                el.style.borderColor = '#bbf7d0';
+              }
+              el.querySelector('input[type=radio]').checked = isSelected;
+            });
+
+            // Badge
+            var badge = document.getElementById('vehicle-selection-badge');
+            if (isUser && name !== autoVehicle) {
+              badge.textContent   = 'User Selected';
+              badge.style.background = '#eff6ff';
+              badge.style.color      = '#1d4ed8';
+              badge.style.borderColor= '#bfdbfe';
+            } else {
+              badge.textContent   = 'Suggested';
+              badge.style.background = '#f0fdf4';
+              badge.style.color      = '#0f766e';
+              badge.style.borderColor= '#bbf7d0';
+            }
+
+            // Reason line
+            var passengers = getVal('num_adults') + getVal('num_children');
+            var totalLug   = getByName('luggage_small') + getByName('luggage_medium') + getByName('luggage_large') + getByName('luggage_jumbo');
+            var passengerStr = passengers + ' passenger' + (passengers !== 1 ? 's' : '');
+            var lugStr        = totalLug + ' bag' + (totalLug !== 1 ? 's' : '');
+            var reasonEl = document.getElementById('vehicle-reason');
+            if (isUser && name !== autoVehicle) {
+              reasonEl.textContent = "You preferred this '" + name + "' vehicle.";
+            } else {
+              reasonEl.textContent = 'Based on the selected ' + passengerStr + ', ' + lugStr +
+                ", we recommend a '" + name + "' vehicle.";
+            }
+
+            // Hidden input — always submit selection so server knows
+            document.getElementById('vehicle-override-input').value = name;
+
+            updatePricing();
+          }
+
+          function setSubmitEnabled(ok) {
+            var btn = document.getElementById('submit-booking-btn');
+            if (btn) btn.disabled = !ok;
+          }
+
+          function updatePricing() {
+            var base    = getBasePrice();
+            var summary = document.getElementById('price-summary');
+            if (base === null || selectedVehicle === null) {
+              if (summary) summary.style.display = 'none';
+              setSubmitEnabled(false);
+              return;
+            }
+            var hst   = Math.round(base * HST_RATE * 100) / 100;
+            var svc   = Math.round(base * SVC_RATE * 100) / 100;
+            var total = base + hst + svc;
+            var kmLbl = document.getElementById('price-km-label');
+            if (kmLbl) kmLbl.textContent = '(' + distanceKm.toFixed(1) + ' km × $' + getKmRate().toFixed(2) + ')';
+            document.getElementById('price-pkg-val').textContent = '$' + base.toFixed(2);
+            document.getElementById('price-hst-val').textContent  = '+$' + hst.toFixed(2);
+            document.getElementById('price-svc-val').textContent  = '+$' + svc.toFixed(2);
+            document.getElementById('price-total').textContent     = '$' + total.toFixed(2);
+
+            // Edit mode: show how the new total compares to the previous one
+            var note = document.getElementById('price-change-note');
+            if (note && PREVIOUS_TOTAL !== null) {
+              var diff = Math.round((total - PREVIOUS_TOTAL) * 100) / 100;
+              if (diff > 0) {
+                note.textContent = '▲ $' + diff.toFixed(2) + ' more than before';
+                note.style.color = '#b91c1c';
+              } else if (diff < 0) {
+                note.textContent = '▼ $' + Math.abs(diff).toFixed(2) + ' less than before';
+                note.style.color = '#059669';
+              } else {
+                note.textContent = 'No change from previous total';
+                note.style.color = '#6b7280';
+              }
+              note.style.display = 'block';
+            }
+
+            summary.style.display = 'block';
+            setSubmitEnabled(true);
+          }
+
+          function computeAuto() {
+            var adults   = getVal('num_adults');
+            var children = getVal('num_children');
+            var pax      = adults + children;
+            var small    = getByName('luggage_small');
+            var medium   = getByName('luggage_medium');
+            var large    = getByName('luggage_large');
+            var jumbo    = getByName('luggage_jumbo');
+            var lugScore = small * 0.5 + medium * 1 + large * 1.5 + jumbo * 2.5;
+            var totalLug = small + medium + large + jumbo;
+            if (pax === 0 && totalLug === 0) return null;
+            if (pax <= 4 && lugScore <= 1.5) return 'Sedan';
+            if (pax <= 4 && lugScore <= 3.5) return 'Hatchback';
+            if (pax <= 5 && lugScore <= 5)   return 'SUV (5-seater)';
+            if (pax <= 7 && lugScore <= 8)   return 'SUV (7-seater)';
+            return 'Van';
+          }
+
+          // Package-driven default vehicle (acts as a minimum): Luxury → SUV (5-seater),
+          // Executive/Premium → SUV (7-seater). Essential has no floor.
+          var VEHICLE_ORDER = ['Sedan', 'Hatchback', 'SUV (5-seater)', 'SUV (7-seater)', 'Van'];
+          function packageDefaultVehicle() {
+            var checked = document.querySelector('input.pkg-radio:checked');
+            var card    = checked ? checked.closest('.pkg-card') : null;
+            var tier    = card ? card.getAttribute('data-tier') : '';
+            if (tier === 'luxury')  return 'SUV (5-seater)';
+            if (tier === 'premium') return 'SUV (7-seater)';
+            return null;
+          }
+
+          function suggest() {
+            var newAuto = computeAuto();
+            // Apply the package floor: never suggest smaller than the package's default vehicle.
+            var pkgDef  = packageDefaultVehicle();
+            if (pkgDef && (!newAuto || VEHICLE_ORDER.indexOf(pkgDef) > VEHICLE_ORDER.indexOf(newAuto))) {
+              newAuto = pkgDef;
+            }
+            var wrap    = document.getElementById('vehicle-suggestion');
+            if (!newAuto) { wrap.style.display = 'none'; selectedVehicle = null; updatePricing(); return; }
+
+            autoVehicle = newAuto;
+            wrap.style.display = 'block';
+
+            // Only move selection to new suggestion if user hasn't manually overridden
+            if (!userOverrode) {
+              applySelection(autoVehicle, false);
+            } else {
+              // Re-render cards to update the "suggested" ring without changing user's pick
+              applySelection(selectedVehicle, true);
+            }
+          }
+
+          // User clicks a vehicle card
+          document.querySelectorAll('.vehicle-option').forEach(function(el) {
+            el.addEventListener('click', function() {
+              var v = el.getAttribute('data-vehicle');
+              userOverrode = (v !== autoVehicle);
+              applySelection(v, userOverrode);
+            });
+          });
+
+          var ids   = ['num_adults', 'num_children', 'num_infants'];
+          var names = ['luggage_small', 'luggage_medium', 'luggage_large', 'luggage_jumbo'];
+          ids.forEach(function(id)  { var el = document.getElementById(id);                      if (el) { el.addEventListener('input', suggest); el.addEventListener('change', suggest); } });
+          names.forEach(function(n) { var el = document.querySelector('[name="' + n + '"]');     if (el) { el.addEventListener('input', suggest); el.addEventListener('change', suggest); } });
+          document.querySelectorAll('input.pkg-radio').forEach(function(r) { r.addEventListener('change', updatePricing); });
+
+          // When HTMX swaps the distance result, read km and recalculate price
+          document.addEventListener('htmx:afterSwap', function(e) {
+            if (e.detail.target.id !== 'distance-result') return;
+            var el = e.detail.target.querySelector('[data-km]');
+            distanceKm = el ? parseFloat(el.getAttribute('data-km')) || 0 : 0;
+            document.getElementById('distance-km-input').value = distanceKm > 0 ? distanceKm : '';
+            updatePricing();
+          });
+
+          // ── Services section ────────────────────────────────────────────────
+          var currentCompLimit = 999;
+
+          function applyPackageTier(card) {
+            var tier       = card.getAttribute('data-tier');
+            var limit      = parseInt(card.getAttribute('data-comp-limit')) || 999;
+            var mealFree   = card.getAttribute('data-includes-meal') === '1';
+            var tourInc    = card.getAttribute('data-includes-tour') === '1';
+
+            currentCompLimit = limit;
+            document.getElementById('services-section').style.display = 'block';
+
+            // Subtitle
+            var sub = document.getElementById('services-subtitle');
+            if (limit >= 999) sub.textContent = 'All complementary services are available with your package.';
+            else sub.textContent = 'Select up to ' + limit + ' complementary service' + (limit > 1 ? 's' : '') + ' for your package.';
+
+            // Meal badge
+            var mealBadge = document.getElementById('meal-badge');
+            if (mealBadge) mealBadge.style.display = mealFree ? 'inline' : 'none';
+
+            // City tour section
+            var tourSec = document.getElementById('city-tour-section');
+            var tourBadge = document.getElementById('tour-badge');
+            if (tourSec) tourSec.style.display = tier === 'premium' ? 'block' : 'none';
+            if (tourBadge) tourBadge.style.display = tourInc ? 'inline' : 'none';
+
+            // Record tier-included add-ons for the server
+            var mealHidden = document.getElementById('add-meal-hidden');
+            var tourHidden = document.getElementById('add-city-tour-hidden');
+            if (mealHidden) mealHidden.value = mealFree ? '1' : '0';
+            if (tourHidden) tourHidden.value = tourInc ? '1' : '0';
+
+            // Executive (premium tier) includes every complementary service AND the full
+            // city tour / sight-seeing → select them all by default. Mark auto-selected boxes
+            // so they can be cleared if the user picks a lower tier (without wiping the user's
+            // own / edit-mode saved selections).
+            var autoBoxes = document.querySelectorAll('.comp-cb, .tour-cb');
+            if (tier === 'premium') {
+              autoBoxes.forEach(function(cb) {
+                if (!cb.checked) { cb.checked = true; cb.setAttribute('data-auto', '1'); }
+              });
+            } else {
+              autoBoxes.forEach(function(cb) {
+                if (cb.getAttribute('data-auto') === '1') {
+                  cb.checked = false;
+                  cb.removeAttribute('data-auto');
+                }
+              });
+            }
+
+            enforceCompLimit();
+            updateCompCounter();
+          }
+
+          function enforceCompLimit() {
+            var checked = document.querySelectorAll('.comp-cb:checked');
+            var over    = checked.length >= currentCompLimit;
+            document.querySelectorAll('.comp-cb').forEach(function(cb) {
+              if (!cb.checked) cb.disabled = over;
+            });
+            var msg = document.getElementById('comp-limit-msg');
+            if (msg) msg.style.display = (over && currentCompLimit < 999) ? 'block' : 'none';
+          }
+
+          function updateCompCounter() {
+            var checked = document.querySelectorAll('.comp-cb:checked').length;
+            var ctr = document.getElementById('comp-counter');
+            if (!ctr) return;
+            if (currentCompLimit >= 999) { ctr.textContent = checked + ' selected'; }
+            else { ctr.textContent = checked + ' / ' + currentCompLimit + ' selected'; }
+          }
+
+          // Once any package is selected, collapse ALL card details (including the selected one),
+          // leaving only the title + badge + price. Before any selection, keep all details open.
+          function collapseUnselectedCards() {
+            var anySelected = !!document.querySelector('input.pkg-radio:checked');
+            document.querySelectorAll('.pkg-card').forEach(function(card) {
+              var details = card.querySelector('.pkg-details');
+              if (!details) return;
+              details.style.display = anySelected ? 'none' : '';
+            });
+          }
+
+          // Wire up package radio → service section
+          document.querySelectorAll('input.pkg-radio').forEach(function(r) {
+            r.addEventListener('change', function() {
+              var card = this.closest('.pkg-card');
+              if (card) applyPackageTier(card);
+              collapseUnselectedCards();
+              suggest();  // re-evaluate the vehicle floor for the new package
+            });
+          });
+
+          // Wire up comp checkboxes
+          document.querySelectorAll('.comp-cb').forEach(function(cb) {
+            cb.addEventListener('change', function() {
+              enforceCompLimit();
+              updateCompCounter();
+            });
+          });
+
+          // Long-term accommodation date validation
+          document.getElementById('accommodation-type').addEventListener('change', function() {
+            validateLongTerm();
+          });
+          function validateLongTerm() {
+            var accType = document.getElementById('accommodation-type').value;
+            var msg     = document.getElementById('longterm-date-msg');
+            if (accType !== 'long') { if (msg) msg.style.display = 'none'; return true; }
+            var dtInput = document.getElementById('pickup_date_n_time');
+            if (!dtInput || !dtInput.value) { if (msg) msg.style.display = 'block'; return false; }
+            var pickupDate = new Date(dtInput.value);
+            var twoMonths  = new Date();
+            twoMonths.setMonth(twoMonths.getMonth() + 2);
+            var valid = pickupDate >= twoMonths;
+            if (msg) msg.style.display = valid ? 'none' : 'block';
+            return valid;
+          }
+          document.getElementById('pickup_date_n_time').addEventListener('change', function() {
+            if (document.getElementById('accommodation-type').value === 'long') validateLongTerm();
+          });
+
+          // On load: if edit mode or pre-selected package, initialise service section
+          (function() {
+            var checked = document.querySelector('input.pkg-radio:checked');
+            if (checked) {
+              var card = checked.closest('.pkg-card');
+              if (card) applyPackageTier(card);
+            }
+            collapseUnselectedCards();
+          })();
+
+          // On load: initialise (handles edit mode)
+          autoVehicle = computeAuto();
+          if (EDIT_VEHICLE && EDIT_VEHICLE !== autoVehicle) {
+            // Server had a user override stored
+            if (autoVehicle) { document.getElementById('vehicle-suggestion').style.display = 'block'; }
+            userOverrode = true;
+            applySelection(EDIT_VEHICLE, true);
+          } else {
+            suggest();
+          }
+          updatePricing();
+
+          // ── Form submit validation ──────────────────────────────────────────
+          document.querySelector('form').addEventListener('submit', function(e) {
+            var valid = true;
+
+            // Luggage: at least 1 piece required
+            var totalLug = getByName('luggage_small') + getByName('luggage_medium')
+                         + getByName('luggage_large') + getByName('luggage_jumbo');
+            var lugErr = document.getElementById('luggage-error');
+            if (totalLug === 0) {
+              lugErr.style.display = 'block';
+              valid = false;
+            } else {
+              lugErr.style.display = 'none';
+            }
+
+            // Vehicle: must have selected one (selector must be visible and a value set)
+            var vehicleInput = document.getElementById('vehicle-override-input');
+            var vehicleErr   = document.getElementById('vehicle-error');
+            var vehicleWrap  = document.getElementById('vehicle-suggestion');
+            if (!vehicleInput.value || vehicleWrap.style.display === 'none') {
+              vehicleErr.style.display = 'block';
+              valid = false;
+            } else {
+              vehicleErr.style.display = 'none';
+            }
+
+            // Long-term accommodation date check
+            if (!validateLongTerm()) {
+              valid = false;
+            }
+
+            if (!valid) {
+              e.preventDefault();
+              if (totalLug === 0) {
+                lugErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              } else if (!vehicleInput.value || vehicleWrap.style.display === 'none') {
+                vehicleErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              } else {
+                var ltMsg = document.getElementById('longterm-date-msg');
+                if (ltMsg && ltMsg.style.display !== 'none') ltMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            }
+          });
+        })();
+        </script>
+
+        <!-- Country of origin -->
+        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
+          <label for="country_of_origin" class="text-sm font-semibold text-gray-700" style="display:block;margin-bottom:0.5rem;">Country of Origin <span class="text-red-400">*</span></label>
           <input type="text" id="country_of_origin" name="country_of_origin"
                  placeholder="e.g. Nigeria, India, United Kingdom"
                  value="{{ request.POST.country_of_origin|default:'' }}{% if not request.POST.country_of_origin %}{% if edit_booking %}{{ edit_booking.country_of_origin }}{% else %}{{ profile.country|default:'' }}{% endif %}{% endif %}"
-                 class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                 class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                  required>
         </div>
 
-        <!-- Destination (2-col on md+) -->
-        <div class="grid gap-4" style="grid-template-columns:1fr 1fr;">
-          <div class="flex flex-col gap-1.5">
-            <label for="destination" class="text-sm font-semibold text-gray-700">Destination<span class="text-red-400">*</span></label>
-            <select id="destination" name="destination"
-                    class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
-                    required>
-              <option value="">Select destination…</option>
-              {% for loc in locations %}
-              <option value="{{ loc.id }}"
-                {% if edit_booking and loc.id == edit_booking.destination.id %}selected{% endif %}>
-                {{ loc.city }}, {{ loc.province }}
-              </option>
-              {% endfor %}
-            </select>
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label for="pickup_airport" class="text-sm font-semibold text-gray-700">Pickup Airport <span class="text-red-400">*</span></label>
-            <select id="pickup_airport" name="pickup_airport"
-                    class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
-                    required>
-              <option value="">Select airport…</option>
-              {% for airport in airports %}
-              <option value="{{ airport.id }}"
-                {% if edit_booking and airport.id == edit_booking.pickup_airport.id %}selected{% endif %}>
-                {{ airport.airports_name }} ({{ airport.airports_code }})
-              </option>
-              {% endfor %}
-            </select>
+        <!-- Destination & Airport -->
+        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
+          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Travel Details</p>
+          <div class="grid gap-3" style="grid-template-columns:1fr 1fr;">
+            <div class="flex flex-col gap-1">
+              <label for="destination" class="text-xs font-semibold text-gray-600">Destination <span class="text-red-400">*</span></label>
+              <select id="destination" name="destination"
+                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                      required>
+                <option value="">Select destination…</option>
+                {% for loc in locations %}
+                <option value="{{ loc.id }}"
+                  {% if request.POST %}{% if request.POST.destination == loc.id|stringformat:'s' %}selected{% endif %}{% elif edit_booking and loc.id == edit_booking.destination.id %}selected{% endif %}>
+                  {{ loc.city }}, {{ loc.province }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="pickup_airport" class="text-xs font-semibold text-gray-600">Pickup Airport <span class="text-red-400">*</span></label>
+              <select id="pickup_airport" name="pickup_airport"
+                      hx-get="{% url 'distance_check' %}"
+                      hx-trigger="change"
+                      hx-target="#distance-result"
+                      hx-swap="innerHTML"
+                      hx-include="#dropoff_address, #destination-city-hidden"
+                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                      required>
+                <option value="">Select airport…</option>
+                {% for airport in airports %}
+                <option value="{{ airport.id }}"
+                  {% if request.POST %}{% if request.POST.pickup_airport == airport.id|stringformat:'s' %}selected{% endif %}{% elif edit_booking and airport.id == edit_booking.pickup_airport.id %}selected{% endif %}>
+                  {{ airport.airports_name }} ({{ airport.airports_code }})
+                </option>
+                {% endfor %}
+              </select>
+            </div>
           </div>
         </div>
 
         <!-- Pickup date & time -->
-        <div class="flex flex-col gap-1.5">
-          <label for="pickup_date_n_time" class="text-sm font-semibold text-gray-700">Pickup Date & Time <span class="text-red-400">*</span></label>
+        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
+          <label for="pickup_date_n_time" class="text-sm font-semibold text-gray-700" style="display:block;margin-bottom:0.5rem;">Pickup Date & Time <span class="text-red-400">*</span></label>
           <input type="datetime-local" id="pickup_date_n_time" name="pickup_date_n_time"
-                 value="{% if edit_booking %}{{ edit_booking.pickup_date_n_time|date:'Y-m-d' }}T{{ edit_booking.pickup_date_n_time|date:'H:i' }}{% endif %}"
-                 class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                 value="{% if request.POST %}{{ request.POST.pickup_date_n_time }}{% elif edit_booking %}{{ edit_booking.pickup_date_n_time|date:'Y-m-d' }}T{{ edit_booking.pickup_date_n_time|date:'H:i' }}{% endif %}"
+                 class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                  required>
         </div>
 
-        <!-- Drop-off address -->
-        <input type="hidden" id="destination-city-hidden" name="destination_city" value="">
-        <div class="flex flex-col gap-1.5">
-          <label for="dropoff_address" class="text-sm font-semibold text-gray-700">Drop-off Address</label>
-          <input type="text" id="dropoff_address" name="dropoff_address"
-                 placeholder="e.g. 123 Main St, Toronto, ON"
-                 value="{% if edit_booking %}{{ edit_booking.dropoff_address }}{% else %}{{ request.POST.dropoff_address|default:'' }}{% endif %}"
-                 hx-get="{% url 'distance_check' %}"
-                 hx-trigger="input changed delay:800ms"
-                 hx-target="#distance-result"
-                 hx-swap="innerHTML"
-                 hx-include="#pickup_airport, #destination-city-hidden"
-                 class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
-        </div>
-
-        <!-- Distance from airport (read-only, populated by HTMX) -->
-        <div class="flex flex-col gap-1.5">
-          <label class="text-sm font-semibold text-gray-700">Distance from Airport</label>
-          <div id="distance-result"
-               class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm text-gray-400 select-none"
-               style="min-height:2.875rem;">
-            <span class="italic">Enter a drop-off address to calculate</span>
+        <!-- Drop-off address & Distance -->
+        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
+          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Drop-off Details</p>
+          <input type="hidden" id="destination-city-hidden" name="destination_city" value="">
+          <div class="flex flex-col gap-1" style="margin-bottom:0.75rem;">
+            <label for="dropoff_address" class="text-xs font-semibold text-gray-600">Drop-off Address</label>
+            <input type="text" id="dropoff_address" name="dropoff_address"
+                   placeholder="e.g. 123 Main St, Toronto, ON"
+                   value="{% if request.POST %}{{ request.POST.dropoff_address|default:'' }}{% elif edit_booking %}{{ edit_booking.dropoff_address }}{% endif %}"
+                   hx-get="{% url 'distance_check' %}"
+                   hx-trigger="input changed delay:800ms"
+                   hx-target="#distance-result"
+                   hx-swap="innerHTML"
+                   hx-include="#pickup_airport, #destination-city-hidden"
+                   class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold text-gray-600">Distance from Airport</label>
+            <div id="distance-result"
+                 class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-400 select-none"
+                 style="min-height:2.5rem;">
+              <span class="italic">Enter a drop-off address to calculate</span>
+            </div>
           </div>
         </div>
 
@@ -216,9 +821,39 @@
           })();
         </script>
 
+        <!-- Price Summary -->
+        <div id="price-summary" style="display:none;border:1.5px solid #bfdbfe;border-radius:0.875rem;padding:1rem 1.25rem;background:#eff6ff;">
+          <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#1d4ed8;margin:0 0 0.65rem;">Price Breakdown</p>
+          <div style="display:flex;flex-direction:column;gap:0.35rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:0.8rem;color:#6b7280;">Distance <span id="price-km-label" style="color:#9ca3af;font-size:0.72rem;"></span></span>
+              <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-pkg-val">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
+              <span style="font-size:0.8rem;color:#6b7280;">HST / GST <span style="font-size:0.7rem;color:#9ca3af;">(15%)</span></span>
+              <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-hst-val">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
+              <span style="font-size:0.8rem;color:#6b7280;">Service Fee <span style="font-size:0.7rem;color:#9ca3af;">(5%)</span></span>
+              <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-svc-val">—</span>
+            </div>
+            {% if edit_booking %}
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
+              <span style="font-size:0.8rem;color:#6b7280;">Previous Total</span>
+              <span style="font-size:0.8rem;font-weight:600;color:#9ca3af;text-decoration:line-through;" id="price-previous-total">${{ edit_booking.total_price }}</span>
+            </div>
+            {% endif %}
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid #93c5fd;padding-top:0.4rem;margin-top:0.1rem;">
+              <span style="font-size:0.875rem;font-weight:700;color:#1e3a5f;">{% if edit_booking %}New Total{% else %}Total{% endif %}</span>
+              <span style="font-size:1rem;font-weight:800;color:#1d4ed8;" id="price-total">—</span>
+            </div>
+            <div id="price-change-note" style="display:none;font-size:0.72rem;font-weight:600;text-align:right;"></div>
+          </div>
+        </div>
+
         <div class="flex gap-3 pt-2">
-          <button type="submit"
-            class="flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+          <button type="submit" id="submit-booking-btn" disabled
+            class="flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-400 disabled:hover:bg-gray-400">
             {% if edit_booking %}Update Booking{% else %}Submit Booking{% endif %}
           </button>
           <a href="{% url 'Profile' %}"
