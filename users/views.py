@@ -9,6 +9,9 @@ from appointment.models import Appointment, Appointment_History
 
 @login_required(login_url='/login/')
 def Profile_view(request):
+    from booking_queue.views import auto_cancel_expired_disputes
+    auto_cancel_expired_disputes()
+
     profile, _ = Profile.objects.get_or_create(user=request.user)
 
     if request.method == 'POST':

@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.http import HttpResponse
@@ -86,7 +87,7 @@ def signup(request):
         )
         Profile.objects.create(user=user)
         from core.emails import send_welcome_email
-        send_welcome_email(user)
+        send_welcome_email(user, request=request)
 
         if _is_htmx(request):
             # Re-target into the LOGIN form body (not signup), then open login modal
@@ -186,3 +187,41 @@ def logout(request):
 def dismiss_toast(request):
     """HTMX endpoint — returns empty content so the toast element is removed."""
     return HttpResponse('')
+
+
+def verify_email(request, uidb64, token):
+    """Confirms the signed link sent by send_welcome_email/send_verification_email."""
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.encoding import force_str
+    from django.utils.http import urlsafe_base64_decode
+
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (User.DoesNotExist, ValueError, TypeError, OverflowError):
+        user = None
+
+    if user is not None and default_token_generator.check_token(user, token):
+        profile, _ = Profile.objects.get_or_create(user=user)
+        profile.email_verified = True
+        profile.save(update_fields=['email_verified'])
+        messages.success(request, 'Email verified — thanks!')
+    else:
+        messages.error(request, 'That verification link is invalid or has expired.')
+
+    if request.user.is_authenticated:
+        return redirect(_role_redirect(request.user))
+    return redirect('index')
+
+
+@login_required(login_url='/login/')
+def resend_verification(request):
+    """Client resends their own verification email."""
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    if profile.email_verified:
+        messages.info(request, 'Your email is already verified.')
+    else:
+        from core.emails import send_verification_email
+        send_verification_email(request.user, request)
+        messages.success(request, 'Verification email sent — check your inbox.')
+    return redirect(_role_redirect(request.user))

@@ -1,0 +1,28 @@
+{% comment %}
+Reusable Passengers / Luggage / Suggested Vehicle 3-column card.
+Usage: {% include "booking/_passenger_luggage_vehicle.html" with booking=booking %}
+Third column defaults to "Total (incl. HST + fees)" / total_price (teal).
+Pass third_label / third_value / third_color to show something else instead
+(e.g. the agent dashboard shows "Your Earnings" / agent_earnings in green).
+{% endcomment %}
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;">
+  <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+    <p style="font-size:0.65rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.35rem;">Passengers</p>
+    <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Adults: <strong>{{ booking.num_adults }}</strong></p>
+    <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Children: <strong>{{ booking.num_children }}</strong></p>
+    <p style="font-size:0.75rem;color:#1e3a5f;margin:0;">Infants: <strong>{{ booking.num_infants }}</strong></p>
+  </div>
+  <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+    <p style="font-size:0.65rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.35rem;">Luggage</p>
+    <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Small <span style="color:#9ca3af;">&le;7kg</span>: <strong>{{ booking.luggage_small }}</strong></p>
+    <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Medium <span style="color:#9ca3af;">&le;15kg</span>: <strong>{{ booking.luggage_medium }}</strong></p>
+    <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Large <span style="color:#9ca3af;">&le;24kg</span>: <strong>{{ booking.luggage_large }}</strong></p>
+    <p style="font-size:0.75rem;color:#1e3a5f;margin:0;">Jumbo <span style="color:#9ca3af;">&ge;23kg</span>: <strong>{{ booking.luggage_jumbo }}</strong></p>
+  </div>
+  <div style="background:#f0fdf4;border:1px solid #d1fae5;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+    <p style="font-size:0.65rem;font-weight:700;color:#0f766e;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.35rem;">Suggested Vehicle</p>
+    <p style="font-size:0.8rem;font-weight:700;color:#1e3a5f;margin:0 0 0.3rem;">{{ booking.suggested_vehicle }}</p>
+    <p style="font-size:0.65rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0.4rem 0 0.1rem;">{{ third_label|default:"Total (incl. HST + fees)" }}</p>
+    <p style="font-size:0.85rem;font-weight:800;color:{{ third_color|default:"#0f766e" }};margin:0;">${{ third_value|default:booking.total_price }}</p>
+  </div>
+</div>

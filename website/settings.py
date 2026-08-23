@@ -10,22 +10,46 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import os
 from pathlib import Path
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-%+ubj$2s#6o&k&i%9!)szdl8gmr^n*j--g3qnmxf_8k-app3ah'
+# Real value lives in .env (git-ignored) — see .env.example for the template.
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-%+ubj$2s#6o&k&i%9!)szdl8gmr^n*j--g3qnmxf_8k-app3ah',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Set DJANGO_DEBUG=False in the production .env — DEBUG=True leaks stack traces,
+# settings values (including SECRET_KEY), and source snippets on any unhandled error.
+DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = []
+# Required in production: comma-separated list of the domain(s) this app is served from,
+# e.g. DJANGO_ALLOWED_HOSTS=deassist.ca,www.deassist.ca
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()
+]
+
+# HTTPS/cookie hardening — auto-enabled once DEBUG is off (i.e. in production),
+# so local HTTP development is unaffected.
+if not DEBUG:
+    SECURE_SSL_REDIRECT     = True
+    SESSION_COOKIE_SECURE   = True
+    CSRF_COOKIE_SECURE      = True
+    SECURE_HSTS_SECONDS     = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD     = True
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -41,6 +65,7 @@ INSTALLED_APPS = [
     'inquiry.apps.InquiryConfig',
     'theme.apps.ThemeConfig',
     'tailwind',
+    'anymail',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -85,15 +110,20 @@ WSGI_APPLICATION = 'website.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-# PostgreSQL database configuration
+# MySQL database configuration
+# (Migrated from PostgreSQL — see project memory for the trade-offs considered.)
+# Real values live in .env (git-ignored) — see .env.example for the template.
 DATABASES = {
     'default': {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": "deassist",
-        "USER": "postgres",
-        "PASSWORD": "admin",
-        "HOST": "localhost", # 127.0.0.1
-        "PORT": "5432",
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": os.environ.get("DB_NAME", "deassist"),
+        "USER": os.environ.get("DB_USER", "deassist"),
+        "PASSWORD": os.environ.get("DB_PASSWORD", "deassist_dev"),
+        "HOST": os.environ.get("DB_HOST", "localhost"),
+        "PORT": os.environ.get("DB_PORT", "3307"),
+        "OPTIONS": {
+            "charset": "utf8mb4",
+        },
     }
 }
 
@@ -136,18 +166,25 @@ STATIC_URL = 'static/'
 
 STATICFILES_DIRS = [BASE_DIR / "assets"]
 
+# Where `collectstatic` gathers files for production (e.g. PythonAnywhere's
+# static-file mapping points here). Not used by `runserver` in local dev.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
 MEDIA_URL  = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 TAILWIND_APP_NAME = "theme"
 
-# ── Email (Gmail SMTP) ────────────────────────────────────────────────────────
-# Generate an App Password at: https://myaccount.google.com/apppasswords
-EMAIL_BACKEND       = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST          = 'smtp.gmail.com'
-EMAIL_PORT          = 587
-EMAIL_USE_TLS       = True
-EMAIL_HOST_USER     = 'your-gmail@gmail.com'        # ← replace
-EMAIL_HOST_PASSWORD = 'your-app-password'            # ← replace (16-char app password)
-DEFAULT_FROM_EMAIL  = "De'Assist <your-gmail@gmail.com>"  # ← replace
+# ── Email (SendGrid primary, Brevo fallback) ───────────────────────────────────
+# Sends via SendGrid; automatically retries through Brevo if SendGrid rejects the
+# send (e.g. daily limit reached). See core/email_backend.py.
+# Real API keys live in .env (git-ignored) — see .env.example for the template.
+# Both senders must be verified with their respective ESP before real mail will send.
+EMAIL_BACKEND = 'core.email_backend.PrimaryWithFallbackBackend'
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', "De'Assist <noreply@deassist.ca>")
+
+ANYMAIL = {
+    'SENDGRID_API_KEY': os.environ.get('SENDGRID_API_KEY', ''),
+    'BREVO_API_KEY':    os.environ.get('BREVO_API_KEY', ''),
+}
 

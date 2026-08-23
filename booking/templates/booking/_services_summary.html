@@ -1,22 +1,18 @@
 {% comment %}
 Reusable services & add-ons summary for a booking.
 Usage: {% include "booking/_services_summary.html" with booking=booking %}
-Renders nothing if the booking has no services or add-ons.
+Shows the package name (not every individual selected service — the package tier
+already implies which ones apply) plus any accommodation/meal/tour add-ons.
+Renders nothing if the booking has no package and no add-ons.
 {% endcomment %}
-{% with svcs=booking.selected_services.all %}
-{% if svcs or booking.add_meal or booking.add_city_tour or booking.accommodation_type != 'none' %}
+{% if booking.selected_package or booking.add_meal or booking.add_city_tour or booking.accommodation_type != 'none' %}
 <div class="svc-summary" style="margin-top:0.5rem;padding:0.6rem 0.75rem;border:1px solid #e5e7eb;border-radius:0.6rem;background:#f9fafb;">
   <p style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#0f766e;margin:0 0 0.4rem;">Services &amp; Add-ons</p>
 
-  {% if svcs %}
-  <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.4rem;">
-    {% for s in svcs %}
-    <span style="font-size:0.72rem;font-weight:600;padding:0.15rem 0.55rem;border-radius:9999px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;">{{ s.name }}</span>
-    {% endfor %}
-  </div>
-  {% endif %}
-
   <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+    {% if booking.selected_package %}
+    <span style="font-size:0.72rem;font-weight:600;padding:0.15rem 0.55rem;border-radius:9999px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;">{{ booking.selected_package.name }}</span>
+    {% endif %}
     {% if booking.accommodation_type and booking.accommodation_type != 'none' %}
     <span style="font-size:0.72rem;font-weight:600;padding:0.15rem 0.55rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;border:1px solid #bbf7d0;">Accommodation: {{ booking.get_accommodation_type_display }}</span>
     {% endif %}
@@ -29,4 +25,3 @@ Renders nothing if the booking has no services or add-ons.
   </div>
 </div>
 {% endif %}
-{% endwith %}

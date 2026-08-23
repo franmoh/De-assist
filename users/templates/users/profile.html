@@ -331,6 +331,23 @@
                   </div>
                   {% endif %}
 
+                  <!-- Payment disputed — client must revalidate within 48h -->
+                  {% if booking.payment and booking.payment.payment_status == 'Disputed' %}
+                  <div class="mt-2 px-3 py-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                    <p class="text-xs font-bold text-amber-800" style="margin:0 0 0.2rem;">
+                      Payment issue: {{ booking.payment.get_dispute_reason_display }}
+                    </p>
+                    {% if booking.payment.dispute_note %}
+                    <p class="text-xs text-amber-700" style="margin:0 0 0.3rem;">{{ booking.payment.dispute_note }}</p>
+                    {% endif %}
+                    <p class="text-xs text-amber-700" style="margin:0;">
+                      Please re-submit your proof of payment by
+                      <strong>{{ booking.payment.revalidation_deadline|date:"M j, Y · g:i A" }}</strong>,
+                      or this booking will be automatically cancelled.
+                    </p>
+                  </div>
+                  {% endif %}
+
                   <!-- Actions — Pending only -->
                   {% if booking.booking_status == 'Pending' %}
                   <div class="mt-2 flex gap-2 flex-wrap items-center">
@@ -388,28 +405,8 @@
                   <h4 class="text-lg font-bold text-gray-900 mb-4">Make Payment</h4>
 
                   <!-- Price breakdown -->
-                  <div style="border:1px solid #e5e7eb;border-radius:0.75rem;overflow:hidden;margin-bottom:1rem;">
-                    <div style="padding:0.6rem 0.875rem;background:#f9fafb;border-bottom:1px solid #e5e7eb;">
-                      <p style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;margin:0;">Price Breakdown</p>
-                    </div>
-                    <div style="padding:0.65rem 0.875rem;display:flex;flex-direction:column;gap:0.3rem;">
-                      <div style="display:flex;justify-content:space-between;">
-                        <span style="font-size:0.8rem;color:#6b7280;">{{ booking.selected_package.name }}</span>
-                        <span style="font-size:0.8rem;color:#374151;">${{ booking.total_price }}</span>
-                      </div>
-                      <div style="display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:0.3rem;margin-top:0.1rem;">
-                        <span style="font-size:0.8rem;color:#6b7280;">HST / GST <span style="font-size:0.7rem;">(15%)</span></span>
-                        <span style="font-size:0.8rem;color:#374151;">+${{ booking.hst_amount }}</span>
-                      </div>
-                      <div style="display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:0.3rem;margin-top:0.1rem;">
-                        <span style="font-size:0.8rem;color:#6b7280;">Service Fee <span style="font-size:0.7rem;">(5%)</span></span>
-                        <span style="font-size:0.8rem;color:#374151;">+${{ booking.service_fee }}</span>
-                      </div>
-                      <div style="display:flex;justify-content:space-between;border-top:2px solid #e5e7eb;padding-top:0.35rem;margin-top:0.1rem;">
-                        <span style="font-size:0.875rem;font-weight:700;color:#111827;">Total</span>
-                        <span style="font-size:1rem;font-weight:800;color:#0f766e;">${{ booking.total_price }}</span>
-                      </div>
-                    </div>
+                  <div style="margin-bottom:1rem;">
+                    {% include "booking/_price_breakdown.html" with booking=booking %}
                   </div>
 
                   <!-- E-transfer instruction -->

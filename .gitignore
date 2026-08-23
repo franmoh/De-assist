@@ -1,0 +1,21 @@
+# Environment / secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Django
+db.sqlite3
+staticfiles/
+
+# Media uploads (user-submitted files — not source)
+media/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

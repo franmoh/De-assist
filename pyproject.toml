@@ -3,11 +3,14 @@ name = "de-assist"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "django>=6.0.5",
+    "django-anymail>=15.1",
     "django-tailwind>=4.4.2",
     "django-tailwind-cli>=4.6.2",
     "pillow>=12.2.0",
-    "psycopg2>=2.9.12",
+    "pymysql>=1.1.0",
+    "python-dotenv>=1.2.3",
+    "requests>=2.32.0",
 ]

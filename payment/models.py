@@ -7,8 +7,15 @@ class Payment(models.Model):
     STATUS_CHOICES = [
         ('Pending',   'Pending'),
         ('Confirmed', 'Confirmed'),
+        ('Disputed',  'Disputed'),
         ('Failed',    'Failed'),
         ('Refunded',  'Refunded'),
+    ]
+
+    DISPUTE_REASON_CHOICES = [
+        ('incorrect_amount',   'Incorrect Amount'),
+        ('address_disparity',  'Address Disparity'),
+        ('other',              'Other'),
     ]
 
     REFUND_STATUS_CHOICES = [
@@ -36,6 +43,31 @@ class Payment(models.Model):
     refund_status          = models.CharField(max_length=20, choices=REFUND_STATUS_CHOICES, default='Not Applicable')
     refund_interac         = models.EmailField(max_length=255, blank=True)
     amount_received        = models.DecimalField(max_digits=30, decimal_places=2, null=True, blank=True)
+
+    # ── Dispute tracking ──
+    dispute_reason  = models.CharField(max_length=20, choices=DISPUTE_REASON_CHOICES, blank=True)
+    dispute_note    = models.TextField(blank=True)
+    disputed_by     = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='disputed_payments',
+    )
+    disputed_at     = models.DateTimeField(null=True, blank=True)
+
+    REVALIDATION_WINDOW_HOURS = 48
+
+    @property
+    def revalidation_deadline(self):
+        if not self.disputed_at:
+            return None
+        from datetime import timedelta
+        return self.disputed_at + timedelta(hours=self.REVALIDATION_WINDOW_HOURS)
+
+    @property
+    def revalidation_expired(self):
+        if self.payment_status != 'Disputed' or not self.revalidation_deadline:
+            return False
+        from django.utils import timezone
+        return timezone.now() >= self.revalidation_deadline
 
     def __str__(self):
         return f"Payment #{self.id} — {self.user.get_full_name()} — {self.payment_status}"

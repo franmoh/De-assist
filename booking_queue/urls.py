@@ -8,6 +8,7 @@ urlpatterns = [
     path('client/<int:user_id>/',     views.client_profile_card, name='client_profile_card'),
     path('agent/<int:agent_id>/client/', views.client_agent_card, name='client_agent_card'),
     path('confirm/<int:booking_id>/', views.confirm_payment, name='confirm_payment'),
+    path('dispute/<int:booking_id>/', views.dispute_payment, name='dispute_payment'),
     path('assign/<int:booking_id>/',  views.assign_agent,   name='assign_agent'),
     path('manage-users/',             views.create_user,        name='create_user'),
     path('booking-log/<int:booking_id>/', views.booking_change_log, name='booking_change_log'),

@@ -4,6 +4,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.contrib import messages
+from django.http import HttpResponse
 from django.utils import timezone
 from django.db.models import Q
 
@@ -32,10 +33,11 @@ def _agent_hard_blocked(agent):
     return False, ''
 
 
-def _agent_conflict_count(agent, pickup_dt, exclude_booking_id=None):
+def _conflicting_appointments(agent, pickup_dt, exclude_booking_id=None):
     """
-    Returns the number of active appointments within 5 hours of pickup_dt.
-    0 = no conflict.
+    Active appointments for `agent` within 5 hours of pickup_dt.
+    Shared by _agent_conflict_count (needs just the count) and _agent_eligible
+    (needs the specific conflicting appointment, for its error message).
     """
     qs = Appointment.objects.filter(
         agent=agent,
@@ -43,12 +45,16 @@ def _agent_conflict_count(agent, pickup_dt, exclude_booking_id=None):
     ).select_related('appointment')
     if exclude_booking_id:
         qs = qs.exclude(appointment_id=exclude_booking_id)
-    count = 0
-    for appt in qs:
-        existing_dt = appt.appointment.pickup_date_n_time
-        if existing_dt and abs((existing_dt - pickup_dt).total_seconds()) < 5 * 3600:
-            count += 1
-    return count
+    return [
+        appt for appt in qs
+        if appt.appointment.pickup_date_n_time
+        and abs((appt.appointment.pickup_date_n_time - pickup_dt).total_seconds()) < 5 * 3600
+    ]
+
+
+def _agent_conflict_count(agent, pickup_dt, exclude_booking_id=None):
+    """Number of active appointments within 5 hours of pickup_dt. 0 = no conflict."""
+    return len(_conflicting_appointments(agent, pickup_dt, exclude_booking_id))
 
 
 def _agent_active_count(agent, exclude_booking_id=None):
@@ -112,31 +118,26 @@ def _best_agent(pickup_dt, preferred_agent, exclude_booking_id=None):
 
 
 def _agent_eligible(agent, pickup_dt, exclude_booking_id=None):
-    """Legacy wrapper kept for approve_request / self_assign paths."""
+    """Used by approve_request / self_assign to check + explain a single agent's eligibility."""
     blocked, reason = _agent_hard_blocked(agent)
     if blocked:
         return False, reason
-    if _agent_conflict_count(agent, pickup_dt, exclude_booking_id) > 0:
-        conflicts = Appointment.objects.filter(
-            agent=agent,
-            appointment_status__in=['Requested', 'Confirmed'],
-        ).select_related('appointment')
-        if exclude_booking_id:
-            conflicts = conflicts.exclude(appointment_id=exclude_booking_id)
-        for appt in conflicts:
-            existing_dt = appt.appointment.pickup_date_n_time
-            if existing_dt and abs((existing_dt - pickup_dt).total_seconds()) < 5 * 3600:
-                return False, (
-                    f"{agent.user.get_full_name()} already has an appointment at "
-                    f"{existing_dt.strftime('%b %d, %Y %H:%M')} — "
-                    f"less than 5 hours from this booking."
-                )
+    conflicts = _conflicting_appointments(agent, pickup_dt, exclude_booking_id)
+    if conflicts:
+        existing_dt = conflicts[0].appointment.pickup_date_n_time
+        return False, (
+            f"{agent.user.get_full_name()} already has an appointment at "
+            f"{existing_dt.strftime('%b %d, %Y %H:%M')} — "
+            f"less than 5 hours from this booking."
+        )
     return True, ''
 
 
 @login_required(login_url='/login/')
 @user_passes_test(staff_required, login_url='/login/')
 def queue_view(request):
+    auto_cancel_expired_disputes()
+
     # Bookings queryset — exclude:
     #   • agent-confirmed bookings (those live in Appointments section)
     #   • completed bookings (those live in Booking History section)
@@ -219,6 +220,9 @@ def queue_view(request):
         # default tab selection
         'bk_default': bk_default,
         'ap_default': ap_default,
+        # keep the Confirm Payment modal open + prefilled after a failed submission
+        'reopen_payment': request.session.pop('reopen_payment', None),
+        'payment_dispute_reasons': Payment.DISPUTE_REASON_CHOICES,
     }
     return render(request, 'booking_queue/queue.html', context)
 
@@ -232,27 +236,33 @@ def confirm_payment(request, booking_id):
 
     booking = get_object_or_404(Booking, id=booking_id)
     agent_id = request.POST.get('agent_id')
+    raw_amount = request.POST.get('amount_received', '').strip()
+
+    def _reopen_and_fail(error_msg):
+        """Keep the Confirm Payment modal open with what staff already entered."""
+        messages.error(request, error_msg)
+        request.session['reopen_payment'] = {
+            'booking_id':       booking.id,
+            'amount_received':  raw_amount,
+            'agent_id':         agent_id or '',
+        }
+        return redirect('queue')
 
     # Validate amount received
-    raw_amount = request.POST.get('amount_received', '').strip()
     if not raw_amount:
-        messages.error(request, 'Please enter the amount received before confirming.')
-        return redirect('queue')
+        return _reopen_and_fail('Please enter the amount received before confirming.')
     try:
         from decimal import Decimal, InvalidOperation
         amount_received = Decimal(raw_amount)
     except InvalidOperation:
-        messages.error(request, 'Invalid amount entered.')
-        return redirect('queue')
+        return _reopen_and_fail('Invalid amount entered.')
 
     expected = booking.total_price
     if amount_received != expected:
-        messages.error(
-            request,
+        return _reopen_and_fail(
             f'Amount mismatch: received ${amount_received} but the expected total is ${expected}. '
             f'Please verify before confirming.'
         )
-        return redirect('queue')
 
     # Update payment record
     try:
@@ -263,8 +273,7 @@ def confirm_payment(request, booking_id):
         payment.amount_received = amount_received
         payment.save()
     except Payment.DoesNotExist:
-        messages.error(request, 'No payment record found for this booking.')
-        return redirect('queue')
+        return _reopen_and_fail('No payment record found for this booking.')
 
     # Assign agent on the appointment if booking is already confirmed,
     # or store it on the booking instance so the signal can pick it up
@@ -273,8 +282,7 @@ def confirm_payment(request, booking_id):
         try:
             agent, note = _best_agent(booking.pickup_date_n_time, preferred)
         except ValueError as e:
-            messages.error(request, str(e))
-            return redirect('queue')
+            return _reopen_and_fail(str(e))
 
         if note == 'auto_reassigned':
             messages.warning(
@@ -311,8 +319,98 @@ def confirm_payment(request, booking_id):
         if appt_obj:
             send_agent_assigned(appt_obj)
 
+    request.session.pop('reopen_payment', None)
     messages.success(request, f'Payment confirmed and booking #{booking.id} is now Confirmed.')
     return redirect('queue')
+
+
+DISPUTE_REASON_LABELS = dict(Payment.DISPUTE_REASON_CHOICES)
+
+
+@login_required(login_url='/login/')
+@user_passes_test(staff_required, login_url='/login/')
+def dispute_payment(request, booking_id):
+    """Staff rejects a submitted payment proof, giving the client 48h to revalidate
+    before the booking is automatically cancelled."""
+    if request.method != 'POST':
+        return redirect('queue')
+
+    booking = get_object_or_404(Booking, id=booking_id)
+    reason = request.POST.get('dispute_reason', '').strip()
+    note = request.POST.get('dispute_note', '').strip()
+
+    if reason not in DISPUTE_REASON_LABELS:
+        messages.error(request, 'Please select a valid dispute reason.')
+        return redirect('queue')
+    if reason == 'other' and not note:
+        messages.error(request, 'Please provide a note explaining the issue for "Other".')
+        return redirect('queue')
+
+    try:
+        payment = booking.payment
+    except Payment.DoesNotExist:
+        messages.error(request, 'No payment record found for this booking.')
+        return redirect('queue')
+
+    payment.payment_status         = 'Disputed'
+    payment.dispute_reason         = reason
+    payment.dispute_note           = note
+    payment.disputed_by            = request.user
+    payment.disputed_at            = timezone.now()
+    payment.user_confirmed_payment = False  # client must re-submit proof
+    payment.save()
+
+    Booking_History.objects.create(
+        booking=booking,
+        status='Payment Disputed',
+        changed_by=request.user,
+        field_name='Payment',
+        old_value='Awaiting review',
+        new_value=f'Disputed — {DISPUTE_REASON_LABELS[reason]}',
+    )
+
+    from core.emails import send_payment_disputed
+    send_payment_disputed(payment)
+
+    messages.success(
+        request,
+        f'Payment disputed for booking #{booking.booking_number}. '
+        f'Client has until {payment.revalidation_deadline.strftime("%b %d, %Y %H:%M")} to revalidate.'
+    )
+    return redirect('queue')
+
+
+def auto_cancel_expired_disputes():
+    """
+    Cancels any booking whose payment dispute went unresolved past the 48-hour
+    window. No background task runner exists in this project, so this is a lazy
+    sweep — call it near the top of any view staff/clients hit regularly
+    (queue, profile) rather than relying on an exact-time cron trigger.
+    """
+    from core.emails import send_booking_auto_cancelled
+
+    expired = Payment.objects.filter(
+        payment_status='Disputed',
+        user_confirmed_payment=False,
+    ).select_related('booking')
+
+    for payment in expired:
+        if not payment.revalidation_expired:
+            continue
+        booking = payment.booking
+        if booking.booking_status == 'Cancelled':
+            continue
+
+        # Booking.post_save signal logs the Pending → Cancelled transition to
+        # Booking_History automatically — no manual entry needed here (same
+        # pattern as the client-initiated cancel_booking view).
+        booking.booking_status = 'Cancelled'
+        booking.save()
+
+        payment.payment_status = 'Failed'
+        payment.save(update_fields=['payment_status'])
+
+        send_booking_auto_cancelled(booking)
 
 
 @login_required(login_url='/login/')
@@ -609,11 +707,33 @@ def queue_search(request):
 
 @login_required(login_url='/login/')
 def client_profile_card(request, user_id):
-    """HTMX: return client profile modal partial for staff and agents."""
-    if not (request.user.is_staff or request.user.is_superuser or hasattr(request.user, 'agent')):
-        return HttpResponse('', status=403)
+    """HTMX: return client profile modal partial for staff and agents.
+
+    Staff/superusers see any client. Agents may only see a client who is either
+    (a) tied to one of the agent's own appointments, or (b) the client on a
+    Confirmed booking still sitting unassigned in the shared "available bookings"
+    pool — since any agent can already see and claim that booking. This blocks an
+    agent from paging through arbitrary user_ids to pull other clients' PII.
+    """
     from django.contrib.auth.models import User
     from users.models import Profile
+
+    if request.user.is_staff or request.user.is_superuser:
+        pass
+    elif hasattr(request.user, 'agent'):
+        agent = request.user.agent
+        has_own_appointment = Appointment.objects.filter(
+            agent=agent, appointment__user_id=user_id,
+        ).exists()
+        assigned_booking_ids = Appointment.objects.values_list('appointment_id', flat=True)
+        is_in_available_pool = Booking.objects.filter(
+            user_id=user_id, booking_status='Confirmed',
+        ).exclude(id__in=assigned_booking_ids).exists()
+        if not (has_own_appointment or is_in_available_pool):
+            return HttpResponse('', status=403)
+    else:
+        return HttpResponse('', status=403)
+
     client = get_object_or_404(User, id=user_id)
     profile, _ = Profile.objects.get_or_create(user=client)
     return render(request, 'booking_queue/_client_profile_card.html', {
@@ -973,10 +1093,14 @@ def create_user(request):
         if license_document:
             agent_kwargs['license_document'] = license_document
         Agent.objects.create(**agent_kwargs)
+        Profile.objects.create(user=user)
         messages.success(request, f'Agent {first_name} {last_name} ({agent_id}) created successfully.')
 
     else:  # client
         Profile.objects.create(user=user)
         messages.success(request, f'Client account for {first_name} {last_name} created successfully.')
+
+    from core.emails import send_verification_email
+    send_verification_email(user, request)
 
     return redirect('create_user')

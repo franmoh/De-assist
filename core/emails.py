@@ -57,13 +57,49 @@ def _send(subject, message, recipient):
 
 # ── Account creation ──────────────────────────────────────────────────────────
 
-def send_welcome_email(user):
+def build_verification_link(request, user):
+    """Signed, single-use email-verification link (same mechanism Django uses for password reset)."""
+    from django.contrib.auth.tokens import default_token_generator
+    from django.urls import reverse
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    path = reverse('verify_email', args=[uidb64, token])
+    return request.build_absolute_uri(path)
+
+
+def send_welcome_email(user, request=None):
+    verify_line = ''
+    if request is not None:
+        link = build_verification_link(request, user)
+        verify_line = (
+            "\nPlease verify your email address so we know it's really you:\n"
+            f"  {link}\n"
+        )
     _send(
         subject="Welcome to De'Assist!",
         message=(
             f"Hi {user.first_name},\n\n"
             "Your De'Assist account has been created successfully.\n\n"
-            "You can now log in and book your airport assistance service.\n\n"
+            "You can now log in and book your airport assistance service.\n"
+            f"{verify_line}\n"
+            "— The De'Assist Team"
+        ),
+        recipient=user.email,
+    )
+
+
+def send_verification_email(user, request):
+    """Standalone re-send of the verification link (e.g. from a 'resend' button)."""
+    link = build_verification_link(request, user)
+    _send(
+        subject="Verify your email — De'Assist",
+        message=(
+            f"Hi {user.first_name},\n\n"
+            "Please confirm your email address by clicking the link below:\n\n"
+            f"  {link}\n\n"
             "— The De'Assist Team"
         ),
         recipient=user.email,
@@ -110,6 +146,49 @@ def send_proof_submitted_to_staff(booking):
             ),
             recipient=s.email,
         )
+
+
+# ── Payment disputed by staff (notify client) ─────────────────────────────────
+
+def send_payment_disputed(payment):
+    booking = payment.booking
+    user = booking.user
+    reason_display = payment.get_dispute_reason_display()
+    note_line = f"  Note        : {payment.dispute_note}\n" if payment.dispute_note else ''
+    deadline = payment.revalidation_deadline
+    _send(
+        subject=f"Action Required — Payment Issue on Booking {booking.booking_number}",
+        message=(
+            f"Hi {user.first_name},\n\n"
+            "We reviewed the payment proof you submitted, but we're unable to confirm it "
+            f"for the following reason:\n\n"
+            f"  Reason      : {reason_display}\n"
+            f"{note_line}\n"
+            "Please log in and re-submit your proof of payment as soon as possible. "
+            f"You have until {_fmt_dt(deadline)} to revalidate — after that, this booking "
+            "will be automatically cancelled.\n\n"
+            f"  Booking Ref : {booking.booking_number}\n\n"
+            "— The De'Assist Team"
+        ),
+        recipient=user.email,
+    )
+
+
+# ── Booking auto-cancelled after an unresolved payment dispute ───────────────
+
+def send_booking_auto_cancelled(booking):
+    user = booking.user
+    _send(
+        subject=f"Booking Cancelled — Ref: {booking.booking_number}",
+        message=(
+            f"Hi {user.first_name},\n\n"
+            f"Your booking {booking.booking_number} has been automatically cancelled because "
+            "the payment issue we flagged wasn't resolved within the 48-hour window.\n\n"
+            "If you believe this is a mistake, please contact us or submit a new booking.\n\n"
+            "— The De'Assist Team"
+        ),
+        recipient=user.email,
+    )
 
 
 # ── Booking confirmed / agent assigned (notify client) ───────────────────────

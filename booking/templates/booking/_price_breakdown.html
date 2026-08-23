@@ -1,0 +1,28 @@
+{% comment %}
+Reusable price breakdown card (package/base + HST + service fee + total).
+Usage: {% include "booking/_price_breakdown.html" with booking=booking %}
+Optional: heading="Expected Amount" (defaults to "Price Breakdown")
+{% endcomment %}
+<div style="border:1px solid #e5e7eb;border-radius:0.75rem;overflow:hidden;">
+  <div style="padding:0.6rem 0.875rem;background:#f9fafb;border-bottom:1px solid #e5e7eb;">
+    <p style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;margin:0;">{{ heading|default:"Price Breakdown" }}</p>
+  </div>
+  <div style="padding:0.65rem 0.875rem;display:flex;flex-direction:column;gap:0.3rem;">
+    <div style="display:flex;justify-content:space-between;">
+      <span style="font-size:0.8rem;color:#6b7280;">{{ booking.selected_package.name }}</span>
+      <span style="font-size:0.8rem;color:#374151;">${{ booking.total_price }}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:0.3rem;margin-top:0.1rem;">
+      <span style="font-size:0.8rem;color:#6b7280;">HST / GST <span style="font-size:0.7rem;">(15%)</span></span>
+      <span style="font-size:0.8rem;color:#374151;">+${{ booking.hst_amount }}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:0.3rem;margin-top:0.1rem;">
+      <span style="font-size:0.8rem;color:#6b7280;">Service Fee <span style="font-size:0.7rem;">(5%)</span></span>
+      <span style="font-size:0.8rem;color:#374151;">+${{ booking.service_fee }}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;border-top:2px solid #e5e7eb;padding-top:0.35rem;margin-top:0.1rem;">
+      <span style="font-size:0.875rem;font-weight:700;color:#111827;">Total</span>
+      <span style="font-size:1rem;font-weight:800;color:#0f766e;">${{ booking.total_price }}</span>
+    </div>
+  </div>
+</div>

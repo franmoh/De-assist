@@ -57,6 +57,41 @@ def _osrm_driving(origin_coords, dest_coords):
         return None, None
 
 
+def _route_distance_duration(airport, dropoff_addr, destination_city):
+    """
+    Shared geocode + OSRM lookup — used both for the live HTMX distance preview
+    and (authoritatively) when a booking is actually submitted, so the two never
+    drift apart.
+    Returns (distance_km, duration_min, enriched_address, stage) where stage is
+    'ok', 'geocode_failed', or 'osrm_failed' (distance_km/duration_min are None
+    for either failure stage).
+    """
+    enriched_address = f"{dropoff_addr}, {destination_city}, Canada" if destination_city else f"{dropoff_addr}, Canada"
+    airport_coords = _geocode(f"{airport.airports_name} Canada")
+    dest_coords    = _geocode(enriched_address)
+    if not airport_coords or not dest_coords:
+        return None, None, enriched_address, 'geocode_failed'
+    distance_km, duration_min = _osrm_driving(airport_coords, dest_coords)
+    if distance_km is None:
+        return None, None, enriched_address, 'osrm_failed'
+    return distance_km, duration_min, enriched_address, 'ok'
+
+
+def _server_computed_distance_km(airport, dropoff_addr, destination_city):
+    """
+    Authoritative distance for pricing — never trust a client-submitted distance_km.
+    Returns a Decimal km value, or None if it can't be resolved (missing/invalid
+    address, geocoding/OSRM unavailable).
+    """
+    if not dropoff_addr:
+        return None
+    distance_km, _duration_min, _addr, _stage = _route_distance_duration(airport, dropoff_addr, destination_city)
+    if distance_km is None:
+        return None
+    from decimal import Decimal
+    return Decimal(str(distance_km))
+
+
 @login_required(login_url='/login/')
 def booking(request):
     # Only clients may book — block staff, admins and agents
@@ -116,10 +151,7 @@ def booking(request):
         add_meal           = request.POST.get('add_meal') == '1'
         add_city_tour      = request.POST.get('add_city_tour') == '1'
         selected_service_ids = request.POST.getlist('services')
-        try:
-            distance_km = float(request.POST.get('distance_km', '') or 0) or None
-        except (ValueError, TypeError):
-            distance_km = None
+        destination_city     = request.POST.get('destination_city', '').strip()
 
         VALID_VEHICLES = {'Sedan', 'Hatchback', 'SUV (5-seater)', 'SUV (7-seater)', 'Van'}
         if vehicle_override and vehicle_override not in VALID_VEHICLES:
@@ -158,6 +190,18 @@ def booking(request):
                 airport     = Airport.objects.get(id=airport_id)
             except (Package.DoesNotExist, Location.DoesNotExist, Airport.DoesNotExist):
                 errors.append('Invalid selection. Please try again.')
+
+        # Distance drives pricing — never trust the client-submitted value.
+        # Recompute it server-side the same way the live preview does.
+        if not errors:
+            distance_km = _server_computed_distance_km(
+                airport, dropoff_addr, destination_city or destination.city
+            )
+            if distance_km is None:
+                errors.append(
+                    'We couldn\'t verify the distance for that drop-off address. '
+                    'Please check it and try again.'
+                )
 
         if not errors:
             if edit_booking:
@@ -219,6 +263,10 @@ def booking(request):
                     if _fmt(field, old_val) != _fmt(field, new_val):
                         diffs.append((label, _fmt(field, old_val), _fmt(field, new_val)))
 
+                # Capture the price before any field mutation so the diff reflects
+                # exactly what staff approved previously vs. what this edit now costs.
+                old_total_price = edit_booking.total_price
+
                 # Update existing Pending booking
                 edit_booking.selected_package    = package
                 edit_booking.country_of_origin   = country
@@ -241,6 +289,15 @@ def booking(request):
                 edit_booking._changed_by = request.user
                 edit_booking.save()
                 edit_booking.selected_services.set(selected_service_ids)
+
+                # Price line — computed fresh now that the package/distance/etc. are saved.
+                # Always shown alongside any other change so staff can see the cost impact
+                # (or confirm there was none) of every edit, not just ones that moved the price.
+                new_total_price = edit_booking.total_price
+                if diffs and old_total_price != new_total_price:
+                    diffs.append(('Total Price', f'${old_total_price}', f'${new_total_price}'))
+                elif diffs:
+                    diffs.append(('Total Price', f'${old_total_price}', f'${new_total_price} (no change)'))
 
                 session = uuid.uuid4()
                 for label, old_val, new_val in diffs:
@@ -318,24 +375,15 @@ def distance_check(request):
     if not airport_id or not address:
         return HttpResponse('')
 
-    # Enrich the address with destination city so short inputs like "511 Lisgar St" resolve
-    if destination_city:
-        enriched_address = f"{address}, {destination_city}, Canada"
-    else:
-        enriched_address = f"{address}, Canada"
-
     try:
         airport = Airport.objects.select_related('province_code').get(id=airport_id)
-        airport_query = f"{airport.airports_name} Canada"
+        distance_km, duration_min, enriched_address, stage = _route_distance_duration(
+            airport, address, destination_city
+        )
 
-        airport_coords = _geocode(airport_query)
-        dest_coords    = _geocode(enriched_address)
-
-        if not airport_coords or not dest_coords:
+        if stage == 'geocode_failed':
             return render(request, 'booking/_distance_result.html', {'status': 'not_found'})
-
-        distance_km, duration_min = _osrm_driving(airport_coords, dest_coords)
-        if distance_km is None:
+        if stage == 'osrm_failed':
             return render(request, 'booking/_distance_result.html', {'status': 'error'})
 
         return render(request, 'booking/_distance_result.html', {
