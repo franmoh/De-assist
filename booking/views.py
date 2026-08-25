@@ -10,7 +10,7 @@ import urllib.parse
 import requests as http_requests
 from datetime import datetime
 from django.conf import settings
-from .models import Booking, Booking_History, Package, Location, Airport
+from .models import Booking, Booking_History, Package, Location, Airport, Service
 from users.models import Profile
 
 
@@ -190,6 +190,22 @@ def booking(request):
                 airport     = Airport.objects.get(id=airport_id)
             except (Package.DoesNotExist, Location.DoesNotExist, Airport.DoesNotExist):
                 errors.append('Invalid selection. Please try again.')
+
+        # Complementary-service limit is a UI convenience client-side (checkboxes get
+        # disabled once the limit is hit) but that never re-validates services that were
+        # already selected before an edit — e.g. picked under a higher tier, then the
+        # package gets changed down. Enforce the cap authoritatively here.
+        if not errors and package.comp_limit is not None:
+            comp_selected_count = Service.objects.filter(
+                id__in=selected_service_ids,
+                category__in=['complementary', 'adhoc', 'tbd'],
+            ).count()
+            if comp_selected_count > package.comp_limit:
+                errors.append(
+                    f'{package.name} allows up to {package.comp_limit} complementary '
+                    f'service{"s" if package.comp_limit != 1 else ""} — you have '
+                    f'{comp_selected_count} selected. Please remove some before submitting.'
+                )
 
         # Distance drives pricing — never trust the client-submitted value.
         # Recompute it server-side the same way the live preview does.

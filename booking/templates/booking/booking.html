@@ -585,6 +585,18 @@
               });
             }
 
+            // If switching to a tier with a lower (or no) comp limit than what's
+            // currently checked — e.g. services were picked under a higher tier,
+            // then the package gets changed down during an edit — trim the excess
+            // rather than silently letting an over-the-limit selection sit checked
+            // and only get caught (with no visual explanation) by server validation.
+            if (tier !== 'premium' && limit < 999) {
+              var checkedComp = Array.prototype.slice.call(document.querySelectorAll('.comp-cb:checked'));
+              if (checkedComp.length > limit) {
+                checkedComp.slice(limit).forEach(function(cb) { cb.checked = false; });
+              }
+            }
+
             enforceCompLimit();
             updateCompCounter();
           }

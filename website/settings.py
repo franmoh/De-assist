@@ -182,6 +182,9 @@ TAILWIND_APP_NAME = "theme"
 # Both senders must be verified with their respective ESP before real mail will send.
 EMAIL_BACKEND = 'core.email_backend.PrimaryWithFallbackBackend'
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', "De'Assist <noreply@deassist.ca>")
+# Where a client's "reply" on an automated email actually goes — noreply@ is a
+# send-only mailbox, so replies get routed to a real monitored inbox instead.
+SUPPORT_REPLY_TO_EMAIL = os.environ.get('SUPPORT_REPLY_TO_EMAIL', 'admin@deassist.ca')
 
 ANYMAIL = {
     'SENDGRID_API_KEY': os.environ.get('SENDGRID_API_KEY', ''),

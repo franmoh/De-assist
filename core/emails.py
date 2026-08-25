@@ -2,7 +2,7 @@
 Central email sending module for De'Assist.
 All outgoing emails are defined here and called from views.
 """
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from django.conf import settings
 from datetime import datetime
 
@@ -42,15 +42,20 @@ def _services_block(booking):
 
 
 def _send(subject, message, recipient):
-    """Fire-and-forget — silently swallows errors so a mail failure never breaks a request."""
+    """
+    Fire-and-forget — silently swallows errors so a mail failure never breaks a request.
+    Sent from DEFAULT_FROM_EMAIL (noreply@) but with Reply-To set to a monitored inbox,
+    so a client hitting "reply" on a booking confirmation doesn't disappear into the void.
+    """
     try:
-        send_mail(
+        email = EmailMessage(
             subject=subject,
-            message=message,
+            body=message,
             from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[recipient],
-            fail_silently=True,
+            to=[recipient],
+            reply_to=[settings.SUPPORT_REPLY_TO_EMAIL],
         )
+        email.send(fail_silently=True)
     except Exception:
         pass
 
