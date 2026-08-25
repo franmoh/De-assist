@@ -83,7 +83,7 @@
     {% block navbar %}{% include 'includes/navbar.html' %}{% endblock %}
 
     {% if user.is_authenticated and user_profile and not user_profile.email_verified %}
-    <div style="background:#fffbeb;border-bottom:1px solid #fde68a;padding:0.6rem 1rem;display:flex;align-items:center;justify-content:center;gap:0.75rem;flex-wrap:wrap;font-size:0.8125rem;color:#92400e;">
+    <div style="margin-top:5.5rem;background:#fffbeb;border-bottom:1px solid #fde68a;padding:0.6rem 1rem;display:flex;align-items:center;justify-content:center;gap:0.75rem;flex-wrap:wrap;font-size:0.8125rem;color:#92400e;">
       <span>Please verify your email address to secure your account.</span>
       <form method="POST" action="{% url 'resend_verification' %}" style="margin:0;">
         {% csrf_token %}

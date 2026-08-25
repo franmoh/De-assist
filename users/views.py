@@ -5,6 +5,7 @@ from django.db.models import Q
 from .models import Profile
 from booking.models import Booking, Booking_History
 from appointment.models import Appointment, Appointment_History
+from core.validators import is_genuine_image, MAX_UPLOAD_SIZE
 
 
 @login_required(login_url='/login/')
@@ -16,7 +17,14 @@ def Profile_view(request):
 
     if request.method == 'POST':
         if 'profile_picture' in request.FILES:
-            profile.profile_picture = request.FILES['profile_picture']
+            photo = request.FILES['profile_picture']
+            if photo.size > MAX_UPLOAD_SIZE:
+                messages.error(request, 'That photo is too large (max 8 MB).')
+                return redirect('Profile')
+            if not is_genuine_image(photo):
+                messages.error(request, 'Please upload a valid image file (JPG, PNG, etc.).')
+                return redirect('Profile')
+            profile.profile_picture = photo
 
         profile.phone_number    = request.POST.get('phone_number', '').strip() or None
         profile.whatsapp_number = request.POST.get('whatsapp_number', '').strip() or None
@@ -83,6 +91,12 @@ def upload_photo(request):
     photo = request.FILES.get('profile_picture')
 
     if photo:
+        if photo.size > MAX_UPLOAD_SIZE:
+            messages.error(request, 'That photo is too large (max 8 MB).')
+            return render(request, 'users/_avatar.html', {'profile': profile})
+        if not is_genuine_image(photo):
+            messages.error(request, 'Please upload a valid image file (JPG, PNG, etc.).')
+            return render(request, 'users/_avatar.html', {'profile': profile})
         profile.profile_picture = photo
         profile.save()
 

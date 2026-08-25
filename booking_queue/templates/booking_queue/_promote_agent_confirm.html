@@ -1,0 +1,102 @@
+{% load static %}
+<div id="toggle-confirm-overlay"
+     style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9000;display:flex;align-items:center;justify-content:center;padding:1rem;overflow-y:auto;"
+     onclick="if(event.target===this)document.getElementById('toggle-confirm-overlay').remove()">
+
+  <div style="background:#fff;border-radius:1.25rem;box-shadow:0 8px 40px rgba(0,0,0,0.18);width:100%;max-width:34rem;padding:2rem;position:relative;margin:2rem 0;">
+
+    <button onclick="document.getElementById('toggle-confirm-overlay').remove()"
+            style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:1.1rem;color:#9ca3af;cursor:pointer;font-weight:700;line-height:1;">✕</button>
+
+    <h3 style="font-size:1.05rem;font-weight:700;color:#111827;margin:0 0 0.35rem;">
+      Make {{ target.get_full_name }} an Agent
+    </h3>
+    <p style="font-size:0.8125rem;color:#6b7280;margin:0 0 1.5rem;">
+      Enter the agent and licence details below. This will grant {{ target.first_name }} agent access.
+    </p>
+
+    <form method="POST" action="{% url 'promote_to_agent' target.id %}" enctype="multipart/form-data"
+          style="display:grid;gap:0.9rem;grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+      {% csrf_token %}
+
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Agent ID *</label>
+        <input type="text" name="agent_id" required placeholder="AGT-001"
+          style="padding:0.6rem 0.9rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.8125rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Contact Number *</label>
+        <input type="text" name="contact_number" required placeholder="+1 555 0100"
+          style="padding:0.6rem 0.9rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.8125rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Emergency Contact *</label>
+        <input type="text" name="emergency_contact_person" required placeholder="+1 555 0199"
+          style="padding:0.6rem 0.9rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.8125rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;grid-column:1/-1;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Address *</label>
+        <input type="text" name="agent_address" required placeholder="123 Main St, City, Province"
+          style="padding:0.6rem 0.9rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.8125rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Licence Number *</label>
+        <input type="text" name="license_number" required placeholder="LIC-123456"
+          style="padding:0.6rem 0.9rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.8125rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Licence Type *</label>
+        <input type="text" name="license_type" required placeholder="Class G"
+          style="padding:0.6rem 0.9rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.8125rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Issuing Authority *</label>
+        <input type="text" name="license_issuing_authority" required placeholder="MTO Ontario"
+          style="padding:0.6rem 0.9rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.8125rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Licence Status *</label>
+        <select name="license_status" required
+          style="padding:0.6rem 0.9rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.8125rem;">
+          <option value="">— select —</option>
+          <option value="Active">Active</option>
+          <option value="Suspended">Suspended</option>
+          <option value="Expired">Expired</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Issue Date *</label>
+        <input type="date" name="license_issuing_date" required
+          style="padding:0.6rem 0.9rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.8125rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Expiry Date *</label>
+        <input type="date" name="license_expiry_date" required
+          style="padding:0.6rem 0.9rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.8125rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Agent Photo</label>
+        <input type="file" name="agent_photo" accept="image/*"
+          style="padding:0.4rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.75rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.35rem;">
+        <label style="font-size:0.8125rem;font-weight:600;color:#374151;">Licence Document</label>
+        <input type="file" name="license_document"
+          style="padding:0.4rem;border-radius:0.75rem;border:1px solid #e5e7eb;font-size:0.75rem;">
+      </div>
+
+      <div style="grid-column:1/-1;display:flex;gap:0.75rem;margin-top:0.5rem;">
+        <button type="submit"
+                style="flex:1;padding:0.65rem 1rem;border-radius:0.75rem;border:none;font-size:0.8125rem;font-weight:700;cursor:pointer;background:#7c3aed;color:#fff;">
+          Make Agent
+        </button>
+        <button type="button"
+                onclick="document.getElementById('toggle-confirm-overlay').remove()"
+                style="padding:0.65rem 1.25rem;border-radius:0.75rem;border:2px solid #e5e7eb;background:#fff;color:#6b7280;font-size:0.8125rem;font-weight:700;cursor:pointer;">
+          Cancel
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>

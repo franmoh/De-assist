@@ -12,6 +12,7 @@ from booking.models import Booking, Booking_History
 from appointment.models import Appointment, Appointment_History, generate_secret_code
 from payment.models import Payment
 from users.models import Agent
+from core.validators import is_genuine_image, is_safe_document, MAX_UPLOAD_SIZE
 
 
 def staff_required(user):
@@ -993,6 +994,106 @@ def toggle_user_active(request, user_id):
 
 @login_required(login_url='/login/')
 @user_passes_test(admin_required, login_url='/login/')
+def promote_to_staff(request, user_id):
+    """Admin: promote an existing client to a staff account."""
+    if request.method != 'POST':
+        return redirect('create_user')
+    target = get_object_or_404(User, id=user_id)
+    if target.is_staff or target.is_superuser or hasattr(target, 'agent'):
+        messages.error(request, f'{target.get_full_name()} is already staff or an agent.')
+        return redirect('create_user')
+    target.is_staff = True
+    target.save()
+    messages.success(request, f'{target.get_full_name()} has been made a staff member.')
+    return redirect('create_user')
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_required, login_url='/login/')
+def promote_to_agent_confirm(request, user_id):
+    """HTMX: return the agent-details modal partial for promoting a client to an agent."""
+    target = get_object_or_404(User, id=user_id)
+    return render(request, 'booking_queue/_promote_agent_confirm.html', {'target': target})
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_required, login_url='/login/')
+def promote_to_agent(request, user_id):
+    """Admin: promote an existing client to an agent account, given the required licence details."""
+    from users.models import Profile
+
+    target = get_object_or_404(User, id=user_id)
+    if request.method != 'POST':
+        return redirect('create_user')
+
+    if target.is_staff or target.is_superuser or hasattr(target, 'agent'):
+        messages.error(request, f'{target.get_full_name()} is already staff or an agent.')
+        return redirect('create_user')
+
+    agent_id                  = request.POST.get('agent_id', '').strip()
+    agent_address              = request.POST.get('agent_address', '').strip()
+    contact_number             = request.POST.get('contact_number', '').strip()
+    emergency_contact_person   = request.POST.get('emergency_contact_person', '').strip()
+    license_number             = request.POST.get('license_number', '').strip()
+    license_type               = request.POST.get('license_type', '').strip()
+    license_issuing_authority  = request.POST.get('license_issuing_authority', '').strip()
+    license_issuing_date       = request.POST.get('license_issuing_date', '')
+    license_expiry_date        = request.POST.get('license_expiry_date', '')
+    license_status              = request.POST.get('license_status', '').strip()
+    agent_photo                = request.FILES.get('agent_photo')
+    license_document           = request.FILES.get('license_document')
+
+    errors = []
+    if not all([agent_id, agent_address, contact_number, emergency_contact_person,
+                license_number, license_type, license_issuing_authority,
+                license_issuing_date, license_expiry_date, license_status]):
+        errors.append('All agent and licence fields are required.')
+    if not errors and Agent.objects.filter(agent_id=agent_id).exists():
+        errors.append(f'Agent ID "{agent_id}" is already in use.')
+    if not errors and Agent.objects.filter(license_number=license_number).exists():
+        errors.append(f'Licence number "{license_number}" is already in use.')
+    if not errors and agent_photo:
+        if agent_photo.size > MAX_UPLOAD_SIZE:
+            errors.append('Agent photo is too large (max 8 MB).')
+        elif not is_genuine_image(agent_photo):
+            errors.append('Agent photo must be a valid image file (JPG, PNG, etc.).')
+    if not errors and license_document:
+        if license_document.size > MAX_UPLOAD_SIZE:
+            errors.append('Licence document is too large (max 8 MB).')
+        elif not is_safe_document(license_document):
+            errors.append('Licence document must be a PDF, JPG, or PNG file.')
+
+    if errors:
+        for err in errors:
+            messages.error(request, err)
+        return redirect('create_user')
+
+    agent_kwargs = dict(
+        user=target,
+        agent_id=agent_id,
+        agent_address=agent_address,
+        contact_number=contact_number,
+        emergency_contact_person=emergency_contact_person,
+        license_number=license_number,
+        license_type=license_type,
+        license_issuing_authority=license_issuing_authority,
+        license_issuing_date=license_issuing_date,
+        license_expiry_date=license_expiry_date,
+        license_status=license_status,
+    )
+    if agent_photo:
+        agent_kwargs['agent_photo'] = agent_photo
+    if license_document:
+        agent_kwargs['license_document'] = license_document
+    Agent.objects.create(**agent_kwargs)
+    Profile.objects.get_or_create(user=target)
+
+    messages.success(request, f'{target.get_full_name()} has been made an agent ({agent_id}).')
+    return redirect('create_user')
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_required, login_url='/login/')
 def create_user(request):
     """Admin-only: create a Client, Staff, or Agent account."""
     from users.models import Profile
@@ -1056,6 +1157,16 @@ def create_user(request):
             errors.append(f'Agent ID "{agent_id}" is already in use.')
         if not errors and Agent.objects.filter(license_number=license_number).exists():
             errors.append(f'Licence number "{license_number}" is already in use.')
+        if not errors and agent_photo:
+            if agent_photo.size > MAX_UPLOAD_SIZE:
+                errors.append('Agent photo is too large (max 8 MB).')
+            elif not is_genuine_image(agent_photo):
+                errors.append('Agent photo must be a valid image file (JPG, PNG, etc.).')
+        if not errors and license_document:
+            if license_document.size > MAX_UPLOAD_SIZE:
+                errors.append('Licence document is too large (max 8 MB).')
+            elif not is_safe_document(license_document):
+                errors.append('Licence document must be a PDF, JPG, or PNG file.')
 
     if errors:
         for err in errors:

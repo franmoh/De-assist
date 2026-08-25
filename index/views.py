@@ -178,6 +178,8 @@ def login(request):
 
 
 def logout(request):
+    if not request.user.is_authenticated:
+        return redirect('index')
     first_name = request.user.first_name
     auth_logout(request)
     messages.success(request, f'See you soon, {first_name}!')

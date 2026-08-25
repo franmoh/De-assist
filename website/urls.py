@@ -1,8 +1,8 @@
-from django.contrib import admin
+# from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from . import admin as website_admin
+# from . import admin as website_admin
 
 urlpatterns = [
     path('',           include('index.urls')),
@@ -12,5 +12,7 @@ urlpatterns = [
     path('payment/',    include('payment.urls')),
     path('staff/queue/', include('booking_queue.urls')),
     path('inquiry/',    include('inquiry.urls')),
-    path('admin/',     admin.site.urls),
+    # Django admin disabled (2026-08) — re-enable by uncommenting this line and the
+    # imports above. Manage Users (booking_queue) now handles staff/agent creation.
+    # path('admin/',     admin.site.urls),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

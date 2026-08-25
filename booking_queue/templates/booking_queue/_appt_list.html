@@ -54,6 +54,12 @@
             <span class="font-medium text-gray-600">Airport:</span>
             {{ appt.appointment.pickup_airport.airports_name }} ({{ appt.appointment.pickup_airport.airports_code }})
           </p>
+          {% if appt.appointment.dropoff_address %}
+          <p>
+            <span class="font-medium text-gray-600">Drop-off Address:</span>
+            {{ appt.appointment.dropoff_address }}
+          </p>
+          {% endif %}
           <p>
             <span class="font-medium text-gray-600">Pickup:</span>
             {{ appt.appointment.pickup_date_n_time|date:"M j, Y, g:i A" }}
