@@ -356,8 +356,9 @@ def booking(request):
                     status='Pending',
                 )
                 messages.success(request, 'Booking submitted! We will confirm it shortly.')
-                from core.emails import send_booking_submitted
+                from core.emails import send_booking_submitted, send_new_booking_admin_notice
                 send_booking_submitted(booking_obj)
+                send_new_booking_admin_notice(booking_obj)
             return redirect('Profile')
 
         for error in errors:

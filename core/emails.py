@@ -134,6 +134,64 @@ def send_booking_submitted(booking):
     )
 
 
+# ── New booking → notify the internal admin mailbox ──────────────────────────
+
+def send_new_booking_admin_notice(booking):
+    user = booking.user
+    _send(
+        subject=f"New Booking Submitted — Ref: {booking.booking_number}",
+        message=(
+            f"A new booking was just submitted.\n\n"
+            f"  Client      : {user.get_full_name()} ({user.email})\n"
+            f"  Booking Ref : {booking.booking_number}\n"
+            f"  Package     : {booking.selected_package.name}\n"
+            f"  Total Price : ${booking.total_price}\n"
+            + _services_block(booking) +
+            f"  Airport     : {booking.pickup_airport.airports_name} ({booking.pickup_airport.airports_code})\n"
+            f"  Destination : {booking.destination.city}, {booking.destination.province}\n"
+            f"  Pickup      : {_fmt_dt(booking.pickup_date_n_time)}\n\n"
+            "— De'Assist System"
+        ),
+        recipient=settings.ADMIN_NOTIFY_EMAIL,
+    )
+
+
+# ── Client submitted payment proof → notify the internal admin mailbox ───────
+
+def send_payment_completed_admin_notice(booking):
+    user = booking.user
+    _send(
+        subject=f"Payment Submitted by Client — Ref: {booking.booking_number}",
+        message=(
+            f"{user.get_full_name()} ({user.email}) has submitted proof of payment.\n\n"
+            f"  Booking Ref : {booking.booking_number}\n"
+            f"  Package     : {booking.selected_package.name}\n"
+            f"  Total Price : ${booking.total_price}\n\n"
+            "Please log in to the booking queue to review and confirm the payment.\n\n"
+            "— De'Assist System"
+        ),
+        recipient=settings.ADMIN_NOTIFY_EMAIL,
+    )
+
+
+# ── New inquiry submitted → notify the internal admin mailbox ────────────────
+
+def send_inquiry_admin_notice(inquiry):
+    _send(
+        subject=f"New Inquiry Submitted — {inquiry.get_subject_display()}",
+        message=(
+            f"A new inquiry was just submitted on the website.\n\n"
+            f"  Name    : {inquiry.first_name} {inquiry.last_name}\n"
+            f"  Email   : {inquiry.email}\n"
+            f"  Subject : {inquiry.subject}\n\n"
+            f"  Message :\n  {inquiry.message}\n\n"
+            "Please log in to the inquiry queue to respond.\n\n"
+            "— De'Assist System"
+        ),
+        recipient=settings.ADMIN_NOTIFY_EMAIL,
+    )
+
+
 # ── Payment proof submitted → notify all active staff ────────────────────────
 
 def send_proof_submitted_to_staff(booking):

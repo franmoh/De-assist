@@ -185,6 +185,8 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', "De'Assist <noreply@de
 # Where a client's "reply" on an automated email actually goes — noreply@ is a
 # send-only mailbox, so replies get routed to a real monitored inbox instead.
 SUPPORT_REPLY_TO_EMAIL = os.environ.get('SUPPORT_REPLY_TO_EMAIL', 'admin@deassist.ca')
+# Internal notice mailbox — copied on new bookings, client payment submissions, and inquiries.
+ADMIN_NOTIFY_EMAIL = os.environ.get('ADMIN_NOTIFY_EMAIL', 'info@deassist.ca')
 
 ANYMAIL = {
     'SENDGRID_API_KEY': os.environ.get('SENDGRID_API_KEY', ''),

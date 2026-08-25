@@ -60,7 +60,14 @@
           <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6 flex flex-col items-center text-center gap-3">
             {% include 'users/_avatar.html' %}
             <div>
-              <p class="text-lg font-bold text-gray-900">{{ user.first_name }} {{ user.last_name }}</p>
+              <p class="text-lg font-bold text-gray-900 flex items-center justify-center gap-1.5">
+                {{ user.first_name }} {{ user.last_name }}
+                {% if profile.email_verified %}
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-teal-600 flex-shrink-0" title="Verified">
+                  <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
+                </svg>
+                {% endif %}
+              </p>
               <p class="text-sm text-gray-500">{{ user.email }}</p>
             </div>
             <span class="text-xs font-semibold px-3 py-1 rounded-full

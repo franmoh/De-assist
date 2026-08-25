@@ -32,7 +32,7 @@ def submit_inquiry(request):
             messages.error(request, 'Please fill in all required fields.')
             return redirect('index')
 
-        Inquiry.objects.create(
+        inquiry = Inquiry.objects.create(
             first_name=first_name,
             last_name=last_name,
             email=email,
@@ -41,6 +41,8 @@ def submit_inquiry(request):
             status='Open',
             user=request.user if request.user.is_authenticated else None,
         )
+        from core.emails import send_inquiry_admin_notice
+        send_inquiry_admin_notice(inquiry)
         messages.success(request, "Thanks for reaching out! We'll get back to you shortly.")
         return redirect('index')
 

@@ -31,9 +31,10 @@ def submit_proof(request, payment_id):
     payment.user_confirmed_payment  = True
     payment.save()
 
-    from core.emails import send_proof_submitted_to_staff
+    from core.emails import send_proof_submitted_to_staff, send_payment_completed_admin_notice
     try:
         send_proof_submitted_to_staff(payment.booking)
+        send_payment_completed_admin_notice(payment.booking)
     except Exception:
         pass
 
