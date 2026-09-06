@@ -1060,7 +1060,7 @@
                 <span style="font-size:0.7rem;font-weight:600;color:#6b7280;">Time</span>
                 <input type="time" id="cal-time-input" class="px-2 py-1 rounded-md border border-gray-200 text-sm" style="flex:1;">
               </div>
-              <button type="button" id="cal-ok-btn" class="w-full mt-3 py-2 bg-teal-700 hover:bg-teal-600 text-white text-sm font-semibold rounded-lg transition-colors">OK</button>
+              <button type="button" id="cal-ok-btn" class="w-full mt-3 py-2 bg-teal-700 hover:bg-teal-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>Confirm</button>
             </div>
           </div>
         </div>
@@ -1114,6 +1114,10 @@
             }
           }
 
+          function syncOkButtonState() {
+            okBtn.disabled = !(selectedDate && timeInput.value);
+          }
+
           function renderWeekdays() {
             weekdays.innerHTML = '';
             WEEKDAY_LABELS.forEach(function (w) {
@@ -1155,6 +1159,7 @@
                   btn.addEventListener('click', function () {
                     selectedDate = cellDate;
                     renderDays();
+                    syncOkButtonState();
                   });
                 }
                 daysGrid.appendChild(btn);
@@ -1165,6 +1170,7 @@
           function openPanel() {
             if (!timeInput.value) timeInput.value = '09:00';
             renderDays();
+            syncOkButtonState();
             panel.style.display = 'block';
           }
           function closePanel() {
@@ -1189,6 +1195,8 @@
             renderDays();
           });
 
+          timeInput.addEventListener('input', syncOkButtonState);
+
           okBtn.addEventListener('click', function () {
             if (!selectedDate || !timeInput.value) return;
             var y = selectedDate.getFullYear(), m = pad(selectedDate.getMonth() + 1), d = pad(selectedDate.getDate());
@@ -1204,6 +1212,7 @@
             timeInput.value = pad(initial.getHours()) + ':' + pad(initial.getMinutes());
           }
           syncDisplay();
+          syncOkButtonState();
         })();
         </script>
 
@@ -1252,7 +1261,6 @@
               <span class="italic">Confirm your address above to calculate</span>
             </div>
           </div>
-        </div>
 
         <script>
           document.getElementById('destination').addEventListener('change', function () {
@@ -1383,12 +1391,17 @@
         </script>
 
         <!-- Price Summary -->
-        <div id="price-summary" style="display:none;border:1.5px solid #bfdbfe;border-radius:0.875rem;padding:1rem 1.25rem;background:#eff6ff;">
+        <div id="price-summary" style="display:none;margin-top:1rem;border-top:1px dashed #e5e7eb;padding-top:0.875rem;">
+        <div style="border:1.5px solid #bfdbfe;border-radius:0.875rem;padding:1rem 1.25rem;background:#eff6ff;">
           <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#1d4ed8;margin:0 0 0.65rem;">Price Breakdown</p>
           <div style="display:flex;flex-direction:column;gap:0.35rem;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:0.8rem;color:#6b7280;">Distance <span id="price-km-label" style="color:#9ca3af;font-size:0.72rem;"></span></span>
               <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-pkg-val">—</span>
+            </div>
+            <div id="price-food-row" style="display:none;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
+              <span style="font-size:0.8rem;color:#6b7280;">Food</span>
+              <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-food-val">—</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
               <span style="font-size:0.8rem;color:#6b7280;">HST</span>
@@ -1398,22 +1411,20 @@
               <span style="font-size:0.8rem;color:#6b7280;">Service Fee <span style="font-size:0.7rem;color:#9ca3af;">(5%)</span></span>
               <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-svc-val">—</span>
             </div>
-            <div id="price-food-row" style="display:none;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
-              <span style="font-size:0.8rem;color:#6b7280;">Food</span>
-              <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-food-val">—</span>
-            </div>
             {% if edit_booking %}
             <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
               <span style="font-size:0.8rem;color:#6b7280;">Previous Total</span>
               <span style="font-size:0.8rem;font-weight:600;color:#9ca3af;text-decoration:line-through;" id="price-previous-total">${{ edit_booking.total_price }}</span>
             </div>
             {% endif %}
-            <div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid #93c5fd;padding-top:0.4rem;margin-top:0.1rem;">
-              <span style="font-size:0.875rem;font-weight:700;color:#1e3a5f;">{% if edit_booking %}New Total{% else %}Total{% endif %}</span>
-              <span style="font-size:1rem;font-weight:800;color:#1d4ed8;" id="price-total">—</span>
-            </div>
             <div id="price-change-note" style="display:none;font-size:0.72rem;font-weight:600;text-align:right;"></div>
           </div>
+          <div style="position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;border-top:2px solid #93c5fd;margin-top:0.5rem;padding:0.5rem 1.25rem;margin-left:-1.25rem;margin-right:-1.25rem;margin-bottom:-1rem;border-radius:0 0 0.875rem 0.875rem;background:#eff6ff;">
+            <span style="font-size:0.875rem;font-weight:700;color:#1e3a5f;">{% if edit_booking %}New Total{% else %}Total{% endif %}</span>
+            <span style="font-size:1rem;font-weight:800;color:#1d4ed8;" id="price-total">—</span>
+          </div>
+        </div>
+        </div>
         </div>
 
         <div class="flex gap-3 pt-2">

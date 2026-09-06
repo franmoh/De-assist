@@ -4,8 +4,8 @@
   <span style="font-size:0.8125rem;color:#0d9488;">· ~{{ duration_min }} min drive</span>
 </div>
 <div style="margin-top:0.5rem;display:flex;flex-direction:column;gap:0.2rem;font-size:0.72rem;color:#6b7280;">
-  <span><span style="font-weight:600;color:#374151;display:inline-block;min-width:3.5rem;">From</span>{{ origin }}</span>
-  <span><span style="font-weight:600;color:#374151;display:inline-block;min-width:3.5rem;">To</span>{{ destination }}</span>
+  <span style="display:flex;gap:0.3rem;"><span style="font-weight:600;color:#374151;flex-shrink:0;min-width:3.5rem;">From</span><span style="min-width:0;overflow-wrap:break-word;">{{ origin }}</span></span>
+  <span style="display:flex;gap:0.3rem;"><span style="font-weight:600;color:#374151;flex-shrink:0;min-width:3.5rem;">To</span><span style="min-width:0;overflow-wrap:break-word;">{{ destination }}</span></span>
 </div>
 {% elif status == 'not_found' %}
 <span style="font-size:0.8125rem;color:#f87171;font-style:italic;">Address not recognised — try a more specific address.</span>

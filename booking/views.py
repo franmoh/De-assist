@@ -410,7 +410,11 @@ def distance_check(request):
             'distance_km':  distance_km,
             'duration_min': duration_min,
             'origin':       airport.airports_name,
-            'destination':  enriched_address,
+            # Show the address as the user typed/selected it (already complete
+            # with city/province/postal from the autocomplete) rather than the
+            # geocoding-only `enriched_address`, which re-appends the destination
+            # city + "Canada" and made this line unreadably long/duplicated.
+            'destination':  address,
         })
     except Airport.DoesNotExist:
         return HttpResponse('')

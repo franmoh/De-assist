@@ -216,6 +216,27 @@ class Booking(models.Model):
         """service_fee + food_service_fee, shown as one "Service Fee" line."""
         return self.service_fee + self.food_service_fee
 
+    def _services_in(self, category):
+        if not self.pk:
+            return Service.objects.none()
+        return self.selected_services.filter(category=category)
+
+    @property
+    def meal_services(self):
+        return self._services_in('meal')
+
+    @property
+    def accommodation_services(self):
+        return self._services_in('accommodation')
+
+    @property
+    def city_tour_services(self):
+        return self._services_in('city_tour')
+
+    @property
+    def complementary_services(self):
+        return self._services_in('complementary')
+
     @property
     def total_price(self):
         return self.subtotal + self.hst_amount + self.service_fee + self.food_cost + self.food_service_fee

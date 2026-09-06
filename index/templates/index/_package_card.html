@@ -8,9 +8,6 @@ Feature lines, badge label and price all come from the DB.
 <div class="rounded-2xl overflow-hidden shadow-md flex flex-col {{ cardclass }}" style="border:2px solid {{ cardborder }};">
   <!-- Photo placeholder -->
   <div style="height:10rem;background:{{ gradient }};display:flex;align-items:center;justify-content:center;position:relative;">
-    <div style="width:4.5rem;height:4.5rem;border-radius:9999px;background:rgba(255,255,255,0.15);border:3px solid rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;">
-      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="rgba(255,255,255,0.7)" viewBox="0 0 16 16"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H1s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C9.516 10.68 8.029 10 6 10c-2.03 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/></svg>
-    </div>
     {% if package.badge_label %}
     <span style="position:absolute;top:0.75rem;right:0.75rem;font-size:0.7rem;font-weight:700;background:{{ badgebg }};color:{{ badgefg }};padding:0.2rem 0.65rem;border-radius:9999px;">{{ package.badge_label }}</span>
     {% endif %}
