@@ -17,6 +17,16 @@
       });
     </script>
     <style>
+      /* Browsers don't give <button>/submit/reset inputs a pointer cursor by
+         default (only <a> tags get that) — apply it site-wide so every button
+         hovers the same way the navbar's <a> links already do. */
+      button:not(:disabled),
+      input[type="submit"]:not(:disabled),
+      input[type="button"]:not(:disabled),
+      input[type="reset"]:not(:disabled) {
+        cursor: pointer;
+      }
+
       /* ── Flash toasts ── */
       #toast-container {
         position: fixed;
@@ -182,18 +192,59 @@
           var checklist = document.querySelector('.pw-checklist[data-target="' + input.id + '"]');
           if (!checklist) return;
           var value = input.value;
+          var allMet = true;
           checklist.querySelectorAll('li[data-rule]').forEach(function (li) {
             var rule = RULES[li.getAttribute('data-rule')];
             var met = rule ? rule(value) : false;
+            if (!met) allMet = false;
             li.classList.toggle('text-green-600', met);
             li.classList.toggle('text-gray-400', !met);
           });
+
+          // Grey out the paired submit button until every rule passes (and, if
+          // there's a confirm-password field for this input, until it matches too).
+          var submitBtn = document.getElementById(checklist.getAttribute('data-submit'));
+          if (submitBtn) {
+            var confirmMsg = document.querySelector('.pw-match-msg[data-password="' + input.id + '"]');
+            var matches = true;
+            if (confirmMsg) {
+              var confirmInput = document.getElementById(confirmMsg.getAttribute('data-confirm'));
+              matches = !!confirmInput && confirmInput.value === value;
+            }
+            submitBtn.disabled = !(allMet && matches);
+          }
+        }
+
+        /* Live "passwords match" indicator — pairs a confirm-password input with
+           a `.pw-match-msg[data-password=<id>][data-confirm=<id>]` message below it. */
+        function updateMatchMessage(msg) {
+          var pwInput = document.getElementById(msg.getAttribute('data-password'));
+          var confirmInput = document.getElementById(msg.getAttribute('data-confirm'));
+          if (!pwInput || !confirmInput) return;
+          if (!confirmInput.value) {
+            msg.style.display = 'none';
+            return;
+          }
+          msg.style.display = 'block';
+          var match = pwInput.value === confirmInput.value;
+          msg.textContent = match ? 'Passwords match' : 'Passwords do not match';
+          msg.classList.toggle('text-green-600', match);
+          msg.classList.toggle('text-red-500', !match);
         }
 
         document.addEventListener('input', function (e) {
-          if (e.target.matches && e.target.matches('input[type="password"]')) {
-            updateChecklist(e.target);
-          }
+          if (!e.target.matches || !e.target.matches('input[type="password"]')) return;
+          updateChecklist(e.target);
+          document.querySelectorAll('.pw-match-msg').forEach(function (msg) {
+            if (msg.getAttribute('data-password') === e.target.id || msg.getAttribute('data-confirm') === e.target.id) {
+              updateMatchMessage(msg);
+              // Typing in the confirm field alone doesn't run updateChecklist
+              // (that only fires for the main password field) — re-evaluate the
+              // submit-button gate here too, since matching is one of its conditions.
+              var pwInput = document.getElementById(msg.getAttribute('data-password'));
+              if (pwInput) updateChecklist(pwInput);
+            }
+          });
         });
       })();
     </script>

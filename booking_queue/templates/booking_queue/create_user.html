@@ -138,7 +138,7 @@
                   <input type="password" name="password" id="create-user-password" required placeholder="8-15 characters" autocomplete="new-password"
                     minlength="8" maxlength="15"
                     class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
-                  <ul class="pw-checklist flex flex-col gap-0.5 mt-1" data-target="create-user-password">
+                  <ul class="pw-checklist flex flex-col gap-0.5 mt-1" data-target="create-user-password" data-submit="create-user-submit-btn">
                     <li data-rule="length" class="flex items-center gap-1.5 text-xs text-gray-400 transition-colors">
                       <svg class="check-icon w-3 h-3 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
                       8-15 characters
@@ -157,7 +157,7 @@
                     </li>
                     <li data-rule="special" class="flex items-center gap-1.5 text-xs text-gray-400 transition-colors">
                       <svg class="check-icon w-3 h-3 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
-                      One special character (!@#$%^&amp;*()-_=+[]&#123;&#125;;:,.?)
+                      One special character
                     </li>
                   </ul>
                 </div>
@@ -245,8 +245,8 @@
 
             <!-- Actions -->
             <div class="flex gap-3">
-              <button type="submit"
-                class="flex-1 py-3 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+              <button type="submit" id="create-user-submit-btn" disabled
+                class="flex-1 py-3 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-400 disabled:hover:bg-gray-400">
                 <span class="btn-label-client">Create Client</span>
                 <span class="btn-label-staff">Create Staff</span>
                 <span class="btn-label-agent">Create Agent</span>
