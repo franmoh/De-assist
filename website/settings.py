@@ -123,6 +123,10 @@ DATABASES = {
         "PORT": os.environ.get("DB_PORT", "3307"),
         "OPTIONS": {
             "charset": "utf8mb4",
+            # Without strict mode, MySQL silently truncates/coerces invalid data instead
+            # of raising an error — this escalates those to real errors so bad data gets
+            # caught at write time, not discovered later. (Django check mysql.W002.)
+            "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
         },
     }
 }
