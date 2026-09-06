@@ -37,10 +37,12 @@ def Profile_view(request):
         return redirect('Profile')
 
     # Current = Pending  +  Confirmed bookings where agent hasn't accepted yet
+    # (including a Confirmed booking with no Appointment at all yet — not yet assigned).
     active_bookings = Booking.objects.filter(
         user=request.user
     ).filter(
         Q(booking_status='Pending') |
+        Q(booking_status='Confirmed', appointment__isnull=True) |
         Q(booking_status='Confirmed', appointment__agent_confirmed=False)
     ).order_by('-created_at')
 
