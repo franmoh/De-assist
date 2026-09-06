@@ -83,19 +83,23 @@
           </div>
           <div class="wizard-dot" data-step-dot="2" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">3. Meal &amp; Stay</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">3. Meal</p>
           </div>
           <div class="wizard-dot" data-step-dot="3" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">4. Trip Details</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">4. Accommodation</p>
           </div>
           <div class="wizard-dot" data-step-dot="4" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">5. Travel Info</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">5. Trip Details</p>
           </div>
           <div class="wizard-dot" data-step-dot="5" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">6. Address &amp; Confirm</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">6. Travel Info</p>
+          </div>
+          <div class="wizard-dot" data-step-dot="6" style="flex:1;">
+            <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">7. Address &amp; Confirm</p>
           </div>
         </div>
 
@@ -197,7 +201,7 @@
             ← Back
           </button>
           <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
-            Next: Meal &amp; Accommodation →
+            Next: Meal →
           </button>
         </div>
 
@@ -205,48 +209,102 @@
 
         <div class="wizard-step" data-step="2" style="display:none;">
 
-        <!-- Meal & Accommodation -->
+        <!-- Meal -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
-          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Meal &amp; Accommodation</p>
 
           <!-- Meal -->
           <div style="margin-bottom:0.875rem;" id="meal-section">
             <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 0.4rem;">
-              <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#92400e;margin:0;">
-                Meal
-                <span id="meal-badge" style="display:none;font-size:0.68rem;font-weight:600;margin-left:0.5rem;padding:0.1rem 0.45rem;border-radius:9999px;background:#fef3c7;color:#92400e;">Included free</span>
-              </p>
+              <p class="text-sm font-semibold text-gray-700" style="margin:0;">Meal</p>
               <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#6b7280;cursor:pointer;">
                 I don't want a meal
                 <input type="checkbox" id="no-meal-cb" style="accent-color:#92400e;">
               </label>
             </div>
-            <div id="meal-options" class="grid gap-1.5" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));">
-              {% for svc in meal_services %}
-              <label class="flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-gray-200 bg-white cursor-pointer hover:border-amber-300 transition-colors has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
-                <input type="checkbox" name="services" value="{{ svc.id }}" class="meal-cb accent-amber-600"
-                  {% if request.POST %}{% if svc.id|stringformat:'s' in posted_service_ids %}checked{% endif %}{% elif edit_booking and svc in edit_booking.selected_services.all %}checked{% endif %}>
-                <span style="font-size:0.7rem;font-weight:500;color:#374151;">{{ svc.name }}</span>
-              </label>
+            <div id="meal-options">
+              {% regroup meal_services by menu_tag as meal_menu_groups %}
+              {% for group in meal_menu_groups %}
+              <div style="margin-bottom:0.6rem;">
+                {% if group.grouper %}
+                <p style="font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#b45309;margin:0 0 0.35rem;display:inline-block;padding:0.1rem 0.5rem;border-radius:9999px;background:#fef3c7;">{{ group.grouper }}</p>
+                {% endif %}
+                <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));">
+                  {% for svc in group.list %}
+                  <label class="flex items-start gap-2 p-2.5 rounded-lg border border-gray-200 bg-white cursor-pointer hover:border-amber-300 transition-colors has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
+                    <input type="checkbox" name="services" value="{{ svc.id }}" class="meal-cb accent-amber-600 mt-0.5"
+                      data-price="{{ svc.price|default:0 }}"
+                      {% if request.POST %}{% if svc.id|stringformat:'s' in posted_service_ids %}checked{% endif %}{% elif edit_booking and svc in edit_booking.selected_services.all %}checked{% endif %}>
+                    <span class="flex-1 min-w-0">
+                      <span style="display:flex;align-items:baseline;justify-content:space-between;gap:0.5rem;">
+                        <span style="font-size:0.75rem;font-weight:600;color:#374151;">{{ svc.name }}</span>
+                        {% if svc.price %}<span style="font-size:0.68rem;font-weight:700;color:#92400e;white-space:nowrap;">${{ svc.price }}</span>{% endif %}
+                      </span>
+                      {% if svc.description %}<span style="display:block;font-size:0.65rem;color:#9ca3af;margin-top:0.15rem;line-height:1.3;">{{ svc.description }}</span>{% endif %}
+                    </span>
+                  </label>
+                  {% endfor %}
+                </div>
+              </div>
               {% endfor %}
             </div>
           </div>
 
-          <!-- Accommodation -->
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" class="wizard-back px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm">
+            ← Back
+          </button>
+          <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+            Next: Accommodation →
+          </button>
+        </div>
+
+        </div><!-- /wizard-step 2 -->
+
+        <div class="wizard-step" data-step="3" style="display:none;">
+
+        <!-- Accommodation -->
+        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
           <div style="margin-bottom:0.875rem;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 0.4rem;">
-              <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#374151;margin:0;">Accommodation</p>
+              <p class="text-sm font-semibold text-gray-700" style="margin:0;">Accommodation</p>
               <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#6b7280;cursor:pointer;">
                 I don't want accommodation
                 <input type="checkbox" id="no-accommodation-cb" style="accent-color:#374151;">
               </label>
             </div>
-            <select name="accommodation_type" id="accommodation-type"
-                    class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
-              <option value="none"{% if request.POST %}{% if request.POST.accommodation_type == 'none' %} selected{% endif %}{% elif edit_booking and edit_booking.accommodation_type == 'none' %} selected{% endif %}>None</option>
-              <option value="short"{% if request.POST %}{% if request.POST.accommodation_type == 'short' %} selected{% endif %}{% elif edit_booking and edit_booking.accommodation_type == 'short' %} selected{% endif %}>Short-term</option>
-              <option value="long"{% if request.POST %}{% if request.POST.accommodation_type == 'long' %} selected{% endif %}{% elif edit_booking and edit_booking.accommodation_type == 'long' %} selected{% endif %}>Long-term <span style="color:#9ca3af;">(arrival date must be 2+ months ahead)</span></option>
-            </select>
+            <!-- Drives the long-term-date business rule; set by JS from whichever
+                 accommodation option below is picked (not user-editable directly). -->
+            <input type="hidden" name="accommodation_type" id="accommodation-type"
+                   value="{% if request.POST %}{{ request.POST.accommodation_type|default:'none' }}{% elif edit_booking %}{{ edit_booking.accommodation_type }}{% else %}none{% endif %}">
+
+            <div id="accommodation-options">
+              {% regroup accommodation_services by menu_tag as accommodation_groups %}
+              {% for group in accommodation_groups %}
+              <div style="margin-bottom:0.6rem;">
+                {% if group.grouper %}
+                <p style="font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#374151;margin:0 0 0.35rem;display:inline-block;padding:0.1rem 0.5rem;border-radius:9999px;background:#f3f4f6;">
+                  {{ group.grouper }}
+                  {% if group.grouper == 'Long-Term' %}<span style="color:#9ca3af;font-weight:500;text-transform:none;">(arrival date must be 2+ months ahead)</span>{% endif %}
+                </p>
+                {% endif %}
+                <div class="grid gap-2" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));">
+                  {% for svc in group.list %}
+                  <label class="flex items-start gap-2 p-2.5 rounded-lg border border-gray-200 bg-white cursor-pointer hover:border-gray-400 transition-colors has-[:checked]:border-gray-600 has-[:checked]:bg-gray-50">
+                    <input type="radio" name="services" value="{{ svc.id }}" class="accommodation-radio mt-0.5"
+                      data-term="{% if group.grouper == 'Long-Term' %}long{% else %}short{% endif %}"
+                      {% if request.POST %}{% if svc.id|stringformat:'s' in posted_service_ids %}checked{% endif %}{% elif edit_booking and svc in edit_booking.selected_services.all %}checked{% endif %}>
+                    <span class="flex-1 min-w-0">
+                      <span style="font-size:0.75rem;font-weight:600;color:#374151;">{{ svc.name }}</span>
+                      {% if svc.description %}<span style="display:block;font-size:0.65rem;color:#9ca3af;margin-top:0.15rem;line-height:1.3;">{{ svc.description }}</span>{% endif %}
+                    </span>
+                  </label>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
             <p id="longterm-date-msg" style="display:none;font-size:0.75rem;color:#ef4444;margin-top:0.35rem;">Long-term accommodation requires a pickup date at least 2 months from today.</p>
           </div>
 
@@ -278,11 +336,11 @@
           </button>
         </div>
 
-        </div><!-- /wizard-step 2 -->
+        </div><!-- /wizard-step 3 -->
 
-        <div class="wizard-step" data-step="3" style="display:none;">
+        <div class="wizard-step" data-step="4" style="display:none;">
 
-        <!-- Passenger counts -->
+        <!-- Passengers & Luggage -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
           <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Passengers</p>
           <div class="grid gap-3" style="grid-template-columns: repeat(3, 1fr);">
@@ -305,106 +363,99 @@
                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
             </div>
           </div>
-        </div>
 
-        <!-- Luggage -->
-        <div class="flex flex-col gap-1.5">
-          <label class="text-sm font-semibold text-gray-700">Luggage <span class="text-xs font-normal text-gray-400">(enter quantity per size)</span> <span class="text-red-400">*</span></label>
-          <p id="luggage-error" style="display:none;font-size:0.75rem;color:#ef4444;margin:0;">Please enter at least 1 piece of luggage.</p>
-          <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.75rem;color:#6b7280;cursor:pointer;">
-            <input type="checkbox" id="no-luggage-cb" style="accent-color:#0f766e;">
-            I don't have any luggage
-          </label>
-          <div id="luggage-grid" class="grid gap-3" style="grid-template-columns: repeat(2, 1fr);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin:1rem 0 0.75rem;border-top:1px dashed #e5e7eb;padding-top:0.875rem;">
+            <p class="text-sm font-semibold text-gray-700" style="margin:0;">Luggage <span class="text-xs font-normal text-gray-400">(enter quantity per size, if any)</span></p>
+            <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#6b7280;cursor:pointer;">
+              I don't have any luggage
+              <input type="checkbox" id="no-luggage-cb" style="accent-color:#0f766e;">
+            </label>
+          </div>
+          <div id="luggage-grid" class="grid gap-3" style="grid-template-columns: repeat(4, 1fr);">
 
-            <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
-              <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Small</p>
-              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">0.00 kg – 7.00 kg</p>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-semibold text-gray-600">Small <span class="font-normal text-gray-400">(0–7 kg)</span></label>
               <input type="number" name="luggage_small" min="0" value="{% if request.POST %}{{ request.POST.luggage_small|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_small }}{% else %}0{% endif %}"
                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
             </div>
 
-            <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
-              <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Medium</p>
-              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">7.10 kg – 15.00 kg</p>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-semibold text-gray-600">Medium <span class="font-normal text-gray-400">(7–15 kg)</span></label>
               <input type="number" name="luggage_medium" min="0" value="{% if request.POST %}{{ request.POST.luggage_medium|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_medium }}{% else %}0{% endif %}"
                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
             </div>
 
-            <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
-              <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Large</p>
-              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">15.01 kg – 24.00 kg</p>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-semibold text-gray-600">Large <span class="font-normal text-gray-400">(15–24 kg)</span></label>
               <input type="number" name="luggage_large" min="0" value="{% if request.POST %}{{ request.POST.luggage_large|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_large }}{% else %}0{% endif %}"
                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
             </div>
 
-            <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
-              <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Jumbo</p>
-              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">24.01 kg and above</p>
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-semibold text-gray-600">Jumbo <span class="font-normal text-gray-400">(24+ kg)</span></label>
               <input type="number" name="luggage_jumbo" min="0" value="{% if request.POST %}{{ request.POST.luggage_jumbo|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_jumbo }}{% else %}0{% endif %}"
                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
             </div>
 
           </div>
-        </div>
 
-        <!-- Vehicle Selector -->
-        <div id="vehicle-suggestion" style="display:none;">
-          <!-- Header row: label + selection badge -->
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.6rem;">
-            <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#374151;margin:0;">Choose Vehicle <span style="color:#ef4444;">*</span></p>
-            <span id="vehicle-selection-badge"
-              style="font-size:0.68rem;font-weight:700;padding:0.2rem 0.65rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;border:1.5px solid #bbf7d0;">
-              Suggested
-            </span>
-          </div>
+          <!-- Vehicle Selector -->
+          <div id="vehicle-suggestion" style="display:none;margin:1rem 0 0;border-top:1px dashed #e5e7eb;padding-top:0.875rem;">
+            <!-- Header row: label + selection badge -->
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.6rem;">
+              <p class="text-sm font-semibold text-gray-700" style="margin:0;">Choose Vehicle <span class="text-red-400">*</span></p>
+              <span id="vehicle-selection-badge"
+                style="font-size:0.68rem;font-weight:700;padding:0.2rem 0.65rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;border:1.5px solid #bbf7d0;">
+                Suggested
+              </span>
+            </div>
 
-          <!-- Vehicle option cards -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.5rem;">
+            <!-- Vehicle option cards -->
+            <div style="display:grid;grid-template-columns:repeat(5, 1fr);gap:0.6rem;">
 
             <!-- Sedan -->
             <label id="vlabel-Sedan" class="vehicle-option" data-vehicle="Sedan" data-surcharge="0"
-              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.75rem;padding:0.65rem 0.75rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.25rem;transition:all 0.15s;text-align:center;">
+              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.6rem;padding:0.4rem 0.35rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.15rem;transition:all 0.15s;text-align:center;">
               <input type="radio" name="_vehicle_radio" value="Sedan" style="display:none;">
-              <span style="font-size:1.4rem;">🚘</span>
-              <span style="font-size:0.78rem;font-weight:700;color:#1e3a5f;">Sedan</span>
-              <span style="font-size:0.68rem;color:#6b7280;">up to 4 passengers</span>
+              <span style="font-size:1.05rem;">🚘</span>
+              <span style="font-size:0.68rem;font-weight:700;color:#1e3a5f;">Sedan</span>
+              <span style="font-size:0.58rem;color:#6b7280;">up to 4 passengers</span>
             </label>
 
             <!-- Hatchback -->
             <label id="vlabel-Hatchback" class="vehicle-option" data-vehicle="Hatchback" data-surcharge="0"
-              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.75rem;padding:0.65rem 0.75rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.25rem;transition:all 0.15s;text-align:center;">
+              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.6rem;padding:0.4rem 0.35rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.15rem;transition:all 0.15s;text-align:center;">
               <input type="radio" name="_vehicle_radio" value="Hatchback" style="display:none;">
-              <span style="font-size:1.4rem;">🚗</span>
-              <span style="font-size:0.78rem;font-weight:700;color:#1e3a5f;">Hatchback</span>
-              <span style="font-size:0.68rem;color:#6b7280;">up to 4 passengers</span>
+              <span style="font-size:1.05rem;">🚗</span>
+              <span style="font-size:0.68rem;font-weight:700;color:#1e3a5f;">Hatchback</span>
+              <span style="font-size:0.58rem;color:#6b7280;">up to 4 passengers</span>
             </label>
 
             <!-- SUV 5 -->
             <label id="vlabel-SUV (5-seater)" class="vehicle-option" data-vehicle="SUV (5-seater)" data-surcharge="10"
-              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.75rem;padding:0.65rem 0.75rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.25rem;transition:all 0.15s;text-align:center;">
+              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.6rem;padding:0.4rem 0.35rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.15rem;transition:all 0.15s;text-align:center;">
               <input type="radio" name="_vehicle_radio" value="SUV (5-seater)" style="display:none;">
-              <span style="font-size:1.4rem;">🚙</span>
-              <span style="font-size:0.78rem;font-weight:700;color:#1e3a5f;">SUV (5-seat)</span>
-              <span style="font-size:0.68rem;color:#6b7280;">up to 5 passengers</span>
+              <span style="font-size:1.05rem;">🚙</span>
+              <span style="font-size:0.68rem;font-weight:700;color:#1e3a5f;">SUV (5-seat)</span>
+              <span style="font-size:0.58rem;color:#6b7280;">up to 5 passengers</span>
             </label>
 
             <!-- SUV 7 -->
             <label id="vlabel-SUV (7-seater)" class="vehicle-option" data-vehicle="SUV (7-seater)" data-surcharge="20"
-              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.75rem;padding:0.65rem 0.75rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.25rem;transition:all 0.15s;text-align:center;">
+              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.6rem;padding:0.4rem 0.35rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.15rem;transition:all 0.15s;text-align:center;">
               <input type="radio" name="_vehicle_radio" value="SUV (7-seater)" style="display:none;">
-              <span style="font-size:1.4rem;">🚙</span>
-              <span style="font-size:0.78rem;font-weight:700;color:#1e3a5f;">SUV (7-seat)</span>
-              <span style="font-size:0.68rem;color:#6b7280;">up to 7 passengers</span>
+              <span style="font-size:1.05rem;">🚙</span>
+              <span style="font-size:0.68rem;font-weight:700;color:#1e3a5f;">SUV (7-seat)</span>
+              <span style="font-size:0.58rem;color:#6b7280;">up to 7 passengers</span>
             </label>
 
             <!-- Van -->
             <label id="vlabel-Van" class="vehicle-option" data-vehicle="Van" data-surcharge="35"
-              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.75rem;padding:0.65rem 0.75rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.25rem;transition:all 0.15s;text-align:center;">
+              style="cursor:pointer;border:2px solid #e5e7eb;border-radius:0.6rem;padding:0.4rem 0.35rem;background:#fff;display:flex;flex-direction:column;align-items:center;gap:0.15rem;transition:all 0.15s;text-align:center;">
               <input type="radio" name="_vehicle_radio" value="Van" style="display:none;">
-              <span style="font-size:1.4rem;">🚐</span>
-              <span style="font-size:0.78rem;font-weight:700;color:#1e3a5f;">Van</span>
-              <span style="font-size:0.68rem;color:#6b7280;">large groups</span>
+              <span style="font-size:1.05rem;">🚐</span>
+              <span style="font-size:0.68rem;font-weight:700;color:#1e3a5f;">Van</span>
+              <span style="font-size:0.58rem;color:#6b7280;">large groups</span>
             </label>
 
           </div>
@@ -416,6 +467,7 @@
           <!-- Hidden inputs submitted with the form -->
           <input type="hidden" name="vehicle_override" id="vehicle-override-input" value="">
           <input type="hidden" name="distance_km" id="distance-km-input" value="{% if request.POST %}{{ request.POST.distance_km|default:'' }}{% elif edit_booking and edit_booking.distance_km %}{{ edit_booking.distance_km }}{% endif %}">
+          </div>
         </div>
 
         <div class="flex gap-3 pt-2">
@@ -521,12 +573,30 @@
             }
             var hst   = Math.round(base * HST_RATE * 100) / 100;
             var svc   = Math.round(base * SVC_RATE * 100) / 100;
-            var total = base + hst + svc;
+
+            // Food: sum of selected meal prices, plus its own 5% service fee
+            // (folded into the single combined Service Fee line, not shown separately).
+            var food = 0;
+            document.querySelectorAll('.meal-cb:checked').forEach(function (cb) {
+              food += parseFloat(cb.getAttribute('data-price')) || 0;
+            });
+            food = Math.round(food * 100) / 100;
+            var foodFee = Math.round(food * SVC_RATE * 100) / 100;
+            var combinedSvc = svc + foodFee;
+
+            var total = base + hst + combinedSvc + food;
             var kmLbl = document.getElementById('price-km-label');
             if (kmLbl) kmLbl.textContent = '(' + distanceKm.toFixed(1) + ' km × $' + getKmRate().toFixed(2) + ')';
             document.getElementById('price-pkg-val').textContent = '$' + base.toFixed(2);
             document.getElementById('price-hst-val').textContent  = '+$' + hst.toFixed(2);
-            document.getElementById('price-svc-val').textContent  = '+$' + svc.toFixed(2);
+            document.getElementById('price-svc-val').textContent  = '+$' + combinedSvc.toFixed(2);
+            var foodRow = document.getElementById('price-food-row');
+            if (food > 0) {
+              document.getElementById('price-food-val').textContent = '+$' + food.toFixed(2);
+              if (foodRow) foodRow.style.display = 'flex';
+            } else {
+              if (foodRow) foodRow.style.display = 'none';
+            }
             document.getElementById('price-total').textContent     = '$' + total.toFixed(2);
 
             // Edit mode: show how the new total compares to the previous one
@@ -550,10 +620,33 @@
             setSubmitEnabled(true);
           }
 
+          // Luggage capacity per vehicle, informed by airport-transfer/limo industry
+          // capacity guides and cargo-volume data (see sources below). lugScore units
+          // are the app's existing per-bag weights (small=0.5, medium=1, large=1.5,
+          // jumbo=2.5) — roughly "1 unit ≈ 1 large checked suitcase":
+          //   - Sedan: ~12 cu ft trunk → ~2 large checked bags + 1-2 carry-ons (~4)
+          //   - Hatchback: open hatch cargo area is typically *larger* than a same-
+          //     class sedan's sealed trunk (e.g. Civic hatch ~24.5 cu ft vs sedan
+          //     ~14.8 cu ft), so it gets a bit more headroom than Sedan, not less
+          //   - SUV (5-seat): compact/mid-size SUV, ~3-4 checked + 2-3 carry-ons (~7)
+          //   - SUV (7-seat): with 3rd row folded (<=5 pax), full-size-SUV-level
+          //     cargo (~4-6 checked bags, generous headroom); with 3rd row occupied
+          //     (6-7 pax), cargo behind the 3rd row shrinks to roughly 2-3 checked
+          //     bags — the two figures differ by more than 2x
+          //   - Van (sprinter-class): built for large groups, ~10-12+ checked bags
+          // Sources: toplimo.ca "Limo or SUV Luggage Guide", xectransport.com
+          // "Luggage Space in an SUV or Sprinter Van", ascendinmotion.com "SUV
+          // Seating Capacity", Honda/Mazda/Audi cargo-spec comparisons (2026).
+          var VEHICLE_CAPACITY = [
+            { name: 'Sedan',          maxPax: 4,  luggageCap: function () { return 4; } },
+            { name: 'Hatchback',      maxPax: 4,  luggageCap: function () { return 5; } },
+            { name: 'SUV (5-seater)', maxPax: 5,  luggageCap: function () { return 7; } },
+            { name: 'SUV (7-seater)', maxPax: 7,  luggageCap: function (pax) { return pax <= 5 ? 12 : 5; } },
+            { name: 'Van',            maxPax: 15, luggageCap: function () { return 20; } },
+          ];
+
           function computeAuto() {
-            var adults   = getVal('num_adults');
-            var children = getVal('num_children');
-            var pax      = adults + children;
+            var pax      = getVal('num_adults') + getVal('num_children');
             var small    = getByName('luggage_small');
             var medium   = getByName('luggage_medium');
             var large    = getByName('luggage_large');
@@ -561,10 +654,11 @@
             var lugScore = small * 0.5 + medium * 1 + large * 1.5 + jumbo * 2.5;
             var totalLug = small + medium + large + jumbo;
             if (pax === 0 && totalLug === 0) return null;
-            if (pax <= 4 && lugScore <= 1.5) return 'Sedan';
-            if (pax <= 4 && lugScore <= 3.5) return 'Hatchback';
-            if (pax <= 5 && lugScore <= 5)   return 'SUV (5-seater)';
-            if (pax <= 7 && lugScore <= 8)   return 'SUV (7-seater)';
+
+            for (var i = 0; i < VEHICLE_CAPACITY.length; i++) {
+              var v = VEHICLE_CAPACITY[i];
+              if (pax <= v.maxPax && lugScore <= v.luggageCap(pax)) return v.name;
+            }
             return 'Van';
           }
 
@@ -649,10 +743,6 @@
             var sub = document.getElementById('services-subtitle');
             if (limit >= 999) sub.textContent = 'All complementary services are available with your package.';
             else sub.textContent = 'Select up to ' + limit + ' complementary service' + (limit > 1 ? 's' : '') + ' for your package.';
-
-            // Meal badge
-            var mealBadge = document.getElementById('meal-badge');
-            if (mealBadge) mealBadge.style.display = mealFree ? 'inline' : 'none';
 
             // City tour section
             var tourSec = document.getElementById('city-tour-section');
@@ -757,21 +847,46 @@
             if (noMealCb.checked) {
               document.querySelectorAll('.meal-cb').forEach(function (cb) { cb.checked = false; });
             }
+            updatePricing();
           });
 
-          // "I don't want accommodation" — collapse the accommodation picker and force "None"
+          // Selecting/deselecting a meal changes the food line + its service fee.
+          document.querySelectorAll('.meal-cb').forEach(function (cb) {
+            cb.addEventListener('change', updatePricing);
+          });
+
+          // Accommodation cards set the hidden accommodation_type field from
+          // whichever option's term (short/long) is picked.
+          var accommodationTypeInput = document.getElementById('accommodation-type');
+          document.querySelectorAll('.accommodation-radio').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+              if (radio.checked) {
+                accommodationTypeInput.value = radio.getAttribute('data-term');
+                accommodationTypeInput.dispatchEvent(new Event('change'));
+              }
+            });
+          });
+
+          // "I don't want accommodation" — collapse the accommodation picker,
+          // clear any selected option, and reset the hidden field to "none".
           var noAccommodationCb = document.getElementById('no-accommodation-cb');
-          var accommodationSelect = document.getElementById('accommodation-type');
-          var accommodationPrevValue = accommodationSelect.value;
+          var accommodationOptions = document.getElementById('accommodation-options');
+          var accommodationPrevChoice = null;
           noAccommodationCb.addEventListener('change', function () {
-            accommodationSelect.style.display = noAccommodationCb.checked ? 'none' : '';
+            accommodationOptions.style.display = noAccommodationCb.checked ? 'none' : '';
             if (noAccommodationCb.checked) {
-              accommodationPrevValue = accommodationSelect.value;
-              accommodationSelect.value = 'none';
-            } else if (accommodationPrevValue) {
-              accommodationSelect.value = accommodationPrevValue;
+              var checked = document.querySelector('.accommodation-radio:checked');
+              accommodationPrevChoice = checked ? checked.value : null;
+              if (checked) checked.checked = false;
+              accommodationTypeInput.value = 'none';
+            } else if (accommodationPrevChoice) {
+              var toRecheck = document.querySelector('.accommodation-radio[value="' + accommodationPrevChoice + '"]');
+              if (toRecheck) {
+                toRecheck.checked = true;
+                accommodationTypeInput.value = toRecheck.getAttribute('data-term');
+              }
             }
-            accommodationSelect.dispatchEvent(new Event('change'));
+            accommodationTypeInput.dispatchEvent(new Event('change'));
           });
 
           // "I don't have any luggage" — collapse the luggage grid and zero out all fields
@@ -780,7 +895,6 @@
           noLuggageCb.addEventListener('change', function () {
             luggageGrid.style.display = noLuggageCb.checked ? 'none' : '';
             if (noLuggageCb.checked) {
-              document.getElementById('luggage-error').style.display = 'none';
               ['luggage_small', 'luggage_medium', 'luggage_large', 'luggage_jumbo'].forEach(function (n) {
                 var el = document.querySelector('[name="' + n + '"]');
                 if (el) el.value = 0;
@@ -806,9 +920,12 @@
             if (msg) msg.style.display = valid ? 'none' : 'block';
             return valid;
           }
-          document.getElementById('pickup_date_n_time').addEventListener('change', function() {
-            if (document.getElementById('accommodation-type').value === 'long') validateLongTerm();
-          });
+          var pickupDtEl = document.getElementById('pickup_date_n_time');
+          if (pickupDtEl) {
+            pickupDtEl.addEventListener('change', function() {
+              if (document.getElementById('accommodation-type').value === 'long') validateLongTerm();
+            });
+          }
 
           // On load: if edit mode or pre-selected package, initialise service section
           (function() {
@@ -835,18 +952,6 @@
           // ── Form submit validation ──────────────────────────────────────────
           document.querySelector('form').addEventListener('submit', function(e) {
             var valid = true;
-
-            // Luggage: at least 1 piece required, unless the client says they have none
-            var totalLug = getByName('luggage_small') + getByName('luggage_medium')
-                         + getByName('luggage_large') + getByName('luggage_jumbo');
-            var noLuggage = document.getElementById('no-luggage-cb').checked;
-            var lugErr = document.getElementById('luggage-error');
-            if (totalLug === 0 && !noLuggage) {
-              lugErr.style.display = 'block';
-              valid = false;
-            } else {
-              lugErr.style.display = 'none';
-            }
 
             // Vehicle: must have selected one (selector must be visible and a value set)
             var vehicleInput = document.getElementById('vehicle-override-input');
@@ -876,9 +981,7 @@
 
             if (!valid) {
               e.preventDefault();
-              if (totalLug === 0 && !noLuggage) {
-                lugErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              } else if (!addressCb.checked) {
+              if (!addressCb.checked) {
                 addressMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
               } else if (!vehicleInput.value || vehicleWrap.style.display === 'none') {
                 vehicleErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -891,9 +994,9 @@
         })();
         </script>
 
-        <div class="wizard-step" data-step="4" style="display:none;">
+        <div class="wizard-step" data-step="5" style="display:none;">
 
-        <!-- Destination & Airport -->
+        <!-- Travel Details & Pickup -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
           <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Travel Details</p>
           <div class="grid gap-3" style="grid-template-columns:1fr 1fr;">
@@ -931,16 +1034,178 @@
               </select>
             </div>
           </div>
+
+          <!-- Pickup date & time -->
+          <div style="margin:1rem 0 0;border-top:1px dashed #e5e7eb;padding-top:0.875rem;position:relative;">
+            <label class="text-xs font-semibold text-gray-600" style="display:block;margin-bottom:0.35rem;">Pickup Date &amp; Time <span class="text-red-400">*</span></label>
+            <button type="button" id="pickup-dt-trigger"
+                    class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                    style="display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer;">
+              <span id="pickup-dt-display" style="color:#9ca3af;">Select date &amp; time…</span>
+              <span style="font-size:0.9rem;">📅</span>
+            </button>
+            <input type="hidden" id="pickup_date_n_time" name="pickup_date_n_time"
+                   value="{% if request.POST %}{{ request.POST.pickup_date_n_time }}{% elif edit_booking %}{{ edit_booking.pickup_date_n_time|date:'Y-m-d' }}T{{ edit_booking.pickup_date_n_time|date:'H:i' }}{% endif %}">
+            <p id="pickup-dt-error" style="display:none;font-size:0.75rem;color:#ef4444;margin:0.35rem 0 0;">Please select a pickup date &amp; time.</p>
+
+            <div id="pickup-dt-panel" style="display:none;position:absolute;z-index:30;top:calc(100% + 0.4rem);left:0;width:280px;max-width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:0.75rem;box-shadow:0 12px 30px rgba(0,0,0,0.14);padding:0.75rem;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+                <button type="button" id="cal-prev" style="border:none;background:#f3f4f6;border-radius:0.4rem;width:1.7rem;height:1.7rem;cursor:pointer;font-size:0.9rem;color:#374151;">‹</button>
+                <span id="cal-month-label" style="font-size:0.8rem;font-weight:700;color:#374151;"></span>
+                <button type="button" id="cal-next" style="border:none;background:#f3f4f6;border-radius:0.4rem;width:1.7rem;height:1.7rem;cursor:pointer;font-size:0.9rem;color:#374151;">›</button>
+              </div>
+              <div id="cal-weekdays" style="display:grid;grid-template-columns:repeat(7,1fr);gap:0.15rem;margin-bottom:0.2rem;"></div>
+              <div id="cal-days" style="display:grid;grid-template-columns:repeat(7,1fr);gap:0.15rem;"></div>
+              <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.65rem;padding-top:0.6rem;border-top:1px dashed #e5e7eb;">
+                <span style="font-size:0.7rem;font-weight:600;color:#6b7280;">Time</span>
+                <input type="time" id="cal-time-input" class="px-2 py-1 rounded-md border border-gray-200 text-sm" style="flex:1;">
+              </div>
+              <button type="button" id="cal-ok-btn" class="w-full mt-3 py-2 bg-teal-700 hover:bg-teal-600 text-white text-sm font-semibold rounded-lg transition-colors">OK</button>
+            </div>
+          </div>
         </div>
 
-        <!-- Pickup date & time -->
-        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
-          <label for="pickup_date_n_time" class="text-sm font-semibold text-gray-700" style="display:block;margin-bottom:0.5rem;">Pickup Date & Time <span class="text-red-400">*</span></label>
-          <input type="datetime-local" id="pickup_date_n_time" name="pickup_date_n_time"
-                 value="{% if request.POST %}{{ request.POST.pickup_date_n_time }}{% elif edit_booking %}{{ edit_booking.pickup_date_n_time|date:'Y-m-d' }}T{{ edit_booking.pickup_date_n_time|date:'H:i' }}{% endif %}"
-                 class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
-                 required>
-        </div>
+        <script>
+        (function () {
+          var trigger  = document.getElementById('pickup-dt-trigger');
+          var display  = document.getElementById('pickup-dt-display');
+          var hidden   = document.getElementById('pickup_date_n_time');
+          var panel    = document.getElementById('pickup-dt-panel');
+          var monthLbl = document.getElementById('cal-month-label');
+          var weekdays = document.getElementById('cal-weekdays');
+          var daysGrid = document.getElementById('cal-days');
+          var timeInput= document.getElementById('cal-time-input');
+          var prevBtn  = document.getElementById('cal-prev');
+          var nextBtn  = document.getElementById('cal-next');
+          var okBtn    = document.getElementById('cal-ok-btn');
+          if (!trigger) return;
+
+          var MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+          var WEEKDAY_LABELS = ['S','M','T','W','T','F','S'];
+
+          var today = new Date();
+          today.setHours(0, 0, 0, 0);
+
+          var initial = hidden.value ? new Date(hidden.value) : null;
+          var selectedDate = (initial && !isNaN(initial)) ? new Date(initial.getFullYear(), initial.getMonth(), initial.getDate()) : null;
+          var viewYear  = selectedDate ? selectedDate.getFullYear() : today.getFullYear();
+          var viewMonth = selectedDate ? selectedDate.getMonth() : today.getMonth();
+
+          function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+          function formatDisplay() {
+            if (!selectedDate || !timeInput.value) return null;
+            var dateStr = selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            var t = timeInput.value.split(':');
+            var h = parseInt(t[0], 10), m = t[1];
+            var ampm = h >= 12 ? 'PM' : 'AM';
+            var h12 = h % 12 === 0 ? 12 : h % 12;
+            return dateStr + ' · ' + h12 + ':' + m + ' ' + ampm;
+          }
+
+          function syncDisplay() {
+            var text = formatDisplay();
+            if (text) {
+              display.textContent = text;
+              display.style.color = '#374151';
+            } else {
+              display.textContent = 'Select date & time…';
+              display.style.color = '#9ca3af';
+            }
+          }
+
+          function renderWeekdays() {
+            weekdays.innerHTML = '';
+            WEEKDAY_LABELS.forEach(function (w) {
+              var el = document.createElement('div');
+              el.textContent = w;
+              el.style.cssText = 'text-align:center;font-size:0.62rem;font-weight:700;color:#9ca3af;';
+              weekdays.appendChild(el);
+            });
+          }
+
+          function renderDays() {
+            daysGrid.innerHTML = '';
+            monthLbl.textContent = MONTH_NAMES[viewMonth] + ' ' + viewYear;
+            var firstDay = new Date(viewYear, viewMonth, 1).getDay();
+            var numDays  = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+            for (var i = 0; i < firstDay; i++) {
+              daysGrid.appendChild(document.createElement('div'));
+            }
+            for (var d = 1; d <= numDays; d++) {
+              (function (day) {
+                var cellDate = new Date(viewYear, viewMonth, day);
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = day;
+                var isPast = cellDate < today;
+                var isSelected = selectedDate && cellDate.getTime() === selectedDate.getTime();
+                var isToday = cellDate.getTime() === today.getTime();
+                btn.style.cssText = 'width:100%;aspect-ratio:1;border:none;border-radius:0.4rem;font-size:0.72rem;cursor:pointer;transition:background 0.1s;' +
+                  (isSelected ? 'background:#0f766e;color:#fff;font-weight:700;' :
+                   isPast ? 'background:transparent;color:#d1d5db;cursor:not-allowed;' :
+                   isToday ? 'background:#f0fdf4;color:#0f766e;font-weight:700;' :
+                   'background:transparent;color:#374151;');
+                if (isPast) {
+                  btn.disabled = true;
+                } else {
+                  btn.addEventListener('mouseenter', function () { if (!isSelected) btn.style.background = '#f3f4f6'; });
+                  btn.addEventListener('mouseleave', function () { if (!isSelected) btn.style.background = isToday ? '#f0fdf4' : 'transparent'; });
+                  btn.addEventListener('click', function () {
+                    selectedDate = cellDate;
+                    renderDays();
+                  });
+                }
+                daysGrid.appendChild(btn);
+              })(d);
+            }
+          }
+
+          function openPanel() {
+            if (!timeInput.value) timeInput.value = '09:00';
+            renderDays();
+            panel.style.display = 'block';
+          }
+          function closePanel() {
+            panel.style.display = 'none';
+          }
+
+          trigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (panel.style.display === 'block') closePanel(); else openPanel();
+          });
+          panel.addEventListener('click', function (e) { e.stopPropagation(); });
+          document.addEventListener('click', function () { closePanel(); });
+
+          prevBtn.addEventListener('click', function () {
+            viewMonth--;
+            if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+            renderDays();
+          });
+          nextBtn.addEventListener('click', function () {
+            viewMonth++;
+            if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+            renderDays();
+          });
+
+          okBtn.addEventListener('click', function () {
+            if (!selectedDate || !timeInput.value) return;
+            var y = selectedDate.getFullYear(), m = pad(selectedDate.getMonth() + 1), d = pad(selectedDate.getDate());
+            hidden.value = y + '-' + m + '-' + d + 'T' + timeInput.value;
+            hidden.dispatchEvent(new Event('change'));
+            syncDisplay();
+            document.getElementById('pickup-dt-error').style.display = 'none';
+            closePanel();
+          });
+
+          renderWeekdays();
+          if (hidden.value && initial && !isNaN(initial)) {
+            timeInput.value = pad(initial.getHours()) + ':' + pad(initial.getMinutes());
+          }
+          syncDisplay();
+        })();
+        </script>
 
         <div class="flex gap-3 pt-2">
           <button type="button" class="wizard-back px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm">
@@ -951,9 +1216,9 @@
           </button>
         </div>
 
-        </div><!-- /wizard-step 4 -->
+        </div><!-- /wizard-step 5 -->
 
-        <div class="wizard-step" data-step="5" style="display:none;">
+        <div class="wizard-step" data-step="6" style="display:none;">
 
         <!-- Drop-off address & Distance -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
@@ -1126,12 +1391,16 @@
               <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-pkg-val">—</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
-              <span style="font-size:0.8rem;color:#6b7280;">HST / GST <span style="font-size:0.7rem;color:#9ca3af;">(15%)</span></span>
+              <span style="font-size:0.8rem;color:#6b7280;">HST</span>
               <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-hst-val">—</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
               <span style="font-size:0.8rem;color:#6b7280;">Service Fee <span style="font-size:0.7rem;color:#9ca3af;">(5%)</span></span>
               <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-svc-val">—</span>
+            </div>
+            <div id="price-food-row" style="display:none;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
+              <span style="font-size:0.8rem;color:#6b7280;">Food</span>
+              <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-food-val">—</span>
             </div>
             {% if edit_booking %}
             <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
@@ -1193,18 +1462,8 @@
                 return false;
               }
             }
-            // Step 4 (index 3): passengers/luggage/vehicle — custom checks not covered by [required]
-            if (idx === 3) {
-              var totalLug = getByName('luggage_small') + getByName('luggage_medium')
-                           + getByName('luggage_large') + getByName('luggage_jumbo');
-              var lugErr = document.getElementById('luggage-error');
-              if (totalLug === 0 && !document.getElementById('no-luggage-cb').checked) {
-                lugErr.style.display = 'block';
-                lugErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                return false;
-              }
-              lugErr.style.display = 'none';
-
+            // Step 5 (index 4): passengers/vehicle — custom checks not covered by [required]
+            if (idx === 4) {
               var vehicleInput = document.getElementById('vehicle-override-input');
               var vehicleWrap  = document.getElementById('vehicle-suggestion');
               var vehicleErr   = document.getElementById('vehicle-error');
@@ -1214,6 +1473,19 @@
                 return false;
               }
               vehicleErr.style.display = 'none';
+            }
+            // Step 6 (index 5): Travel Details — pickup date & time picked via custom calendar
+            if (idx === 5) {
+              var pickupInput = document.getElementById('pickup_date_n_time');
+              var pickupErr   = document.getElementById('pickup-dt-error');
+              if (pickupInput && !pickupInput.value) {
+                if (pickupErr) {
+                  pickupErr.style.display = 'block';
+                  pickupErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return false;
+              }
+              if (pickupErr) pickupErr.style.display = 'none';
             }
             return true;
           }

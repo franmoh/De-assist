@@ -71,6 +71,13 @@ class Service(models.Model):
     name        = models.CharField(max_length=150)
     category    = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
     description = models.TextField(blank=True)
+    # Informational only (e.g. shown on meal menu cards) — services aren't billed
+    # individually, pricing is purely distance-based on the booking itself.
+    price       = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    # Optional sub-group label for the booking form (e.g. "Nigerian Menu" /
+    # "Canadian Menu" for meal items) — lets the template header/group items
+    # without hardcoding which names belong to which cuisine.
+    menu_tag    = models.CharField(max_length=50, blank=True)
     is_active   = models.BooleanField(default=True)
     order       = models.PositiveSmallIntegerField(default=0)
 
@@ -188,8 +195,30 @@ class Booking(models.Model):
         return (self.subtotal * 5 / 100).quantize(Decimal('0.01'))
 
     @property
+    def food_cost(self):
+        # Booking must already be saved (M2M needs a pk) — fine in practice since
+        # this is only read after creation, never during the live form preview
+        # (that side computes its own equivalent client-side — see booking.html).
+        if not self.pk:
+            return Decimal('0')
+        total = Decimal('0')
+        for svc in self.selected_services.filter(category='meal'):
+            if svc.price:
+                total += svc.price
+        return total.quantize(Decimal('0.01'))
+
+    @property
+    def food_service_fee(self):
+        return (self.food_cost * 5 / 100).quantize(Decimal('0.01'))
+
+    @property
+    def combined_service_fee(self):
+        """service_fee + food_service_fee, shown as one "Service Fee" line."""
+        return self.service_fee + self.food_service_fee
+
+    @property
     def total_price(self):
-        return self.subtotal + self.hst_amount + self.service_fee
+        return self.subtotal + self.hst_amount + self.service_fee + self.food_cost + self.food_service_fee
 
     @property
     def agent_earnings(self):

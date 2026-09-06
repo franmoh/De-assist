@@ -112,6 +112,7 @@ def booking(request):
     comp_services = Service.objects.filter(category__in=['complementary', 'adhoc', 'tbd'], is_active=True)
     meal_services = Service.objects.filter(category='meal', is_active=True)
     city_tour_services = Service.objects.filter(category='city_tour', is_active=True)
+    accommodation_services = Service.objects.filter(category='accommodation', is_active=True)
     profile, _ = Profile.objects.get_or_create(user=request.user)
 
     # ── Edit mode: ?edit=<booking_id> ────────────────────────────────────────
@@ -180,8 +181,6 @@ def booking(request):
             luggage_medium = max(0, int(request.POST.get('luggage_medium', 0)))
             luggage_large  = max(0, int(request.POST.get('luggage_large',  0)))
             luggage_jumbo  = max(0, int(request.POST.get('luggage_jumbo',  0)))
-            if luggage_small + luggage_medium + luggage_large + luggage_jumbo == 0:
-                errors.append('Please enter at least 1 piece of luggage.')
         except (ValueError, TypeError):
             luggage_small = luggage_medium = luggage_large = luggage_jumbo = 0
 
@@ -375,6 +374,7 @@ def booking(request):
         'comp_services':      comp_services,
         'meal_services':      meal_services,
         'city_tour_services': city_tour_services,
+        'accommodation_services': accommodation_services,
         'active_booking':     active_booking,
         'edit_booking':       edit_booking,
         'profile':            profile,

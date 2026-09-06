@@ -1061,6 +1061,9 @@
   .p-0 {
     padding: calc(var(--spacing) * 0);
   }
+  .p-2\.5 {
+    padding: calc(var(--spacing) * 2.5);
+  }
   .p-3 {
     padding: calc(var(--spacing) * 3);
   }
@@ -2030,6 +2033,11 @@
       border-color: var(--color-blue-500);
     }
   }
+  .has-\[\:checked\]\:border-gray-600 {
+    &:has(*:is(:checked)) {
+      border-color: var(--color-gray-600);
+    }
+  }
   .has-\[\:checked\]\:border-purple-500 {
     &:has(*:is(:checked)) {
       border-color: var(--color-purple-500);
@@ -2048,6 +2056,11 @@
   .has-\[\:checked\]\:bg-blue-50 {
     &:has(*:is(:checked)) {
       background-color: var(--color-blue-50);
+    }
+  }
+  .has-\[\:checked\]\:bg-gray-50 {
+    &:has(*:is(:checked)) {
+      background-color: var(--color-gray-50);
     }
   }
   .has-\[\:checked\]\:bg-purple-50 {
