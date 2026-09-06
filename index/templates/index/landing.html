@@ -84,6 +84,14 @@
 
 {% block page_content %}
 
+{% comment %}
+Settlement/Seniors flashcard slider disabled (2026) — the settlement page is
+now the site's homepage (see index/views.py), so this hero carousel is no
+longer used at all. This whole landing.html template is currently unreachable
+via routing; kept here, disabled, in case either is reverted.
+{% endcomment %}
+
+{% comment %}
 <style>
   .slider-track {
     display: flex;
@@ -220,5 +228,6 @@
     goTo((current + dir + total) % total);
   }
 </script>
+{% endcomment %}
 
 {% endblock %}

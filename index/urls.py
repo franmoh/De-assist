@@ -5,7 +5,10 @@ from . import views
 urlpatterns = [
     path("", views.index, name="index"),
     path("settlement/", views.settlement, name="settlement"),
-    path("seniors/", views.seniors, name="seniors"),
+    # Seniors page disabled (2026) — it was just a "coming soon" placeholder.
+    # Re-enable by uncommenting this line and the matching links in
+    # templates/includes/navbar.html and templates/includes/footer.html.
+    # path("seniors/", views.seniors, name="seniors"),
     path("about/", views.about, name="about"),
     path("signup/", views.signup, name="signup"),
     path("login/", views.login, name="login"),

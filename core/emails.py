@@ -2,9 +2,14 @@
 Central email sending module for De'Assist.
 All outgoing emails are defined here and called from views.
 """
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMessage, EmailMultiAlternatives
 from django.conf import settings
 from datetime import datetime
+
+# The verification link's actual expiry is governed by Django's own
+# PASSWORD_RESET_TIMEOUT (it reuses default_token_generator) — derive the
+# day count from that setting so this copy can't drift out of sync with it.
+VERIFICATION_LINK_EXPIRY_DAYS = max(1, getattr(settings, 'PASSWORD_RESET_TIMEOUT', 259200) // 86400)
 
 
 def _fmt_dt(value):
@@ -60,6 +65,51 @@ def _send(subject, message, recipient):
         pass
 
 
+def _send_html(subject, text_body, html_body, recipient):
+    """Same as _send but with an HTML alternative (for emails with a styled
+    button, e.g. verification) — clients that can't render HTML fall back to
+    the plain-text part automatically."""
+    try:
+        email = EmailMultiAlternatives(
+            subject=subject,
+            body=text_body,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[recipient],
+            reply_to=[settings.SUPPORT_REPLY_TO_EMAIL],
+        )
+        email.attach_alternative(html_body, 'text/html')
+        email.send(fail_silently=True)
+    except Exception:
+        pass
+
+
+def _verify_email_bodies(user, link, short_link):
+    """Shared plain-text + HTML bodies for the verification email, used by both
+    the welcome email and the standalone resend."""
+    text_body = (
+        f"Please confirm your email address by clicking the link below:\n\n"
+        f"  {link}\n\n"
+        f"This link expires in {VERIFICATION_LINK_EXPIRY_DAYS} days. "
+        "If it doesn't work, copy this shorter link into your browser instead:\n"
+        f"  {short_link}\n"
+    )
+    html_body = (
+        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f2937;">'
+        '<p>Please confirm your email address:</p>'
+        f'<p style="margin:1.5rem 0;">'
+        f'<a href="{link}" '
+        'style="background:#0f766e;color:#ffffff;padding:0.75rem 1.5rem;border-radius:8px;'
+        'text-decoration:none;font-weight:bold;display:inline-block;">Verify Here</a>'
+        '</p>'
+        f'<p style="font-size:12px;color:#6b7280;">'
+        f'This link expires in {VERIFICATION_LINK_EXPIRY_DAYS} days. '
+        "If the button above doesn't work, copy this shorter link into your browser instead:<br>"
+        f'<a href="{short_link}">{short_link}</a></p>'
+        '</div>'
+    )
+    return text_body, html_body
+
+
 # ── Account creation ──────────────────────────────────────────────────────────
 
 def build_verification_link(request, user):
@@ -76,37 +126,60 @@ def build_verification_link(request, user):
 
 
 def send_welcome_email(user, request=None):
-    verify_line = ''
-    if request is not None:
-        link = build_verification_link(request, user)
-        verify_line = (
-            "\nPlease verify your email address so we know it's really you:\n"
-            f"  {link}\n"
+    if request is None:
+        _send(
+            subject="Welcome to De'Assist!",
+            message=(
+                f"Hi {user.first_name},\n\n"
+                "Your De'Assist account has been created successfully.\n\n"
+                "You can now log in and book your airport assistance service.\n\n"
+                "— The De'Assist Team"
+            ),
+            recipient=user.email,
         )
-    _send(
+        return
+
+    from core.shortlinks import build_short_url
+    link = build_verification_link(request, user)
+    short_link = build_short_url(request, link)
+    verify_text, verify_html = _verify_email_bodies(user, link, short_link)
+
+    text_body = (
+        f"Hi {user.first_name},\n\n"
+        "Your De'Assist account has been created successfully.\n"
+        "You can now log in and book your airport assistance service.\n\n"
+        f"{verify_text}\n"
+        "— The De'Assist Team"
+    )
+    html_body = (
+        f'<p>Hi {user.first_name},</p>'
+        "<p>Your De'Assist account has been created successfully. "
+        "You can now log in and book your airport assistance service.</p>"
+        f'{verify_html}'
+        "<p>— The De'Assist Team</p>"
+    )
+    _send_html(
         subject="Welcome to De'Assist!",
-        message=(
-            f"Hi {user.first_name},\n\n"
-            "Your De'Assist account has been created successfully.\n\n"
-            "You can now log in and book your airport assistance service.\n"
-            f"{verify_line}\n"
-            "— The De'Assist Team"
-        ),
+        text_body=text_body,
+        html_body=html_body,
         recipient=user.email,
     )
 
 
 def send_verification_email(user, request):
     """Standalone re-send of the verification link (e.g. from a 'resend' button)."""
+    from core.shortlinks import build_short_url
     link = build_verification_link(request, user)
-    _send(
+    short_link = build_short_url(request, link)
+    verify_text, verify_html = _verify_email_bodies(user, link, short_link)
+
+    text_body = f"Hi {user.first_name},\n\n{verify_text}\n— The De'Assist Team"
+    html_body = f'<p>Hi {user.first_name},</p>{verify_html}<p>— The De\'Assist Team</p>'
+
+    _send_html(
         subject="Verify your email — De'Assist",
-        message=(
-            f"Hi {user.first_name},\n\n"
-            "Please confirm your email address by clicking the link below:\n\n"
-            f"  {link}\n\n"
-            "— The De'Assist Team"
-        ),
+        text_body=text_body,
+        html_body=html_body,
         recipient=user.email,
     )
 

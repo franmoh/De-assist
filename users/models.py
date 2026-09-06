@@ -30,3 +30,15 @@ class Agent(models.Model):
 
     def __str__(self):
         return f"Agent {self.agent_id} - {self.user.first_name} {self.user.last_name}"
+
+
+class ShortLink(models.Model):
+    """Self-hosted URL shortener — used as a fallback when a long link (e.g. the
+    email-verification link) doesn't render well as a clickable button in some
+    email clients, so a short, easy-to-retype URL can be shown alongside it."""
+    code = models.CharField(max_length=12, unique=True, db_index=True)
+    target_url = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.code} -> {self.target_url[:60]}"

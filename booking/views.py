@@ -143,7 +143,9 @@ def booking(request):
         package_id       = request.POST.get('package')
         destination_id   = request.POST.get('destination')
         airport_id       = request.POST.get('pickup_airport')
-        country          = request.POST.get('country_of_origin', '').strip()
+        # No longer collected on the form — carry over the existing value on edit,
+        # otherwise fall back to the client's profile country.
+        country          = (edit_booking.country_of_origin if edit_booking else '') or profile.country or ''
         pickup_dt        = request.POST.get('pickup_date_n_time', '').strip()
         dropoff_addr     = request.POST.get('dropoff_address', '').strip()
         vehicle_override  = request.POST.get('vehicle_override', '').strip() or None
@@ -158,7 +160,7 @@ def booking(request):
             vehicle_override = None
 
         errors = []
-        if not all([package_id, destination_id, airport_id, country, pickup_dt]):
+        if not all([package_id, destination_id, airport_id, pickup_dt]):
             errors.append('All fields are required.')
 
         try:

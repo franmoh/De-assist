@@ -1,34 +1,36 @@
 {% load static %}
 <!-- Footer -->
 <footer class="bg-blue-950 text-gray-300">
-    <div class="max-w-7xl mx-auto px-6 py-16">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+    <div class="max-w-7xl mx-auto px-6 py-10">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
             <!-- Company Info -->
             <div>
-                <a href="{% url 'index' %}" class="flex items-center gap-3 mb-4" aria-label="Home">
+                <a href="{% url 'index' %}" class="flex items-center gap-2.5 mb-3" aria-label="Home">
                     <img src="{% static 'img/Media1.jpeg' %}" alt="De'Assist Logo"
-                         style="width:3rem;height:3rem;border-radius:0.375rem 0 0.375rem 0;object-fit:cover;border:2px solid rgba(255,255,255,0.2);box-shadow:0 2px 8px rgba(0,0,0,0.3);">
-                    <span class="text-white text-xl font-bold">De'assist</span>
+                         style="width:2.25rem;height:2.25rem;border-radius:0.3rem 0 0.3rem 0;object-fit:cover;border:2px solid rgba(255,255,255,0.2);box-shadow:0 2px 8px rgba(0,0,0,0.3);">
+                    <span class="text-white text-base font-bold">De'assist</span>
                 </a>
-                <p class="text-gray-400">Providing professional assistance and support services to help you succeed.</p>
+                <p class="text-gray-400 text-xs leading-relaxed">Providing professional assistance and support services <br> to help you succeed.</p>
             </div>
 
             <!-- Quick Links -->
             <div>
-                <h4 class="text-white font-bold mb-4">Quick Links</h4>
-                <ul style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem 1.5rem;">
+                <h4 class="text-white text-xs font-bold uppercase tracking-wide mb-3">Quick Links</h4>
+                <ul class="space-y-1.5 text-xs">
                     <li><a href="{% url 'index' %}" class="hover:text-cyan-400 transition">Home</a></li>
                     <li><a href="{% url 'about' %}" class="hover:text-cyan-400 transition">About Us</a></li>
                     <li><a href="{% url 'settlement' %}" class="hover:text-cyan-400 transition">Settlement</a></li>
+                    {% comment %} Seniors page disabled (2026) — see note in navbar.html.
                     <li><a href="{% url 'seniors' %}" class="hover:text-cyan-400 transition">Seniors</a></li>
+                    {% endcomment %}
                     <li><a href="/settlement/#get-in-touch" class="hover:text-cyan-400 transition">Contact</a></li>
                 </ul>
             </div>
 
             <!-- Contact Info -->
             <div>
-                <h4 class="text-white font-bold mb-4">Get In Touch</h4>
-                <ul class="space-y-3">
+                <h4 class="text-white text-xs font-bold uppercase tracking-wide mb-3">Get In Touch</h4>
+                <ul class="space-y-1.5 text-xs text-gray-400">
                     <li>support@deassist.ca</li>
                     <li>+1 (555) 000-0000</li>
                     <li>Available 24/7</li>
@@ -37,8 +39,8 @@
         </div>
 
         <!-- Footer Bottom -->
-        <div class="border-t border-gray-700 pt-8 flex flex-col md:flex-row justify-between items-center">
-            <p class="text-gray-400 text-sm">
+        <div class="border-t border-white/10 pt-4 flex flex-col md:flex-row justify-between items-center">
+            <p class="text-gray-500 text-xs">
                 &copy; {% now "Y" %} De'assist. All rights reserved. | <a href="#" class="hover:text-cyan-400">Privacy Policy</a> | <a href="#" class="hover:text-cyan-400">Terms of Service</a>
             </p>
         </div>

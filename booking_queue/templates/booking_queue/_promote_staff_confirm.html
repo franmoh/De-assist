@@ -1,0 +1,40 @@
+{% load static %}
+<div id="toggle-confirm-overlay"
+     style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9000;display:flex;align-items:center;justify-content:center;padding:1rem;"
+     onclick="if(event.target===this)document.getElementById('toggle-confirm-overlay').remove()">
+
+  <div style="background:#fff;border-radius:1.25rem;box-shadow:0 8px 40px rgba(0,0,0,0.18);width:100%;max-width:26rem;padding:2rem;position:relative;">
+
+    <button onclick="document.getElementById('toggle-confirm-overlay').remove()"
+            style="position:absolute;top:1rem;right:1rem;background:none;border:none;font-size:1.1rem;color:#9ca3af;cursor:pointer;font-weight:700;line-height:1;">✕</button>
+
+    <!-- Icon -->
+    <div style="width:3rem;height:3rem;border-radius:9999px;display:flex;align-items:center;justify-content:center;margin-bottom:1.25rem;background:#dbeafe;">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"
+           style="width:1.4rem;height:1.4rem;color:#1d4ed8;">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-1.13a4 4 0 10-4-4 4 4 0 004 4zm6 0a4 4 0 10-4-4"/>
+      </svg>
+    </div>
+
+    <h3 style="font-size:1.05rem;font-weight:700;color:#111827;margin:0 0 0.35rem;">
+      Make {{ target.get_full_name }} a staff member?
+    </h3>
+    <p style="font-size:0.8125rem;color:#6b7280;margin:0 0 1.5rem;">
+      This will grant {{ target.first_name }} staff access to the booking queue, inquiries, and admin tools.
+    </p>
+
+    <form method="POST" action="{% url 'promote_to_staff' target.id %}" style="display:flex;gap:0.75rem;">
+      {% csrf_token %}
+      <button type="submit"
+              style="flex:1;padding:0.65rem 1rem;border-radius:0.75rem;border:none;font-size:0.8125rem;font-weight:700;cursor:pointer;background:#1d4ed8;color:#fff;">
+        Yes, Make Staff
+      </button>
+      <button type="button"
+              onclick="document.getElementById('toggle-confirm-overlay').remove()"
+              style="padding:0.65rem 1.25rem;border-radius:0.75rem;border:2px solid #e5e7eb;background:#fff;color:#6b7280;font-size:0.8125rem;font-weight:700;cursor:pointer;">
+        Cancel
+      </button>
+    </form>
+
+  </div>
+</div>

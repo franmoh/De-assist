@@ -83,13 +83,33 @@
     {% block navbar %}{% include 'includes/navbar.html' %}{% endblock %}
 
     {% if user.is_authenticated and user_profile and not user_profile.email_verified %}
-    <div style="margin-top:5.5rem;background:#fffbeb;border-bottom:1px solid #fde68a;padding:0.6rem 1rem;display:flex;align-items:center;justify-content:center;gap:0.75rem;flex-wrap:wrap;font-size:0.8125rem;color:#92400e;">
+    <div id="email-verify-banner" style="margin-top:5.5rem;background:#fffbeb;border-bottom:1px solid #fde68a;padding:0.6rem 1rem;display:flex;align-items:center;justify-content:center;gap:0.75rem;flex-wrap:wrap;font-size:0.8125rem;color:#92400e;">
       <span>Please verify your email address to secure your account.</span>
       <form method="POST" action="{% url 'resend_verification' %}" style="margin:0;">
         {% csrf_token %}
         <button type="submit" style="background:none;border:none;padding:0;font:inherit;font-weight:700;color:#92400e;text-decoration:underline;cursor:pointer;">Resend verification email</button>
       </form>
     </div>
+    <script>
+      /* Every page reserves its own top padding to clear the fixed navbar. Once this
+         banner is shown it already pushes content past the navbar, so that per-page
+         padding becomes redundant on top of the banner's own clearance — trim it
+         down (never below a small breathing-room minimum) instead of stacking both. */
+      document.addEventListener('DOMContentLoaded', function () {
+        var banner = document.getElementById('email-verify-banner');
+        var contentOuter = banner && banner.nextElementSibling;
+        while (contentOuter && contentOuter.tagName === 'SCRIPT') contentOuter = contentOuter.nextElementSibling;
+        // The page's content block is nested one level inside the generic flex:1 wrapper —
+        // each page's own top-of-page div (the one carrying navbar-clearance padding) is its first child.
+        var target = contentOuter && contentOuter.firstElementChild;
+        if (!target) return;
+        var current = parseFloat(getComputedStyle(target).paddingTop) || 0;
+        var minPad = 24; /* 1.5rem breathing room */
+        if (current > minPad) {
+          target.style.paddingTop = Math.max(minPad, current - 64) + 'px';
+        }
+      });
+    </script>
     {% endif %}
 
     <!-- Main content sits between header and footer via flex order -->
@@ -143,6 +163,40 @@
       {% endfor %}
     </div>
     {% endif %}
+
+    <script>
+      /* Live password-strength checklist — works for any input[type=password]
+         paired with a `.pw-checklist[data-target=<input id>]` list, including
+         ones swapped in later by HTMX (e.g. the signup modal on validation error). */
+      (function () {
+        var SPECIAL_CHARS = '!@#$%^&*()-_=+[]{};:,.?';
+        var RULES = {
+          length:  function (v) { return v.length >= 8 && v.length <= 15; },
+          upper:   function (v) { return /[A-Z]/.test(v); },
+          lower:   function (v) { return /[a-z]/.test(v); },
+          number:  function (v) { return /[0-9]/.test(v); },
+          special: function (v) { var ok = false; for (var i = 0; i < v.length; i++) { if (SPECIAL_CHARS.indexOf(v[i]) !== -1) { ok = true; break; } } return ok; },
+        };
+
+        function updateChecklist(input) {
+          var checklist = document.querySelector('.pw-checklist[data-target="' + input.id + '"]');
+          if (!checklist) return;
+          var value = input.value;
+          checklist.querySelectorAll('li[data-rule]').forEach(function (li) {
+            var rule = RULES[li.getAttribute('data-rule')];
+            var met = rule ? rule(value) : false;
+            li.classList.toggle('text-green-600', met);
+            li.classList.toggle('text-gray-400', !met);
+          });
+        }
+
+        document.addEventListener('input', function (e) {
+          if (e.target.matches && e.target.matches('input[type="password"]')) {
+            updateChecklist(e.target);
+          }
+        });
+      })();
+    </script>
 
 </body>
 </html>

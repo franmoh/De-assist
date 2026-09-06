@@ -12,14 +12,20 @@ def _is_htmx(request):
     return request.headers.get('HX-Request') == 'true'
 
 
+def _settlement_context():
+    tier_order = {'essential': 0, 'luxury': 1, 'premium': 2}
+    packages = sorted(Package.objects.all(), key=lambda p: tier_order.get(p.tier, 99))
+    return {'packages': packages}
+
+
 def index(request):
-    return render(request, 'index/landing.html')
+    # The settlement page is now the site's landing page (2026) — the old
+    # hero/carousel landing.html is unused but kept in case this is reverted.
+    return render(request, 'index/index.html', _settlement_context())
 
 
 def settlement(request):
-    tier_order = {'essential': 0, 'luxury': 1, 'premium': 2}
-    packages = sorted(Package.objects.all(), key=lambda p: tier_order.get(p.tier, 99))
-    return render(request, 'index/index.html', {'packages': packages})
+    return render(request, 'index/index.html', _settlement_context())
 
 
 def seniors(request):
@@ -27,7 +33,17 @@ def seniors(request):
 
 
 def about(request):
-    return render(request, 'index/about.html')
+    why_we_exist_items = [
+        'Finding safe housing',
+        'Understanding healthcare',
+        'Opening bank accounts',
+        'Securing employment',
+        'Enrolling children in school',
+        'Learning public transportation',
+        'Building social connections',
+        'Adapting to a new way of life',
+    ]
+    return render(request, 'index/about.html', {'why_we_exist_items': why_we_exist_items})
 
 
 def _client_has_active(user):
@@ -63,10 +79,13 @@ def signup(request):
             error = 'All fields are required.'
         elif password != password2:
             error = 'Passwords do not match.'
-        elif len(password) < 8:
-            error = 'Password must be at least 8 characters.'
-        elif User.objects.filter(email=email).exists():
-            error = 'An account with that email already exists.'
+        else:
+            from core.validators import validate_strong_password
+            password_errors = validate_strong_password(password)
+            if password_errors:
+                error = ' '.join(password_errors)
+            elif User.objects.filter(email=email).exists():
+                error = 'An account with that email already exists.'
 
         if error:
             if _is_htmx(request):

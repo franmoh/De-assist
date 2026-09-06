@@ -5,7 +5,7 @@
 
 {% block content %}
 <div class="bg-gray-100 w-full min-h-screen" style="padding-top:5rem;">
-  <div class="max-w-3xl mx-auto px-6 py-10">
+  <div class="max-w-4xl mx-auto px-6 py-10">
 
     <div class="mb-8">
       <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">
@@ -71,6 +71,36 @@
         <input type="hidden" name="edit_id" value="{{ edit_booking.id }}">
         {% endif %}
 
+        <!-- Step progress bar -->
+        <div class="wizard-progress" style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.5rem;">
+          <div class="wizard-dot" data-step-dot="0" style="flex:1;">
+            <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">1. Package</p>
+          </div>
+          <div class="wizard-dot" data-step-dot="1" style="flex:1;">
+            <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">2. Services</p>
+          </div>
+          <div class="wizard-dot" data-step-dot="2" style="flex:1;">
+            <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">3. Meal &amp; Stay</p>
+          </div>
+          <div class="wizard-dot" data-step-dot="3" style="flex:1;">
+            <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">4. Trip Details</p>
+          </div>
+          <div class="wizard-dot" data-step-dot="4" style="flex:1;">
+            <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">5. Travel Info</p>
+          </div>
+          <div class="wizard-dot" data-step-dot="5" style="flex:1;">
+            <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">6. Address &amp; Confirm</p>
+          </div>
+        </div>
+
+        <div class="wizard-step" data-step="0">
+
         <!-- Package selection -->
         <div class="flex flex-col gap-1.5">
           <label class="text-sm font-semibold text-gray-700">Package <span class="text-red-400">*</span></label>
@@ -110,6 +140,16 @@
           </div>
         </div>
 
+        <div class="flex gap-3 pt-2">
+          <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+            Next: Services &amp; Add-ons →
+          </button>
+        </div>
+
+        </div><!-- /wizard-step 0 -->
+
+        <div class="wizard-step" data-step="1" style="display:none;">
+
         <!-- Service selection (shown after package is picked) -->
         <div id="services-section" style="{% if not request.POST and not edit_booking and not preselected_package_id %}display:none;{% endif %}border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
           <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.25rem;">Services &amp; Add-ons</p>
@@ -146,13 +186,42 @@
             <p id="comp-limit-msg" style="display:none;font-size:0.75rem;color:#ef4444;margin-top:0.4rem;">You've reached the add-on limit for your package.</p>
           </div>
 
+        </div>
+
+        <!-- Hidden add_meal / add_city_tour (driven by JS, kept for server compat) -->
+        <input type="hidden" name="add_meal" id="add-meal-hidden" value="0">
+        <input type="hidden" name="add_city_tour" id="add-city-tour-hidden" value="0">
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" class="wizard-back px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm">
+            ← Back
+          </button>
+          <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+            Next: Meal &amp; Accommodation →
+          </button>
+        </div>
+
+        </div><!-- /wizard-step 1 -->
+
+        <div class="wizard-step" data-step="2" style="display:none;">
+
+        <!-- Meal & Accommodation -->
+        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
+          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Meal &amp; Accommodation</p>
+
           <!-- Meal -->
           <div style="margin-bottom:0.875rem;" id="meal-section">
-            <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#92400e;margin:0 0 0.4rem;">
-              Meal
-              <span id="meal-badge" style="display:none;font-size:0.68rem;font-weight:600;margin-left:0.5rem;padding:0.1rem 0.45rem;border-radius:9999px;background:#fef3c7;color:#92400e;">Included free</span>
-            </p>
-            <div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 0.4rem;">
+              <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#92400e;margin:0;">
+                Meal
+                <span id="meal-badge" style="display:none;font-size:0.68rem;font-weight:600;margin-left:0.5rem;padding:0.1rem 0.45rem;border-radius:9999px;background:#fef3c7;color:#92400e;">Included free</span>
+              </p>
+              <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#6b7280;cursor:pointer;">
+                I don't want a meal
+                <input type="checkbox" id="no-meal-cb" style="accent-color:#92400e;">
+              </label>
+            </div>
+            <div id="meal-options" class="grid gap-1.5" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));">
               {% for svc in meal_services %}
               <label class="flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-gray-200 bg-white cursor-pointer hover:border-amber-300 transition-colors has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50">
                 <input type="checkbox" name="services" value="{{ svc.id }}" class="meal-cb accent-amber-600"
@@ -165,7 +234,13 @@
 
           <!-- Accommodation -->
           <div style="margin-bottom:0.875rem;">
-            <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#374151;margin:0 0 0.4rem;">Accommodation</p>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 0.4rem;">
+              <p style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#374151;margin:0;">Accommodation</p>
+              <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#6b7280;cursor:pointer;">
+                I don't want accommodation
+                <input type="checkbox" id="no-accommodation-cb" style="accent-color:#374151;">
+              </label>
+            </div>
             <select name="accommodation_type" id="accommodation-type"
                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
               <option value="none"{% if request.POST %}{% if request.POST.accommodation_type == 'none' %} selected{% endif %}{% elif edit_booking and edit_booking.accommodation_type == 'none' %} selected{% endif %}>None</option>
@@ -194,9 +269,18 @@
 
         </div>
 
-        <!-- Hidden add_meal / add_city_tour (driven by JS, kept for server compat) -->
-        <input type="hidden" name="add_meal" id="add-meal-hidden" value="0">
-        <input type="hidden" name="add_city_tour" id="add-city-tour-hidden" value="0">
+        <div class="flex gap-3 pt-2">
+          <button type="button" class="wizard-back px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm">
+            ← Back
+          </button>
+          <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+            Next: Trip Details →
+          </button>
+        </div>
+
+        </div><!-- /wizard-step 2 -->
+
+        <div class="wizard-step" data-step="3" style="display:none;">
 
         <!-- Passenger counts -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
@@ -227,32 +311,36 @@
         <div class="flex flex-col gap-1.5">
           <label class="text-sm font-semibold text-gray-700">Luggage <span class="text-xs font-normal text-gray-400">(enter quantity per size)</span> <span class="text-red-400">*</span></label>
           <p id="luggage-error" style="display:none;font-size:0.75rem;color:#ef4444;margin:0;">Please enter at least 1 piece of luggage.</p>
-          <div class="grid gap-3" style="grid-template-columns: repeat(2, 1fr);">
+          <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.75rem;color:#6b7280;cursor:pointer;">
+            <input type="checkbox" id="no-luggage-cb" style="accent-color:#0f766e;">
+            I don't have any luggage
+          </label>
+          <div id="luggage-grid" class="grid gap-3" style="grid-template-columns: repeat(2, 1fr);">
 
             <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
               <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Small</p>
-              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">Under 7 kg</p>
+              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">0.00 kg – 7.00 kg</p>
               <input type="number" name="luggage_small" min="0" value="{% if request.POST %}{{ request.POST.luggage_small|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_small }}{% else %}0{% endif %}"
                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
             </div>
 
             <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
               <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Medium</p>
-              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">Under 15 kg</p>
+              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">7.10 kg – 15.00 kg</p>
               <input type="number" name="luggage_medium" min="0" value="{% if request.POST %}{{ request.POST.luggage_medium|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_medium }}{% else %}0{% endif %}"
                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
             </div>
 
             <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
               <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Large</p>
-              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">Under 24 kg</p>
+              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">15.01 kg – 24.00 kg</p>
               <input type="number" name="luggage_large" min="0" value="{% if request.POST %}{{ request.POST.luggage_large|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_large }}{% else %}0{% endif %}"
                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
             </div>
 
             <div style="border:1px solid #e5e7eb;border-radius:0.75rem;padding:0.875rem 1rem;background:#f9fafb;">
               <p class="text-sm font-semibold text-gray-800" style="margin:0 0 0.1rem;">Jumbo</p>
-              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">Over 23 kg</p>
+              <p class="text-xs text-gray-400" style="margin:0 0 0.6rem;">24.01 kg and above</p>
               <input type="number" name="luggage_jumbo" min="0" value="{% if request.POST %}{{ request.POST.luggage_jumbo|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_jumbo }}{% else %}0{% endif %}"
                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
             </div>
@@ -329,6 +417,17 @@
           <input type="hidden" name="vehicle_override" id="vehicle-override-input" value="">
           <input type="hidden" name="distance_km" id="distance-km-input" value="{% if request.POST %}{{ request.POST.distance_km|default:'' }}{% elif edit_booking and edit_booking.distance_km %}{{ edit_booking.distance_km }}{% endif %}">
         </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" class="wizard-back px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm">
+            ← Back
+          </button>
+          <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+            Next: Travel Info →
+          </button>
+        </div>
+
+        </div><!-- /wizard-step 3 -->
 
         <script>
         (function () {
@@ -619,14 +718,16 @@
             else { ctr.textContent = checked + ' / ' + currentCompLimit + ' selected'; }
           }
 
-          // Once any package is selected, collapse ALL card details (including the selected one),
-          // leaving only the title + badge + price. Before any selection, keep all details open.
+          // Once a package is selected, collapse the OTHER cards' details to keep the list
+          // compact — but keep the selected card's own description visible, since that's
+          // the one the client actually wants to read.
           function collapseUnselectedCards() {
             var anySelected = !!document.querySelector('input.pkg-radio:checked');
             document.querySelectorAll('.pkg-card').forEach(function(card) {
               var details = card.querySelector('.pkg-details');
               if (!details) return;
-              details.style.display = anySelected ? 'none' : '';
+              var isSelected = !!card.querySelector('input.pkg-radio:checked');
+              details.style.display = (anySelected && !isSelected) ? 'none' : '';
             });
           }
 
@@ -646,6 +747,46 @@
               enforceCompLimit();
               updateCompCounter();
             });
+          });
+
+          // "I don't want a meal" — collapse the meal picker and clear any selection
+          var noMealCb = document.getElementById('no-meal-cb');
+          var mealOptions = document.getElementById('meal-options');
+          noMealCb.addEventListener('change', function () {
+            mealOptions.style.display = noMealCb.checked ? 'none' : '';
+            if (noMealCb.checked) {
+              document.querySelectorAll('.meal-cb').forEach(function (cb) { cb.checked = false; });
+            }
+          });
+
+          // "I don't want accommodation" — collapse the accommodation picker and force "None"
+          var noAccommodationCb = document.getElementById('no-accommodation-cb');
+          var accommodationSelect = document.getElementById('accommodation-type');
+          var accommodationPrevValue = accommodationSelect.value;
+          noAccommodationCb.addEventListener('change', function () {
+            accommodationSelect.style.display = noAccommodationCb.checked ? 'none' : '';
+            if (noAccommodationCb.checked) {
+              accommodationPrevValue = accommodationSelect.value;
+              accommodationSelect.value = 'none';
+            } else if (accommodationPrevValue) {
+              accommodationSelect.value = accommodationPrevValue;
+            }
+            accommodationSelect.dispatchEvent(new Event('change'));
+          });
+
+          // "I don't have any luggage" — collapse the luggage grid and zero out all fields
+          var noLuggageCb = document.getElementById('no-luggage-cb');
+          var luggageGrid = document.getElementById('luggage-grid');
+          noLuggageCb.addEventListener('change', function () {
+            luggageGrid.style.display = noLuggageCb.checked ? 'none' : '';
+            if (noLuggageCb.checked) {
+              document.getElementById('luggage-error').style.display = 'none';
+              ['luggage_small', 'luggage_medium', 'luggage_large', 'luggage_jumbo'].forEach(function (n) {
+                var el = document.querySelector('[name="' + n + '"]');
+                if (el) el.value = 0;
+              });
+            }
+            suggest();
           });
 
           // Long-term accommodation date validation
@@ -695,11 +836,12 @@
           document.querySelector('form').addEventListener('submit', function(e) {
             var valid = true;
 
-            // Luggage: at least 1 piece required
+            // Luggage: at least 1 piece required, unless the client says they have none
             var totalLug = getByName('luggage_small') + getByName('luggage_medium')
                          + getByName('luggage_large') + getByName('luggage_jumbo');
+            var noLuggage = document.getElementById('no-luggage-cb').checked;
             var lugErr = document.getElementById('luggage-error');
-            if (totalLug === 0) {
+            if (totalLug === 0 && !noLuggage) {
               lugErr.style.display = 'block';
               valid = false;
             } else {
@@ -734,7 +876,7 @@
 
             if (!valid) {
               e.preventDefault();
-              if (totalLug === 0) {
+              if (totalLug === 0 && !noLuggage) {
                 lugErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
               } else if (!addressCb.checked) {
                 addressMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -749,15 +891,7 @@
         })();
         </script>
 
-        <!-- Country of origin -->
-        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
-          <label for="country_of_origin" class="text-sm font-semibold text-gray-700" style="display:block;margin-bottom:0.5rem;">Country of Origin <span class="text-red-400">*</span></label>
-          <input type="text" id="country_of_origin" name="country_of_origin"
-                 placeholder="e.g. Nigeria, India, United Kingdom"
-                 value="{{ request.POST.country_of_origin|default:'' }}{% if not request.POST.country_of_origin %}{% if edit_booking %}{{ edit_booking.country_of_origin }}{% else %}{{ profile.country|default:'' }}{% endif %}{% endif %}"
-                 class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
-                 required>
-        </div>
+        <div class="wizard-step" data-step="4" style="display:none;">
 
         <!-- Destination & Airport -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
@@ -807,6 +941,19 @@
                  class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                  required>
         </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" class="wizard-back px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm">
+            ← Back
+          </button>
+          <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+            Next: Address &amp; Confirm →
+          </button>
+        </div>
+
+        </div><!-- /wizard-step 4 -->
+
+        <div class="wizard-step" data-step="5" style="display:none;">
 
         <!-- Drop-off address & Distance -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
@@ -1001,6 +1148,9 @@
         </div>
 
         <div class="flex gap-3 pt-2">
+          <button type="button" class="wizard-back px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm">
+            ← Back
+          </button>
           <button type="submit" id="submit-booking-btn" disabled
             class="flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-400 disabled:hover:bg-gray-400">
             {% if edit_booking %}Update Booking{% else %}Submit Booking{% endif %}
@@ -1010,6 +1160,79 @@
             Cancel
           </a>
         </div>
+
+        </div><!-- /wizard-step 5 -->
+
+        <script>
+        (function () {
+          var steps = Array.prototype.slice.call(document.querySelectorAll('.wizard-step'));
+          var dots  = Array.prototype.slice.call(document.querySelectorAll('.wizard-dot'));
+          var current = 0;
+
+          function getByName(n) { return parseInt(document.querySelector('[name="' + n + '"]')?.value) || 0; }
+
+          function showStep(idx) {
+            steps.forEach(function (s, i) { s.style.display = (i === idx) ? 'block' : 'none'; });
+            dots.forEach(function (d, i) {
+              var bar = d.querySelector('.wizard-dot-bar');
+              var lbl = d.querySelector('p');
+              bar.style.background = (i <= idx) ? '#0f766e' : '#e5e7eb';
+              lbl.style.color      = (i <= idx) ? '#0f766e' : '#9ca3af';
+            });
+            current = idx;
+            var card = document.querySelector('.wizard-progress');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+
+          function validateStep(idx) {
+            var scope = steps[idx];
+            var required = scope.querySelectorAll('input[required], select[required], textarea[required]');
+            for (var i = 0; i < required.length; i++) {
+              if (!required[i].checkValidity()) {
+                required[i].reportValidity();
+                return false;
+              }
+            }
+            // Step 4 (index 3): passengers/luggage/vehicle — custom checks not covered by [required]
+            if (idx === 3) {
+              var totalLug = getByName('luggage_small') + getByName('luggage_medium')
+                           + getByName('luggage_large') + getByName('luggage_jumbo');
+              var lugErr = document.getElementById('luggage-error');
+              if (totalLug === 0 && !document.getElementById('no-luggage-cb').checked) {
+                lugErr.style.display = 'block';
+                lugErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return false;
+              }
+              lugErr.style.display = 'none';
+
+              var vehicleInput = document.getElementById('vehicle-override-input');
+              var vehicleWrap  = document.getElementById('vehicle-suggestion');
+              var vehicleErr   = document.getElementById('vehicle-error');
+              if (!vehicleInput.value || vehicleWrap.style.display === 'none') {
+                vehicleErr.style.display = 'block';
+                vehicleErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return false;
+              }
+              vehicleErr.style.display = 'none';
+            }
+            return true;
+          }
+
+          document.querySelectorAll('.wizard-next').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              if (!validateStep(current)) return;
+              if (current < steps.length - 1) showStep(current + 1);
+            });
+          });
+          document.querySelectorAll('.wizard-back').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              if (current > 0) showStep(current - 1);
+            });
+          });
+
+          showStep(0);
+        })();
+        </script>
 
       </form>
     </div>

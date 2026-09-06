@@ -25,28 +25,37 @@
           <div class="lg:w-1/2 flex flex-col justify-center">
             <h1 class="text-3xl font-bold text-blue-900 mb-5">Welcome to DeAssist</h1>
             <p class="text-gray-600 mb-4 leading-relaxed">
-              We take the stress out of airport travel. From the moment you land to the moment you depart,
-              our professional drivers and coordinators are with you every step of the way.
+              We help newcomers build a successful life in Canada. From the moment you land at the
+              airport to the everyday essentials of settling in, our team is with you every step of the way.
             </p>
             <p class="text-gray-600 mb-6 leading-relaxed">
-              Whether you need a solo transfer, a family pick-up, or a premium executive ride,
-              DeAssist delivers reliability, comfort, and peace of mind — every time.
+              Whether you're an international student, skilled worker, permanent resident, or family,
+              DeAssist combines reliable airport transfers with hospitality, guidance, and community
+              support to help you feel at home, faster.
             </p>
-            <div class="grid grid-cols-2 gap-y-3 gap-x-4 mt-8 mb-8">
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Professional Drivers</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> 24/7 Availability</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Flight Tracking</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Fixed Pricing</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Meet & Greet</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Door-to-Door</p>
+            <div class="grid grid-cols-2 gap-y-3 gap-x-4 mb-6">
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Airport Pickup &amp; Drop-off</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Accommodation &amp; Meals</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Settlement Consultation</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Family &amp; Group Transfers</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Fixed, Transparent Pricing</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Local New Brunswick Expertise</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-6 pt-6 border-t border-gray-200">
+              <div style="text-align:center;padding:0.875rem 0.75rem;background:#fff;border-radius:0.75rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
+                <div style="font-size:1.25rem;font-weight:800;color:#0f766e;">NB</div>
+                <div style="font-size:0.7rem;color:#6b7280;font-weight:600;margin-top:0.15rem;">New Brunswick</div>
+              </div>
+              <div style="text-align:center;padding:0.875rem 0.75rem;background:#fff;border-radius:0.75rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
+                <div style="font-size:1.25rem;font-weight:800;color:#0f766e;">1st</div>
+                <div style="font-size:0.7rem;color:#6b7280;font-weight:600;margin-top:0.15rem;">Day Support</div>
+              </div>
             </div>
             <div class="flex gap-4">
-              <a href="#our-services" class="self-start bg-blue-900 hover:bg-blue-700 text-white font-medium py-3 px-8 rounded-lg shadow-md transition-colors">Learn more...</a>
-              <!-- ─────────────────────────────────────────
-               {% if not user.is_authenticated %}
+              <a href="#our-services" class="self-start bg-blue-900 hover:bg-blue-700 text-white text-sm font-medium py-2 px-5 rounded-lg shadow-md transition-colors">Learn more...</a>
+              {% comment %}
               <a href="{% url 'login' %}" class="self-start bg-teal-700 hover:bg-teal-600 text-white font-medium py-3 px-8 rounded-lg shadow-md transition-colors">Sign Up/Login</a>
-              {% endif %}
-              ───────────────────────────────────────── -->
+              {% endcomment %}
             </div>
           </div>
 
@@ -63,6 +72,7 @@
 
     <div class="text-center mb-12">
       <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Our Packages</span>
+      <h2 class="text-lg font-bold text-gray-900 mt-2">Choose the Plan That Fits Your Journey</h2>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
@@ -106,56 +116,41 @@
 
       <div class="text-center mb-12">
         <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">What We Do</span>
+        <h2 class="text-lg font-bold text-gray-900 mt-2">Services Built Around Your Settlement Journey</h2>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
 
         <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
           <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center">
             <i class="fa fa-plane text-blue-600 text-xl"></i>
           </div>
-          <h3 class="text-lg font-bold text-gray-900">Airport Pickup</h3>
-          <p class="text-gray-500 text-sm leading-relaxed">Your driver monitors your flight in real time. Whether you land early or late, we'll be there waiting at arrivals with a name board.</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
-          <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center">
-            <i class="fa fa-car text-emerald-600 text-xl"></i>
-          </div>
-          <h3 class="text-lg font-bold text-gray-900">Airport Drop-off</h3>
-          <p class="text-gray-500 text-sm leading-relaxed">We pick you up from your door and get you to your terminal on time, stress-free. No parking hassles, no waiting for taxis.</p>
+          <h3 class="text-lg font-bold text-gray-900">Airport Pickup &amp; Drop-off</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Your driver monitors your flight in real time and will be waiting at arrivals with a name board, land early or late. When it's time to go, we'll pick you up from your door and get you to your terminal on time, stress-free — no parking hassles, no waiting for taxis.</p>
         </div>
 
         <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
           <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center">
-            <i class="fa fa-exchange text-amber-600 text-xl"></i>
+            <i class="fa fa-home text-amber-600 text-xl"></i>
           </div>
-          <h3 class="text-lg font-bold text-gray-900">Connecting Transfers</h3>
-          <p class="text-gray-500 text-sm leading-relaxed">Tight layover or transit between terminals? We coordinate seamless connections so you never miss a flight.</p>
+          <h3 class="text-lg font-bold text-gray-900">Hospitality</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Looking for a place to stay or a meal that feels like home? Select short-term or long-term accommodation and meal options right in the booking form, and we'll arrange it as part of your service.</p>
         </div>
 
         <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
           <div class="w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center">
-            <i class="fa fa-briefcase text-teal-600 text-xl"></i>
+            <i class="fa fa-globe text-teal-600 text-xl"></i>
           </div>
-          <h3 class="text-lg font-bold text-gray-900">Corporate Travel</h3>
-          <p class="text-gray-500 text-sm leading-relaxed">Dedicated account management, invoicing, and premium vehicles for business travellers. Consistent, professional, discreet.</p>
+          <h3 class="text-lg font-bold text-gray-900">Consultation</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">From government registration to community networking, we guide and support you through the essentials of settling into life in Canada.</p>
         </div>
 
         <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
           <div class="w-12 h-12 bg-pink-50 rounded-xl flex items-center justify-center">
             <i class="fa fa-users text-pink-600 text-xl"></i>
           </div>
-          <h3 class="text-lg font-bold text-gray-900">Group Transfers</h3>
-          <p class="text-gray-500 text-sm leading-relaxed">Travelling with family or a team? Our large-capacity vehicles keep your group together from arrival to destination.</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
-          <div class="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center">
-            <i class="fa fa-clock-o text-purple-600 text-xl"></i>
-          </div>
-          <h3 class="text-lg font-bold text-gray-900">24/7 On-Demand</h3>
-          <p class="text-gray-500 text-sm leading-relaxed">Early morning, late night, public holidays — we operate around the clock so your schedule is never a problem.</p>
+          <h3 class="text-lg font-bold text-gray-900">Tour Guide</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Travelling as a family or large group? Our large-capacity vehicles keep everyone together — and with round-the-clock availability, early morning, late night, or public holidays, we're on hand whenever your schedule needs us.</p>
         </div>
 
       </div>
@@ -163,6 +158,11 @@
   </div>
 
 
+  {% comment %}
+  Testimonials section disabled (2026) — these were placeholder reviews, not
+  from actual customers. Re-enable once real customer reviews are available.
+  {% endcomment %}
+  {% comment %}
   <!-- ─────────────────────────────────────────
        Section 4: Testimonials
   ───────────────────────────────────────── -->
@@ -171,7 +171,7 @@
 
       <div class="text-center mb-12">
         <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Reviews</span>
-        <h2 class="text-4xl font-bold text-gray-900 mt-2">What Our Clients Say</h2>
+        <h2 class="text-lg font-bold text-gray-900 mt-2">What Our Clients Say</h2>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -221,65 +221,72 @@
       </div>
     </div>
   </div>
+  {% endcomment %}
 
 
   <!-- ─────────────────────────────────────────
        Section 5: FAQ
   ───────────────────────────────────────── -->
-  <div id="help" class="bg-gray-100 w-full py-20 px-8">
-    <div class="max-w-3xl mx-auto">
+  <div id="help" class="bg-gray-100 w-full pt-10 pb-20 px-8">
+    <div class="max-w-6xl mx-auto">
 
       <div class="text-center mb-12">
         <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Help</span>
-        <h2 class="text-4xl font-bold text-gray-900 mt-2">Frequently Asked Questions</h2>
+        <h2 class="text-lg font-bold text-gray-900 mt-2">Frequently Asked Questions</h2>
       </div>
 
-      <div class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 items-start">
 
-        <details class="bg-white rounded-2xl shadow-md border border-gray-100 group">
-          <summary class="flex items-center justify-between p-6 cursor-pointer font-semibold text-gray-900 list-none">
-            How do I book a transfer?
+        <details class="faq-item bg-white rounded-2xl shadow-md border border-gray-100 group">
+          <summary class="flex items-center justify-between p-7 cursor-pointer font-semibold text-gray-900 list-none">
+            How do I book a service?
             <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
           </summary>
-          <p class="px-6 pb-6 text-gray-500 text-sm leading-relaxed">Simply click "Book a Service", enter your flight details and pickup location, choose your package, and confirm. You'll receive a booking confirmation by email within minutes.</p>
+          <p class="px-7 pb-7 text-gray-500 text-sm leading-relaxed">Simply click "Book a Service", enter your flight details and pickup location, choose your package, and confirm. You'll receive a booking confirmation by email within minutes.</p>
         </details>
 
-        <details class="bg-white rounded-2xl shadow-md border border-gray-100 group">
-          <summary class="flex items-center justify-between p-6 cursor-pointer font-semibold text-gray-900 list-none">
+        <details class="faq-item bg-white rounded-2xl shadow-md border border-gray-100 group">
+          <summary class="flex items-center justify-between p-7 cursor-pointer font-semibold text-gray-900 list-none">
             What happens if my flight is delayed?
             <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
           </summary>
-          <p class="px-6 pb-6 text-gray-500 text-sm leading-relaxed">We track all flights in real time. If your flight is delayed, your driver will automatically adjust their arrival time. There are no additional charges for flight delays — we've got you covered.</p>
+          <p class="px-7 pb-7 text-gray-500 text-sm leading-relaxed">We track all flights in real time. If your flight is delayed, your driver will automatically adjust their arrival time. There are no additional charges for flight delays — we've got you covered.</p>
         </details>
 
-        <details class="bg-white rounded-2xl shadow-md border border-gray-100 group">
-          <summary class="flex items-center justify-between p-6 cursor-pointer font-semibold text-gray-900 list-none">
+        <details class="faq-item bg-white rounded-2xl shadow-md border border-gray-100 group">
+          <summary class="flex items-center justify-between p-7 cursor-pointer font-semibold text-gray-900 list-none">
             Can I cancel or modify my booking?
             <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
           </summary>
-          <p class="px-6 pb-6 text-gray-500 text-sm leading-relaxed">Yes. Cancellations or changes made more than 24 hours before your transfer are free of charge. Changes within 24 hours may incur a small fee depending on your package.</p>
+          <p class="px-7 pb-7 text-gray-500 text-sm leading-relaxed">Yes. Cancellations or changes made more than 24 hours before your transfer are free of charge. Changes within 24 hours may incur a small fee depending on your package.</p>
         </details>
 
-        <details class="bg-white rounded-2xl shadow-md border border-gray-100 group">
-          <summary class="flex items-center justify-between p-6 cursor-pointer font-semibold text-gray-900 list-none">
+        <details class="faq-item bg-white rounded-2xl shadow-md border border-gray-100 group">
+          <summary class="flex items-center justify-between p-7 cursor-pointer font-semibold text-gray-900 list-none">
             Are child seats available?
             <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
           </summary>
-          <p class="px-6 pb-6 text-gray-500 text-sm leading-relaxed">Yes, child seats are available on request for Family and Executive packages. Please mention this when booking so we can ensure the correct seat is fitted for your child's age and weight.</p>
+          <p class="px-7 pb-7 text-gray-500 text-sm leading-relaxed">Yes, child seats are available on request for Family and Executive packages. Please mention this when booking so we can ensure the correct seat is fitted for your child's age and weight.</p>
         </details>
 
-        <details class="bg-white rounded-2xl shadow-md border border-gray-100 group">
-          <summary class="flex items-center justify-between p-6 cursor-pointer font-semibold text-gray-900 list-none">
+        <details class="faq-item bg-white rounded-2xl shadow-md border border-gray-100 group">
+          <summary class="flex items-center justify-between p-7 cursor-pointer font-semibold text-gray-900 list-none">
             Do you operate 24/7?
             <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
           </summary>
-          <p class="px-6 pb-6 text-gray-500 text-sm leading-relaxed">Yes. DeAssist operates 24 hours a day, 7 days a week, including public holidays. No matter when your flight arrives or departs, we'll be there.</p>
+          <p class="px-7 pb-7 text-gray-500 text-sm leading-relaxed">Yes. DeAssist operates 24 hours a day, 7 days a week, including public holidays. No matter when your flight arrives or departs, we'll be there.</p>
         </details>
 
       </div>
     </div>
   </div>
 
+  <script>
+    document.querySelectorAll('.faq-item').forEach(function (item) {
+      item.addEventListener('mouseenter', function () { item.open = true; });
+      item.addEventListener('mouseleave', function () { item.open = false; });
+    });
+  </script>
 
   <!-- ─────────────────────────────────────────
        Section 6: Contact Form
@@ -289,6 +296,7 @@
 
       <div class="text-center mb-12">
         <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Get In Touch</span>
+        <h2 class="text-lg font-bold text-gray-900 mt-2">We'd Love to Hear From You</h2>
         <p class="text-gray-500 mt-3">Have a question? Send us a message and we'll get back to you at the earliest.</p>
       </div>
 

@@ -2,10 +2,12 @@
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from users.views import short_redirect
 # from . import admin as website_admin
 
 urlpatterns = [
     path('',           include('index.urls')),
+    path('s/<str:code>/', short_redirect, name='short_redirect'),
     path('users/',     include('users.urls')),
     path('booking/',   include('booking.urls')),
     path('appointment/', include('appointment.urls')),

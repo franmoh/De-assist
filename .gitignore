@@ -19,3 +19,6 @@ media/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local Claude Code dev tooling (browser-preview launch config, not needed in production)
+.claude/

@@ -1,8 +1,8 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q
-from .models import Profile
+from .models import Profile, ShortLink
 from booking.models import Booking, Booking_History
 from appointment.models import Appointment, Appointment_History
 from core.validators import is_genuine_image, MAX_UPLOAD_SIZE
@@ -101,3 +101,10 @@ def upload_photo(request):
         profile.save()
 
     return render(request, 'users/_avatar.html', {'profile': profile})
+
+
+def short_redirect(request, code):
+    """Public: resolve a shortened link (e.g. the fallback link in the
+    verification email) and redirect to its real target."""
+    link = get_object_or_404(ShortLink, code=code)
+    return redirect(link.target_url)

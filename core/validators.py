@@ -1,6 +1,37 @@
+import re
+
 from PIL import Image, UnidentifiedImageError
 
 MAX_UPLOAD_SIZE = 8 * 1024 * 1024  # 8 MB
+
+# Punctuation allowed in a password — excludes quotes/backslash/backtick, which
+# cause the most trouble round-tripping through forms, logs, and shells.
+PASSWORD_SPECIAL_CHARS = '!@#$%^&*()-_=+[]{};:,.?'
+PASSWORD_MIN_LENGTH = 8
+PASSWORD_MAX_LENGTH = 15
+_PASSWORD_ALLOWED_RE = re.compile(r'^[A-Za-z0-9' + re.escape(PASSWORD_SPECIAL_CHARS) + r']+$')
+
+
+def validate_strong_password(password):
+    """
+    Return a list of error messages for a password that doesn't meet the site's
+    strength rules (8-15 chars, at least one lowercase/uppercase/digit/special
+    char, no characters outside the allowed set). Empty list means it's valid.
+    """
+    errors = []
+    if not (PASSWORD_MIN_LENGTH <= len(password) <= PASSWORD_MAX_LENGTH):
+        errors.append(f'Password must be {PASSWORD_MIN_LENGTH}-{PASSWORD_MAX_LENGTH} characters long.')
+    if not re.search(r'[a-z]', password):
+        errors.append('Password must contain at least one lowercase letter.')
+    if not re.search(r'[A-Z]', password):
+        errors.append('Password must contain at least one uppercase letter.')
+    if not re.search(r'[0-9]', password):
+        errors.append('Password must contain at least one number.')
+    if not any(c in PASSWORD_SPECIAL_CHARS for c in password):
+        errors.append(f'Password must contain at least one special character ({PASSWORD_SPECIAL_CHARS}).')
+    if not _PASSWORD_ALLOWED_RE.match(password):
+        errors.append('Password contains a character that isn\'t allowed.')
+    return errors
 
 # Magic-byte signatures for the document types agents are allowed to upload
 # as a licence document. Checking bytes (not the filename extension) stops a

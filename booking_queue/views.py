@@ -12,7 +12,7 @@ from booking.models import Booking, Booking_History
 from appointment.models import Appointment, Appointment_History, generate_secret_code
 from payment.models import Payment
 from users.models import Agent
-from core.validators import is_genuine_image, is_safe_document, MAX_UPLOAD_SIZE
+from core.validators import is_genuine_image, is_safe_document, MAX_UPLOAD_SIZE, validate_strong_password
 
 
 def staff_required(user):
@@ -994,6 +994,14 @@ def toggle_user_active(request, user_id):
 
 @login_required(login_url='/login/')
 @user_passes_test(admin_required, login_url='/login/')
+def promote_to_staff_confirm(request, user_id):
+    """HTMX: return the confirmation modal partial for promoting a client to staff."""
+    target = get_object_or_404(User, id=user_id)
+    return render(request, 'booking_queue/_promote_staff_confirm.html', {'target': target})
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_required, login_url='/login/')
 def promote_to_staff(request, user_id):
     """Admin: promote an existing client to a staff account."""
     if request.method != 'POST':
@@ -1001,6 +1009,9 @@ def promote_to_staff(request, user_id):
     target = get_object_or_404(User, id=user_id)
     if target.is_staff or target.is_superuser or hasattr(target, 'agent'):
         messages.error(request, f'{target.get_full_name()} is already staff or an agent.')
+        return redirect('create_user')
+    if not getattr(getattr(target, 'profile', None), 'email_verified', False):
+        messages.error(request, f'{target.get_full_name()} must verify their email before being made staff.')
         return redirect('create_user')
     target.is_staff = True
     target.save()
@@ -1013,6 +1024,17 @@ def promote_to_staff(request, user_id):
 def promote_to_agent_confirm(request, user_id):
     """HTMX: return the agent-details modal partial for promoting a client to an agent."""
     target = get_object_or_404(User, id=user_id)
+    if not getattr(getattr(target, 'profile', None), 'email_verified', False):
+        return HttpResponse(
+            '<div style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9000;'
+            'display:flex;align-items:center;justify-content:center;padding:1rem;" '
+            'onclick="this.remove()">'
+            '<div style="background:#fff;border-radius:1.25rem;box-shadow:0 8px 40px rgba(0,0,0,0.18);'
+            'width:100%;max-width:24rem;padding:2rem;text-align:center;">'
+            f'<p style="font-size:0.9rem;color:#374151;margin:0;">'
+            f'{target.get_full_name()} must verify their email before being made an agent.</p>'
+            '</div></div>'
+        )
     return render(request, 'booking_queue/_promote_agent_confirm.html', {'target': target})
 
 
@@ -1028,6 +1050,9 @@ def promote_to_agent(request, user_id):
 
     if target.is_staff or target.is_superuser or hasattr(target, 'agent'):
         messages.error(request, f'{target.get_full_name()} is already staff or an agent.')
+        return redirect('create_user')
+    if not getattr(getattr(target, 'profile', None), 'email_verified', False):
+        messages.error(request, f'{target.get_full_name()} must verify their email before being made an agent.')
         return redirect('create_user')
 
     agent_id                  = request.POST.get('agent_id', '').strip()
@@ -1122,8 +1147,8 @@ def create_user(request):
     # ── Common validation ──
     if not all([first_name, last_name, email, password]):
         errors.append('First name, last name, email and password are required.')
-    if not errors and len(password) < 8:
-        errors.append('Password must be at least 8 characters.')
+    if not errors:
+        errors.extend(validate_strong_password(password))
     if not errors and User.objects.filter(email=email).exists():
         errors.append(f'A user with email "{email}" already exists.')
 

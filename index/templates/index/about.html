@@ -13,17 +13,12 @@
     transition: transform 0.2s, box-shadow 0.2s;
   }
   .founder-card:hover { transform: translateY(-4px); box-shadow: 0 12px 36px rgba(0,0,0,0.12); }
-  .value-chip {
-    display: flex; align-items: flex-start; gap: 0.75rem;
-    padding: 1.25rem; background: #f8fafc;
-    border-radius: 0.875rem; border-left: 4px solid #0f766e;
-  }
 </style>
 
 <!-- Hero Banner -->
 <div style="background:linear-gradient(135deg,#0a1e3c 0%,#0f4c75 60%,#0f766e 100%);padding:5rem 1.5rem 4rem;">
   <div class="about-section" style="text-align:center;">
-    <span style="display:inline-block;padding:0.3rem 1rem;background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.85);font-size:0.75rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;border-radius:9999px;margin-bottom:1.25rem;border:1px solid rgba(255,255,255,0.2);">Our Story</span>
+    <!-- <span style="display:inline-block;padding:0.3rem 1rem;background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.85);font-size:0.75rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;border-radius:9999px;margin-bottom:1.25rem;border:1px solid rgba(255,255,255,0.2);">Our Story</span> -->
     <h1 style="font-size:clamp(1.8rem,4vw,3rem);font-weight:800;color:#fff;line-height:1.15;margin-bottom:1.25rem;">
       Helping Newcomers Build a<br>Successful Life in Canada
     </h1>
@@ -49,22 +44,6 @@
           What makes us different is that our services are built not only on professional expertise, but also on <strong style="color:#1e3a5f;">lived experience</strong>. Every member of our founding team has experienced the uncertainty, challenges, and opportunities that come with moving to a new country. We understand the journey because we have lived it ourselves.
         </p>
       </div>
-
-      <!-- Stat tiles -->
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:0.5rem;">
-        <div style="text-align:center;padding:1.5rem 1rem;background:#fff;border-radius:1rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
-          <div style="font-size:2rem;font-weight:800;color:#0f766e;">4</div>
-          <div style="font-size:0.8rem;color:#6b7280;font-weight:600;margin-top:0.25rem;">Co-Founders</div>
-        </div>
-        <div style="text-align:center;padding:1.5rem 1rem;background:#fff;border-radius:1rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
-          <div style="font-size:2rem;font-weight:800;color:#0f766e;">NB</div>
-          <div style="font-size:0.8rem;color:#6b7280;font-weight:600;margin-top:0.25rem;">New Brunswick</div>
-        </div>
-        <div style="text-align:center;padding:1.5rem 1rem;background:#fff;border-radius:1rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
-          <div style="font-size:2rem;font-weight:800;color:#0f766e;">1st</div>
-          <div style="font-size:0.8rem;color:#6b7280;font-weight:600;margin-top:0.25rem;">Day Support</div>
-        </div>
-      </div>
     </div>
   </div>
 </div>
@@ -72,10 +51,7 @@
 <!-- Our Story -->
 <div style="padding:4rem 1.5rem;background:#fff;">
   <div class="about-section">
-    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2rem;">
-      <div style="width:3rem;height:3px;background:#0f766e;border-radius:9999px;"></div>
-      <h2 style="font-size:1.5rem;font-weight:800;color:#1e3a5f;margin:0;">Our Story</h2>
-    </div>
+    <h2 style="font-size:1.5rem;font-weight:800;color:#1e3a5f;margin:0 0 2rem;">Our Story</h2>
     <p style="color:#4b5563;line-height:1.8;margin-bottom:1rem;">
       The idea for De'Assist was born from a shared realization among our founders.
     </p>
@@ -100,6 +76,7 @@
 </div>
 
 <!-- Leadership Team -->
+ {% comment %}
 <div style="padding:4rem 1.5rem;background:#f8fafc;">
   <div style="max-width:72rem;margin:0 auto;">
     <div style="text-align:center;margin-bottom:3rem;">
@@ -108,7 +85,7 @@
         <h2 style="font-size:1.5rem;font-weight:800;color:#1e3a5f;margin:0;">Meet Our Leadership Team</h2>
         <div style="width:2.5rem;height:3px;background:#0f766e;border-radius:9999px;"></div>
       </div>
-      <p style="color:#6b7280;font-size:0.9rem;">The people behind De'Assist — each with a story not unlike yours.</p>
+      <p style="color:#6b7280;font-size:0.9rem;">The people behind De'Assist, each with a story not unlike yours.</p>
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1.75rem;">
@@ -166,7 +143,7 @@
           <h3 style="font-size:1rem;font-weight:800;color:#1e3a5f;margin:0 0 0.25rem;">Inibehe</h3>
           <p style="font-size:0.75rem;font-weight:700;color:#0f766e;margin:0 0 0.75rem;text-transform:uppercase;letter-spacing:0.05em;">Co-Founder & COO</p>
           <p style="font-size:0.8rem;color:#6b7280;line-height:1.6;margin:0;">
-            PMP-certified engineer with 15+ years in large-scale project delivery across manufacturing, energy &amp; infrastructure. Project Coordinator at NB Power.
+            PMP-certified engineer with 15+ years in large-scale project delivery across manufacturing, energy &amp; infrastructure. Project Coordinator.
           </p>
         </div>
       </div>
@@ -192,29 +169,24 @@
 
     </div>
   </div>
-</div>
+</div> {% endcomment %}
 
 <!-- Why We Exist -->
 <div style="padding:4rem 1.5rem;background:#fff;">
   <div class="about-section">
-    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2rem;">
-      <div style="width:3rem;height:3px;background:#0f766e;border-radius:9999px;"></div>
-      <h2 style="font-size:1.5rem;font-weight:800;color:#1e3a5f;margin:0;">Why We Exist</h2>
-    </div>
+    <h2 style="font-size:1.5rem;font-weight:800;color:#1e3a5f;margin:0 0 2rem;">Why We Exist</h2>
     <p style="color:#4b5563;line-height:1.8;margin-bottom:1.25rem;">
       We know that arriving in a new country is about much more than completing paperwork.
     </p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:0.875rem;margin-bottom:1.5rem;">
-      {% for item in "Finding safe housing,Understanding healthcare,Opening bank accounts,Securing employment,Enrolling children in school,Learning public transportation,Building social connections,Adapting to a new way of life" %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:1rem;margin-bottom:1.5rem;">
+      {% for item in why_we_exist_items %}
+      <div style="display:flex;align-items:center;gap:0.75rem;padding:1rem 1.1rem;background:#fff;border-radius:0.875rem;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+        <span style="width:1.75rem;height:1.75rem;border-radius:9999px;background:#f0fdf4;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="#0f766e" viewBox="0 0 16 16"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+        </span>
+        <span style="font-size:0.8rem;color:#1e3a5f;font-weight:600;">{{ item }}</span>
+      </div>
       {% endfor %}
-      <div style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;background:#f0fdf4;border-radius:0.75rem;border:1px solid #d1fae5;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#0f766e" viewBox="0 0 16 16" style="flex-shrink:0;"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg><span style="font-size:0.8rem;color:#1e3a5f;font-weight:600;">Finding safe housing</span></div>
-      <div style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;background:#f0fdf4;border-radius:0.75rem;border:1px solid #d1fae5;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#0f766e" viewBox="0 0 16 16" style="flex-shrink:0;"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg><span style="font-size:0.8rem;color:#1e3a5f;font-weight:600;">Understanding healthcare</span></div>
-      <div style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;background:#f0fdf4;border-radius:0.75rem;border:1px solid #d1fae5;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#0f766e" viewBox="0 0 16 16" style="flex-shrink:0;"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg><span style="font-size:0.8rem;color:#1e3a5f;font-weight:600;">Opening bank accounts</span></div>
-      <div style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;background:#f0fdf4;border-radius:0.75rem;border:1px solid #d1fae5;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#0f766e" viewBox="0 0 16 16" style="flex-shrink:0;"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg><span style="font-size:0.8rem;color:#1e3a5f;font-weight:600;">Securing employment</span></div>
-      <div style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;background:#f0fdf4;border-radius:0.75rem;border:1px solid #d1fae5;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#0f766e" viewBox="0 0 16 16" style="flex-shrink:0;"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg><span style="font-size:0.8rem;color:#1e3a5f;font-weight:600;">Enrolling children in school</span></div>
-      <div style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;background:#f0fdf4;border-radius:0.75rem;border:1px solid #d1fae5;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#0f766e" viewBox="0 0 16 16" style="flex-shrink:0;"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg><span style="font-size:0.8rem;color:#1e3a5f;font-weight:600;">Learning public transportation</span></div>
-      <div style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;background:#f0fdf4;border-radius:0.75rem;border:1px solid #d1fae5;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#0f766e" viewBox="0 0 16 16" style="flex-shrink:0;"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg><span style="font-size:0.8rem;color:#1e3a5f;font-weight:600;">Building social connections</span></div>
-      <div style="display:flex;align-items:center;gap:0.6rem;padding:0.75rem 1rem;background:#f0fdf4;border-radius:0.75rem;border:1px solid #d1fae5;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="#0f766e" viewBox="0 0 16 16" style="flex-shrink:0;"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg><span style="font-size:0.8rem;color:#1e3a5f;font-weight:600;">Adapting to a new way of life</span></div>
     </div>
     <p style="color:#4b5563;line-height:1.8;">
       Without the right support, these challenges can delay integration, create unnecessary financial hardship, and negatively affect both newcomers and the communities they hope to join. We believe every newcomer deserves access to trusted guidance from people who genuinely understand the journey. <strong style="color:#1e3a5f;">That belief drives everything we do.</strong>
@@ -225,10 +197,7 @@
 <!-- Guiding Principles -->
 <div style="padding:4rem 1.5rem;background:#f8fafc;">
   <div class="about-section">
-    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2.5rem;">
-      <div style="width:3rem;height:3px;background:#0f766e;border-radius:9999px;"></div>
-      <h2 style="font-size:1.5rem;font-weight:800;color:#1e3a5f;margin:0;">Our Guiding Principles</h2>
-    </div>
+    <h2 style="font-size:1.5rem;font-weight:800;color:#1e3a5f;margin:0 0 2.5rem;">Our Guiding Principles</h2>
 
     <!-- Mission & Vision -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.5rem;margin-bottom:2rem;">
@@ -248,39 +217,44 @@
 
     <!-- Core Values -->
     <h3 style="font-size:0.95rem;font-weight:800;color:#1e3a5f;margin:0 0 1rem;">Core Values</h3>
-    <div style="display:flex;flex-direction:column;gap:0.75rem;">
-      <div class="value-chip">
-        <strong style="color:#1e3a5f;font-size:0.875rem;min-width:6rem;">Empathy</strong>
-        <span style="color:#6b7280;font-size:0.8rem;">We listen deeply and serve with compassion.</span>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1.25rem;">
+      <div style="background:#fff;border-radius:1rem;padding:1.75rem 1.5rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);text-align:center;">
+        <div style="width:3rem;height:3rem;margin:0 auto 0.875rem;background:#f0fdfa;border-radius:9999px;display:flex;align-items:center;justify-content:center;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="#0f766e" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/></svg>
+        </div>
+        <h4 style="font-size:0.9rem;font-weight:800;color:#1e3a5f;margin:0 0 0.4rem;">Empathy</h4>
+        <p style="color:#6b7280;font-size:0.8rem;line-height:1.6;margin:0;">We listen deeply and serve with compassion.</p>
       </div>
-      <div class="value-chip">
-        <strong style="color:#1e3a5f;font-size:0.875rem;min-width:6rem;">Connection</strong>
-        <span style="color:#6b7280;font-size:0.8rem;">We nurture relationships that bring joy and reduce loneliness.</span>
+      <div style="background:#fff;border-radius:1rem;padding:1.75rem 1.5rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);text-align:center;">
+        <div style="width:3rem;height:3rem;margin:0 auto 0.875rem;background:#eff6ff;border-radius:9999px;display:flex;align-items:center;justify-content:center;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="#1d4ed8" viewBox="0 0 16 16"><path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-5.784 6A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216ZM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg>
+        </div>
+        <h4 style="font-size:0.9rem;font-weight:800;color:#1e3a5f;margin:0 0 0.4rem;">Connection</h4>
+        <p style="color:#6b7280;font-size:0.8rem;line-height:1.6;margin:0;">We nurture relationships that bring joy and reduce loneliness.</p>
       </div>
-      <div class="value-chip">
-        <strong style="color:#1e3a5f;font-size:0.875rem;min-width:6rem;">Integrity</strong>
-        <span style="color:#6b7280;font-size:0.8rem;">We operate with transparency, trust, and reliability.</span>
+      <div style="background:#fff;border-radius:1rem;padding:1.75rem 1.5rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);text-align:center;">
+        <div style="width:3rem;height:3rem;margin:0 auto 0.875rem;background:#f5f3ff;border-radius:9999px;display:flex;align-items:center;justify-content:center;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="#7c3aed" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M5.338 1.59a61.44 61.44 0 0 0-2.837.856.481.481 0 0 0-.328.39c-.554 4.157.726 7.19 2.253 9.188a10.725 10.725 0 0 0 2.287 2.233c.346.244.652.42.893.533.12.057.218.095.293.118a.55.55 0 0 0 .101.025.615.615 0 0 0 .1-.025c.076-.023.174-.061.294-.118.24-.113.547-.29.893-.533a10.726 10.726 0 0 0 2.287-2.233c1.527-1.997 2.807-5.031 2.253-9.188a.48.48 0 0 0-.328-.39c-.651-.213-1.75-.56-2.837-.855C9.552 1.29 8.531 1.067 8 1.067c-.53 0-1.552.223-2.662.524ZM5.072.56C6.157.265 7.31 0 8 0s1.843.265 2.928.56c1.11.3 2.229.655 2.887.87a1.54 1.54 0 0 1 1.044 1.262c.596 4.477-.787 7.795-2.465 9.99a11.775 11.775 0 0 1-2.517 2.453 7.159 7.159 0 0 1-1.048.625c-.28.132-.581.24-.829.24s-.548-.108-.829-.24a7.158 7.158 0 0 1-1.048-.625 11.777 11.777 0 0 1-2.517-2.453C1.928 10.487.545 7.169 1.141 2.692A1.54 1.54 0 0 1 2.185 1.43 62.456 62.456 0 0 1 5.072.56Z"/><path d="M10.854 5.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793l2.646-2.647a.5.5 0 0 1 .708 0z"/></svg>
+        </div>
+        <h4 style="font-size:0.9rem;font-weight:800;color:#1e3a5f;margin:0 0 0.4rem;">Integrity</h4>
+        <p style="color:#6b7280;font-size:0.8rem;line-height:1.6;margin:0;">We operate with transparency, trust, and reliability.</p>
       </div>
     </div>
   </div>
 </div>
 
 <!-- Our Promise -->
-<div style="padding:4rem 1.5rem;background:linear-gradient(135deg,#0a1e3c 0%,#0f4c75 60%,#0f766e 100%);text-align:center;">
+<div style="padding:4.5rem 1.5rem;background:linear-gradient(135deg,#0a1e3c 0%,#0f4c75 60%,#0f766e 100%);text-align:center;">
   <div class="about-section">
-    <div style="width:3.5rem;height:3.5rem;background:rgba(255,255,255,0.12);border-radius:9999px;display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;border:2px solid rgba(255,255,255,0.25);">
-      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="rgba(255,255,255,0.85)" viewBox="0 0 16 16">
-        <path d="M8 1a2.5 2.5 0 0 1 2.5 2.5V4h-5v-.5A2.5 2.5 0 0 1 8 1zm3.5 3v-.5a3.5 3.5 0 1 0-7 0V4H1v10h14V4h-3.5zM2 5h12v8H2V5z"/>
-      </svg>
-    </div>
-    <h2 style="font-size:1.75rem;font-weight:800;color:#fff;margin:0 0 1.25rem;">Our Promise</h2>
-    <p style="color:rgba(255,255,255,0.8);line-height:1.8;max-width:38rem;margin:0 auto 1rem;">
+    <span style="display:inline-block;padding:0.3rem 1rem;background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.85);font-size:0.7rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;border-radius:9999px;margin-bottom:1.25rem;border:1px solid rgba(255,255,255,0.2);">Our Promise</span>
+    <p style="color:rgba(255,255,255,0.8);line-height:1.8;font-size:0.95rem;max-width:36rem;margin:0 auto 1.5rem;">
       Whether you are arriving as an international student, skilled worker, permanent resident, or family, DeAssist is committed to walking alongside you from your first day in Canada.
     </p>
-    <p style="color:rgba(255,255,255,0.9);font-weight:700;font-size:1rem;margin:0 0 2rem;">
-      We are more than a settlement service — we are your trusted partner in building a successful future.
+    <p style="color:#fff;font-weight:700;font-size:1.15rem;line-height:1.6;max-width:32rem;margin:0 auto 2rem;">
+      We are more than a settlement service, we are your trusted partner in building a successful future.
     </p>
-    <p style="color:rgba(255,255,255,0.7);font-size:1.1rem;font-style:italic;margin:0;">Welcome to Canada. Welcome home.</p>
+    <div style="width:2.5rem;height:2px;background:rgba(255,255,255,0.3);margin:0 auto 1.5rem;"></div>
+    <p style="color:#fff;font-size:1.3rem;font-weight:800;letter-spacing:0.02em;margin:0;">Welcome to Canada. Welcome home.</p>
   </div>
 </div>
 

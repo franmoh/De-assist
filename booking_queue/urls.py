@@ -15,6 +15,7 @@ urlpatterns = [
     path('manage-users/toggle/<int:user_id>/',         views.toggle_user_active,  name='toggle_user_active'),
     path('manage-users/toggle-confirm/<int:user_id>/', views.toggle_user_confirm, name='toggle_user_confirm'),
     path('manage-users/promote-staff/<int:user_id>/',        views.promote_to_staff,         name='promote_to_staff'),
+    path('manage-users/promote-staff-confirm/<int:user_id>/', views.promote_to_staff_confirm, name='promote_to_staff_confirm'),
     path('manage-users/promote-agent/<int:user_id>/',        views.promote_to_agent,         name='promote_to_agent'),
     path('manage-users/promote-agent-confirm/<int:user_id>/', views.promote_to_agent_confirm, name='promote_to_agent_confirm'),
     path('manage-users/search/',                       views.manage_users_search, name='manage_users_search'),
