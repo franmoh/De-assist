@@ -74,6 +74,12 @@
             <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">Submitted</p>
             <p style="font-size:0.78rem;color:#1e3a5f;margin:0;">{{ booking.created_at|date:"M j, Y · g:i A" }}</p>
           </div>
+          {% if booking.payment.user_confirmed_payment and booking.booking_status != 'Cancelled' %}
+          <div>
+            <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">Payment</p>
+            <span class="nav-pill nav-pill-emerald" style="cursor:default;height:1.6rem;padding:0 0.7rem;font-size:0.62rem;">Client Confirmed</span>
+          </div>
+          {% endif %}
         </div>
 
         <!-- Passengers, Luggage & Vehicle -->
@@ -87,9 +93,6 @@
         <div class="flex items-center gap-2 flex-wrap mb-3">
           {% if booking.payment %}
             {% if booking.payment.user_confirmed_payment and booking.booking_status != 'Cancelled' %}
-              <span class="nav-pill nav-pill-emerald" style="cursor:default;">
-                Client Confirmed
-              </span>
               {% if booking.payment.proof_of_payment %}
                 <a href="{{ booking.payment.proof_of_payment.url }}" target="_blank"
                    id="proof-link-{{ panel_id }}-{{ booking.id }}"
@@ -130,17 +133,29 @@
         </div>
 
         <!-- Action buttons -->
-        <div class="flex gap-2 flex-wrap items-center">
+        <div class="flex justify-end gap-2 flex-wrap items-center pt-3 mt-1 border-t border-gray-100">
+          {% if booking.has_client_edits %}
+            {% if request.user.is_staff or request.user.is_superuser %}
+            <button type="button"
+                    hx-get="{% url 'booking_change_log' booking.id %}"
+                    hx-target="#agent-modal-container"
+                    hx-swap="innerHTML"
+                    class="nav-pill nav-pill-gray mr-auto" style="cursor:pointer;background:transparent;">
+              View Changes
+            </button>
+            {% endif %}
+          {% endif %}
+
           {% if booking.booking_status == 'Pending' %}
             {% if booking.payment.user_confirmed_payment %}
+              <label for="{{ panel_id }}-dispute-{{ booking.id }}"
+                 class="nav-pill nav-pill-amber" style="cursor:pointer;">
+                Dispute Payment
+              </label>
               <label for="{{ panel_id }}-confirm-{{ booking.id }}"
                  class="nav-pill nav-pill-solid" style="cursor:pointer;"
                  {% if booking.payment.proof_of_payment %}onclick="return requireProofViewed({{ booking.id }}, event)"{% endif %}>
                 Confirm Payment
-              </label>
-              <label for="{{ panel_id }}-dispute-{{ booking.id }}"
-                 class="nav-pill nav-pill-amber" style="cursor:pointer;">
-                Dispute Payment
               </label>
             {% else %}
               <span class="nav-pill nav-pill-disabled" title="Awaiting client payment submission">
@@ -154,18 +169,6 @@
                class="nav-pill nav-pill-blue" style="cursor:pointer;">
               Reassign Agent
             </label>
-          {% endif %}
-
-          {% if booking.has_client_edits %}
-            {% if request.user.is_staff or request.user.is_superuser %}
-            <button type="button"
-                    hx-get="{% url 'booking_change_log' booking.id %}"
-                    hx-target="#agent-modal-container"
-                    hx-swap="innerHTML"
-                    class="nav-pill nav-pill-gray ml-auto" style="cursor:pointer;background:transparent;">
-              View Changes
-            </button>
-            {% endif %}
           {% endif %}
         </div>
       </div><!-- /exp-body -->
