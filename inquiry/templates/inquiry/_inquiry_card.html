@@ -26,7 +26,7 @@
         <span class="text-xs font-semibold px-2 py-0.5 rounded-full
           {% if inquiry.subject == 'booking' %}bg-teal-50 text-teal-700
           {% elif inquiry.subject == 'modify' %}bg-yellow-50 text-yellow-700
-          {% elif inquiry.subject == 'corporate' %}bg-blue-50 text-blue-700
+          {% elif inquiry.subject == 'delay' %}bg-blue-50 text-blue-700
           {% else %}bg-gray-100 text-gray-600{% endif %}">
           {{ inquiry.get_subject_display }}
         </span>

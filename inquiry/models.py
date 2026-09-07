@@ -1,3 +1,4 @@
+from django.core.validators import MaxLengthValidator
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -12,7 +13,7 @@ class Inquiry(models.Model):
     SUBJECT_CHOICES = [
         ('booking',   'New Booking Enquiry'),
         ('modify',    'Modify / Cancel Booking'),
-        ('corporate', 'Corporate Account'),
+        ('delay',     'Flight Delay'),
         ('other',     'Other'),
     ]
 
@@ -20,7 +21,7 @@ class Inquiry(models.Model):
     last_name   = models.CharField(max_length=50)
     email       = models.EmailField()
     subject     = models.CharField(max_length=20, choices=SUBJECT_CHOICES, default='other')
-    message     = models.TextField()
+    message     = models.TextField(validators=[MaxLengthValidator(500)])
     status      = models.CharField(max_length=10, choices=STATUS_CHOICES, default='Open')
     created_at  = models.DateTimeField(auto_now_add=True)
     updated_at  = models.DateTimeField(auto_now=True)

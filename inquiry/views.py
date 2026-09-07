@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
@@ -32,7 +33,10 @@ def submit_inquiry(request):
             messages.error(request, 'Please fill in all required fields.')
             return redirect('index')
 
-        inquiry = Inquiry.objects.create(
+        if subject not in dict(Inquiry.SUBJECT_CHOICES):
+            subject = 'other'
+
+        inquiry = Inquiry(
             first_name=first_name,
             last_name=last_name,
             email=email,
@@ -41,6 +45,12 @@ def submit_inquiry(request):
             status='Open',
             user=request.user if request.user.is_authenticated else None,
         )
+        try:
+            inquiry.full_clean()
+        except ValidationError:
+            messages.error(request, 'Please check your details and try again.')
+            return redirect('index')
+        inquiry.save()
         from core.emails import send_inquiry_admin_notice
         send_inquiry_admin_notice(inquiry)
         messages.success(request, "Thanks for reaching out! We'll get back to you shortly.")

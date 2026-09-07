@@ -5,15 +5,6 @@
 
 {% block head_extra %}
 <style>
-  /* ── CSS-only edit-profile toggle ── */
-  #edit-toggle { display: none; }
-  #profile-edit   { display: none; }
-  #btn-cancel-edit { display: none; }
-  #edit-toggle:checked ~ .profile-wrap #profile-display  { display: none; }
-  #edit-toggle:checked ~ .profile-wrap #profile-edit     { display: flex; }
-  #edit-toggle:checked ~ .profile-wrap #btn-edit-profile { display: none; }
-  #edit-toggle:checked ~ .profile-wrap #btn-cancel-edit  { display: block; }
-
   /* ── Hover-to-change avatar ── */
   #avatar-block label:hover .avatar-hover-label { opacity: 1; }
 
@@ -77,7 +68,6 @@
   <div class="max-w-7xl mx-auto px-6 pt-6 pb-10">
 
     <!-- Checkbox MUST be a direct sibling of .profile-wrap for CSS ~ to work -->
-    <input type="checkbox" id="edit-toggle">
     <input type="checkbox" id="profile-toggle">
 
     {% if not user.is_staff and not user.is_superuser and not user.agent %}
@@ -104,7 +94,7 @@
         <!-- ── DISPLAY MODE ── -->
         <div id="profile-display" class="flex flex-col gap-4">
 
-          <!-- Avatar card -->
+          <!-- Profile card (avatar + account details combined) -->
           <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6 flex flex-col items-center text-center gap-3">
             {% include 'users/_avatar.html' %}
             <div>
@@ -129,11 +119,11 @@
               {% else %}Client{% endif %}
             </span>
 
-            <!-- Edit Profile trigger -->
-            <label for="edit-toggle" id="btn-edit-profile"
-               class="mt-2 w-full text-center py-2 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-lg transition-colors text-sm cursor-pointer block">
+            <!-- Edit Profile — disabled: phone/WhatsApp/country/DOB are no longer collected -->
+            <span id="btn-edit-profile" title="Editing is temporarily unavailable"
+               class="mt-2 w-full text-center py-2 bg-gray-100 text-gray-400 font-semibold rounded-lg text-sm cursor-not-allowed block select-none">
               Edit Profile
-            </label>
+            </span>
 
             <!-- Sign out — mobile-only: the docked tab bar (desktop nav's Logout
                  button isn't shown there) has no logout tab, so this is the only
@@ -143,10 +133,9 @@
                style="display:none;" id="btn-mobile-signout">
               Sign Out
             </a>
-          </div>
 
-          <!-- Account details card -->
-          <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6 flex flex-col gap-4">
+            <!-- Account details -->
+            <div class="w-full flex flex-col gap-4 text-left mt-2 pt-4 border-t border-gray-100">
             <h3 class="text-xs font-bold text-gray-900 uppercase tracking-widest">Account Details</h3>
             <div class="flex flex-col gap-1">
               <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">First Name</span>
@@ -168,20 +157,6 @@
               <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Last Login</span>
               <span class="text-gray-800 font-medium text-sm">{{ user.last_login|date:"M j, Y"|default:"—" }}</span>
             </div>
-            {% if user.is_staff or user.is_superuser or user.agent %}
-            <div class="flex flex-col gap-1">
-              <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Phone</span>
-              <span class="text-gray-800 font-medium text-sm">{{ profile.phone_number|default:"—" }}</span>
-            </div>
-            <div class="flex flex-col gap-1">
-              <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">WhatsApp</span>
-              <span class="text-gray-800 font-medium text-sm">{{ profile.whatsapp_number|default:"—" }}</span>
-            </div>
-            <div class="flex flex-col gap-1">
-              <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Country</span>
-              <span class="text-gray-800 font-medium text-sm">{{ profile.country|default:"—" }}</span>
-            </div>
-            {% endif %}
             <div class="flex flex-col gap-1">
               <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Status</span>
               {% if user.is_active %}
@@ -190,113 +165,11 @@
                 <span class="text-red-500 font-semibold text-sm">Inactive</span>
               {% endif %}
             </div>
+            </div>
           </div>
 
         </div>
         <!-- ── END DISPLAY MODE ── -->
-
-        <!-- ── EDIT MODE ── -->
-        <div id="profile-edit" class="flex-col gap-4">
-
-          <form method="POST" enctype="multipart/form-data"
-                class="bg-white rounded-2xl shadow-md border border-gray-100 p-6 flex flex-col items-center gap-4">
-            {% csrf_token %}
-
-            <!-- Clickable avatar photo upload -->
-            <div class="flex flex-col items-center gap-1.5">
-              <input type="file" id="photo-upload-input" name="profile_picture" accept="image/*"
-                     class="hidden" onchange="previewPhoto(this)">
-              <div class="relative w-24 h-24 cursor-pointer group" onclick="document.getElementById('photo-upload-input').click()">
-                <img id="photo-preview"
-                     src="{% if profile.profile_picture %}{{ profile.profile_picture.url }}{% endif %}"
-                     alt="Profile photo"
-                     class="w-24 h-24 rounded-full object-cover border-4 border-teal-600{% if not profile.profile_picture %} hidden{% endif %}">
-                <div id="photo-initials"
-                     class="w-24 h-24 rounded-full bg-teal-700 flex items-center justify-center text-white text-3xl font-bold border-4 border-teal-600{% if profile.profile_picture %} hidden{% endif %}">
-                  {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
-                </div>
-                <div class="absolute inset-0 rounded-full bg-black bg-opacity-40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="white" viewBox="0 0 16 16">
-                    <path d="M10.5 8.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>
-                    <path d="M2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4H2zm.5 2a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1zm9 2.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z"/>
-                  </svg>
-                </div>
-              </div>
-              <span class="text-xs text-gray-400">Click photo to change</span>
-            </div>
-
-            <script>
-              function previewPhoto(input) {
-                if (!input.files || !input.files[0]) return;
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                  const preview = document.getElementById('photo-preview');
-                  const initials = document.getElementById('photo-initials');
-                  preview.src = e.target.result;
-                  preview.classList.remove('hidden');
-                  if (initials) initials.classList.add('hidden');
-                };
-                reader.readAsDataURL(input.files[0]);
-              }
-            </script>
-
-            <!-- Read-only: first name, last name, email -->
-            <div class="w-full flex flex-col gap-1">
-              <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">First Name</span>
-              <p class="text-sm text-gray-500 px-3 py-2 bg-gray-50 rounded-xl border border-gray-100">{{ user.first_name }}</p>
-            </div>
-            <div class="w-full flex flex-col gap-1">
-              <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Last Name</span>
-              <p class="text-sm text-gray-500 px-3 py-2 bg-gray-50 rounded-xl border border-gray-100">{{ user.last_name }}</p>
-            </div>
-            <div class="w-full flex flex-col gap-1">
-              <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Email</span>
-              <p class="text-sm text-gray-500 px-3 py-2 bg-gray-50 rounded-xl border border-gray-100 break-all">{{ user.email }}</p>
-            </div>
-
-            <!-- Editable profile fields -->
-            <div class="w-full flex flex-col gap-1">
-              <label for="phone_number" class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Phone Number</label>
-              <input type="tel" id="phone_number" name="phone_number"
-                     value="{{ profile.phone_number|default:'' }}"
-                     placeholder="+1 234 567 8900"
-                     class="w-full text-sm text-gray-700 border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-            </div>
-            <div class="w-full flex flex-col gap-1">
-              <label for="whatsapp_number" class="text-xs text-gray-400 font-semibold uppercase tracking-widest">WhatsApp Number</label>
-              <input type="tel" id="whatsapp_number" name="whatsapp_number"
-                     value="{{ profile.whatsapp_number|default:'' }}"
-                     placeholder="+1 234 567 8900"
-                     class="w-full text-sm text-gray-700 border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-            </div>
-            <div class="w-full flex flex-col gap-1">
-              <label for="country" class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Country</label>
-              <input type="text" id="country" name="country"
-                     value="{{ profile.country|default:'' }}"
-                     placeholder="e.g. South Africa"
-                     class="w-full text-sm text-gray-700 border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-            </div>
-            <div class="w-full flex flex-col gap-1">
-              <label for="date_of_birth" class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Date of Birth</label>
-              <input type="date" id="date_of_birth" name="date_of_birth"
-                     value="{{ profile.date_of_birth|date:'Y-m-d'|default:'' }}"
-                     class="w-full text-sm text-gray-700 border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-            </div>
-
-            <button type="submit"
-              class="w-full py-2.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-lg transition-colors text-sm">
-              Save Changes
-            </button>
-          </form>
-
-          <!-- Cancel: unchecks the checkbox -->
-          <label for="edit-toggle" id="btn-cancel-edit"
-            class="w-full text-center py-2 border-2 border-gray-300 text-gray-500 font-semibold rounded-lg hover:border-gray-400 hover:text-gray-700 transition-colors text-sm cursor-pointer mt-2">
-            Cancel
-          </label>
-
-        </div>
-        <!-- ── END EDIT MODE ── -->
 
       </div>
       <!-- ══ END SIDEBAR ══ -->
@@ -320,22 +193,25 @@
                     <p class="text-sm font-bold text-gray-900">Package: {{ booking.selected_package.name }}</p>
                     <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 tracking-widest">Booking Ref: {{ booking.booking_number }}</span>
                   </div>
-                  <p class="text-xs text-gray-500">
-                    <span class="font-medium text-gray-600">From:</span> {{ booking.country_of_origin }}
-                    &nbsp;&nbsp;
-                    <span class="font-medium text-gray-600">City:</span> {{ booking.destination.city }}, {{ booking.destination.province }}
-                  </p>
-                  <p class="text-xs text-gray-500">
-                    <span class="font-medium text-gray-600">Airport:</span> {{ booking.pickup_airport.airports_name }} ({{ booking.pickup_airport.airports_code }})
-                  </p>
-                  <p class="text-xs text-gray-500">
-                    <span class="font-medium text-gray-600">Pickup:</span> {{ booking.pickup_date_n_time|date:"M j, Y" }}
-                    &nbsp;&nbsp;
-                    <span class="font-medium text-gray-600">Time:</span> {{ booking.pickup_date_n_time|date:"g:i A" }}
-                  </p>
-                  <p class="text-xs text-gray-400">
-                    <span class="font-medium text-gray-500">Booked:</span> {{ booking.created_at|date:"M j, Y" }}
-                  </p>
+
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.5rem;margin:0.35rem 0 0.5rem;background:#fff;border:1px solid #e5e7eb;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+                    <div>
+                      <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">From / City</p>
+                      <p style="font-size:0.78rem;color:#1e3a5f;margin:0;">{{ booking.country_of_origin }} → {{ booking.destination.city }}, {{ booking.destination.province }}</p>
+                    </div>
+                    <div>
+                      <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">Airport</p>
+                      <p style="font-size:0.78rem;color:#1e3a5f;margin:0;">{{ booking.pickup_airport.airports_name }} ({{ booking.pickup_airport.airports_code }})</p>
+                    </div>
+                    <div>
+                      <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">Pickup</p>
+                      <p style="font-size:0.78rem;color:#1e3a5f;margin:0;">{{ booking.pickup_date_n_time|date:"M j, Y · g:i A" }}</p>
+                    </div>
+                    <div>
+                      <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">Booked</p>
+                      <p style="font-size:0.78rem;color:#1e3a5f;margin:0;">{{ booking.created_at|date:"M j, Y" }}</p>
+                    </div>
+                  </div>
 
                   {% include "booking/_services_summary.html" with booking=booking %}
 
@@ -416,39 +292,39 @@
 
                   <!-- Actions — Pending only -->
                   {% if booking.booking_status == 'Pending' %}
-                  <div class="mt-2 flex gap-2 flex-wrap items-center">
+                  <div class="mt-3 pt-3 border-t border-gray-200 flex justify-end gap-2 flex-wrap items-center">
+
+                    <label for="cancel-modal-{{ booking.id }}"
+                           class="nav-pill nav-pill-solid-danger" style="cursor:pointer;">
+                      Cancel
+                    </label>
+
+                    {% if not booking.payment or not booking.payment.user_confirmed_payment %}
+                    <a href="{% url 'booking' %}?edit={{ booking.id }}"
+                       class="nav-pill nav-pill-amber">
+                      Edit Booking
+                    </a>
+                    {% else %}
+                    <span class="nav-pill nav-pill-disabled" title="Editing is locked after payment is submitted">
+                      Edit Locked
+                    </span>
+                    {% endif %}
 
                     <!-- Make Payment button + modal -->
                     {% if booking.payment %}
                       {% if booking.payment.user_confirmed_payment %}
                         <!-- Already submitted -->
-                        <span class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-green-100 text-green-700 border border-green-200">
+                        <span class="nav-pill nav-pill-emerald" style="cursor:default;">
                           Awaiting Confirmation
                         </span>
                       {% else %}
                         <!-- Show Make Payment button -->
                         <label for="pay-modal-{{ booking.id }}"
-                               class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white cursor-pointer transition-colors">
+                               class="nav-pill nav-pill-solid" style="cursor:pointer;">
                           Make Payment
                         </label>
                       {% endif %}
                     {% endif %}
-
-                    {% if not booking.payment or not booking.payment.user_confirmed_payment %}
-                    <a href="{% url 'booking' %}?edit={{ booking.id }}"
-                       class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-yellow-400 text-yellow-600 hover:bg-yellow-400 hover:text-white transition-colors">
-                      Edit Booking
-                    </a>
-                    {% else %}
-                    <span class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
-                          title="Editing is locked after payment is submitted">
-                      Edit Locked
-                    </span>
-                    {% endif %}
-                    <label for="cancel-modal-{{ booking.id }}"
-                           class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-red-300 text-red-500 hover:bg-red-500 hover:text-white transition-colors cursor-pointer">
-                      Cancel
-                    </label>
                   </div>
                   {% endif %}
                 </div>
