@@ -51,29 +51,29 @@
 
       <!-- ── Expandable details ── -->
       <div class="exp-body mt-4 pt-4 border-t border-gray-100">
-        <div class="flex flex-col gap-1 text-xs text-gray-500 mb-3">
-          <p>
-            <span class="font-medium text-gray-600">Route:</span>
-            {{ booking.country_of_origin }} → {{ booking.destination.city }}, {{ booking.destination.province }}
-          </p>
-          <p>
-            <span class="font-medium text-gray-600">Airport:</span>
-            {{ booking.pickup_airport.airports_name }} ({{ booking.pickup_airport.airports_code }})
-          </p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.5rem;margin-bottom:0.75rem;background:#f8fafc;border:1px solid #e5e7eb;border-radius:0.625rem;padding:0.6rem 0.75rem;">
+          <div>
+            <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">Route</p>
+            <p style="font-size:0.78rem;color:#1e3a5f;margin:0;">{{ booking.country_of_origin }} → {{ booking.destination.city }}, {{ booking.destination.province }}</p>
+          </div>
+          <div>
+            <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">Airport</p>
+            <p style="font-size:0.78rem;color:#1e3a5f;margin:0;">{{ booking.pickup_airport.airports_name }} ({{ booking.pickup_airport.airports_code }})</p>
+          </div>
           {% if booking.dropoff_address %}
-          <p>
-            <span class="font-medium text-gray-600">Drop-off Address:</span>
-            {{ booking.dropoff_address }}
-          </p>
+          <div>
+            <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">Drop-off Address</p>
+            <p style="font-size:0.78rem;color:#1e3a5f;margin:0;">{{ booking.dropoff_address }}</p>
+          </div>
           {% endif %}
-          <p>
-            <span class="font-medium text-gray-600">Pickup:</span>
-            {{ booking.pickup_date_n_time|date:"M j, Y · g:i A" }}
-          </p>
-          <p>
-            <span class="font-medium text-gray-600">Submitted:</span>
-            {{ booking.created_at|date:"M j, Y · g:i A" }}
-          </p>
+          <div>
+            <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">Pickup</p>
+            <p style="font-size:0.78rem;color:#1e3a5f;margin:0;">{{ booking.pickup_date_n_time|date:"M j, Y · g:i A" }}</p>
+          </div>
+          <div>
+            <p style="font-size:0.62rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.15rem;">Submitted</p>
+            <p style="font-size:0.78rem;color:#1e3a5f;margin:0;">{{ booking.created_at|date:"M j, Y · g:i A" }}</p>
+          </div>
         </div>
 
         <!-- Passengers, Luggage & Vehicle -->
@@ -87,14 +87,14 @@
         <div class="flex items-center gap-2 flex-wrap mb-3">
           {% if booking.payment %}
             {% if booking.payment.user_confirmed_payment and booking.booking_status != 'Cancelled' %}
-              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+              <span class="nav-pill nav-pill-emerald" style="cursor:default;">
                 Client Confirmed
               </span>
               {% if booking.payment.proof_of_payment %}
                 <a href="{{ booking.payment.proof_of_payment.url }}" target="_blank"
                    id="proof-link-{{ panel_id }}-{{ booking.id }}"
                    onclick="markProofViewed({{ booking.id }})"
-                   class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 hover:underline">
+                   class="nav-pill nav-pill-blue">
                   View Proof
                 </a>
               {% endif %}
@@ -105,7 +105,7 @@
               </span>
             {% endif %}
             {% if booking.payment.payment_status == 'Disputed' %}
-              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+              <span class="nav-pill nav-pill-amber" style="cursor:default;">
                 Disputed — {{ booking.payment.get_dispute_reason_display }}
               </span>
               <span class="text-xs text-gray-400">
@@ -113,7 +113,7 @@
               </span>
             {% endif %}
           {% else %}
-            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">No Payment Record</span>
+            <span class="nav-pill nav-pill-gray" style="cursor:default;">No Payment Record</span>
           {% endif %}
 
           {% with appt=booking.appointment_set.first %}
@@ -122,7 +122,7 @@
                       hx-get="{% url 'agent_card' appt.agent.id %}"
                       hx-target="#agent-modal-container"
                       hx-swap="innerHTML"
-                      class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-600 hover:bg-blue-200 cursor-pointer border-0">
+                      class="nav-pill nav-pill-blue" style="cursor:pointer;">
                 Agent: {{ appt.agent.user.get_full_name }}
               </button>
             {% endif %}
@@ -134,17 +134,16 @@
           {% if booking.booking_status == 'Pending' %}
             {% if booking.payment.user_confirmed_payment %}
               <label for="{{ panel_id }}-confirm-{{ booking.id }}"
-                 class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white cursor-pointer transition-colors"
+                 class="nav-pill nav-pill-solid" style="cursor:pointer;"
                  {% if booking.payment.proof_of_payment %}onclick="return requireProofViewed({{ booking.id }}, event)"{% endif %}>
                 Confirm Payment
               </label>
               <label for="{{ panel_id }}-dispute-{{ booking.id }}"
-                 class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-amber-400 text-amber-700 hover:bg-amber-400 hover:text-white cursor-pointer transition-colors">
+                 class="nav-pill nav-pill-amber" style="cursor:pointer;">
                 Dispute Payment
               </label>
             {% else %}
-              <span class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed"
-                    title="Awaiting client payment submission">
+              <span class="nav-pill nav-pill-disabled" title="Awaiting client payment submission">
                 Awaiting Client Payment
               </span>
             {% endif %}
@@ -152,7 +151,7 @@
 
           {% if booking.booking_status == 'Confirmed' %}
             <label for="{{ panel_id }}-assign-{{ booking.id }}"
-               class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-blue-400 text-blue-600 hover:bg-blue-400 hover:text-white cursor-pointer transition-colors">
+               class="nav-pill nav-pill-blue" style="cursor:pointer;">
               Reassign Agent
             </label>
           {% endif %}
@@ -163,7 +162,7 @@
                     hx-get="{% url 'booking_change_log' booking.id %}"
                     hx-target="#agent-modal-container"
                     hx-swap="innerHTML"
-                    class="text-xs font-semibold px-3 py-1.5 rounded-lg border-2 border-gray-300 text-gray-500 hover:border-gray-500 hover:text-gray-700 cursor-pointer transition-colors bg-transparent ml-auto">
+                    class="nav-pill nav-pill-gray ml-auto" style="cursor:pointer;background:transparent;">
               View Changes
             </button>
             {% endif %}

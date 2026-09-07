@@ -31,7 +31,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.4rem 1.1rem;
+    height: 2.15rem;
+    padding: 0 1.1rem;
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -40,6 +41,7 @@
     border: 1px solid rgba(30, 58, 95, 0.2);
     white-space: nowrap;
     flex-shrink: 0;
+    box-sizing: border-box;
     transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
   }
   /* Never let the pills wrap onto a second row — the header is fixed-height,
@@ -91,6 +93,14 @@
   .nav-pill-purple:hover { background: #7e22ce !important; color: #fff !important; border-color: #7e22ce !important; }
   .nav-pill-indigo { border-color: rgba(79, 70, 229, 0.3); color: #4f46e5; }
   .nav-pill-indigo:hover { background: #4f46e5 !important; color: #fff !important; border-color: #4f46e5 !important; }
+  .nav-pill-amber { border-color: rgba(180, 83, 9, 0.3); color: #b45309; }
+  .nav-pill-amber:hover { background: #b45309 !important; color: #fff !important; border-color: #b45309 !important; }
+  .nav-pill-gray { border-color: rgba(107, 114, 128, 0.3); color: #6b7280; }
+  .nav-pill-gray:hover { background: #6b7280 !important; color: #fff !important; border-color: #6b7280 !important; }
+  .nav-pill[disabled], .nav-pill.nav-pill-disabled {
+    background: #f3f4f6 !important; color: #9ca3af !important; border-color: #e5e7eb !important;
+    cursor: not-allowed !important; pointer-events: none;
+  }
 
   /* Login: filled solid green at rest (not just on hover). */
   .nav-pill-solid,
