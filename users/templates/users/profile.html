@@ -17,6 +17,37 @@
   /* ── Hover-to-change avatar ── */
   #avatar-block label:hover .avatar-hover-label { opacity: 1; }
 
+  /* Sign-out button on this card is mobile-only — desktop already has Logout
+     in the top navbar's auth buttons. */
+  @media (max-width: 767px) {
+    #btn-mobile-signout { display: block !important; }
+  }
+
+  #profile-toggle { display: none; }
+  {% if not user.is_staff and not user.is_superuser and not user.agent %}
+  /* ── Collapse the profile sidebar behind a "Profile" toggle (both mobile and
+     desktop) so Bookings/Appointments show first; tapping it reveals the
+     avatar/account-details sidebar right where it already sits in the DOM.
+     Client-only — staff/agent have no toggle button (no bookings/appointments
+     section to prioritize over), so this must never hide their sidebar. ── */
+  #btn-mobile-profile-toggle { display: flex; margin-bottom: 1.25rem; }
+  #profile-sidebar { display: none; }
+  #profile-toggle:checked ~ .profile-wrap #profile-sidebar { display: flex; }
+  #profile-toggle:checked ~ #btn-mobile-profile-toggle #profile-toggle-chevron { transform: rotate(180deg); }
+
+  /* Mobile: full-width bar (default label styling below). */
+
+  /* Desktop: compact rounded pill, pinned to the top-left instead of a full-width bar. */
+  @media (min-width: 768px) {
+    #btn-mobile-profile-toggle {
+      width: auto;
+      display: inline-flex;
+      border-radius: 9999px;
+      padding: 0.6rem 1.15rem 0.6rem 1rem;
+    }
+  }
+  {% endif %}
+
   /* ── CSS-only payment modals ── */
   .pay-toggle  { display: none; }
   .pay-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
@@ -43,15 +74,32 @@
 
 {% block content %}
 <div class="bg-gray-100 w-full" style="padding-top:5rem;">
-  <div class="max-w-7xl mx-auto px-6 py-10">
+  <div class="max-w-7xl mx-auto px-6 pt-6 pb-10">
 
     <!-- Checkbox MUST be a direct sibling of .profile-wrap for CSS ~ to work -->
     <input type="checkbox" id="edit-toggle">
+    <input type="checkbox" id="profile-toggle">
 
-    <div class="profile-wrap {% if not user.is_staff and not user.is_superuser and not user.agent %}flex flex-col lg:flex-row gap-6 items-start{% endif %}">
+    {% if not user.is_staff and not user.is_superuser and not user.agent %}
+    <!-- Profile details start collapsed so bookings/appointments are visible
+         first; tap to reveal the avatar/account-details sidebar. Full-width
+         bar on mobile, compact rounded pill top-left on desktop (see CSS above). -->
+    <label for="profile-toggle" id="btn-mobile-profile-toggle"
+           class="items-center justify-between w-full bg-white rounded-2xl shadow-md border border-gray-100 px-5 py-3.5 cursor-pointer">
+      <span class="flex items-center gap-2 text-sm font-semibold text-gray-800">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4Zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10Z"/></svg>
+        Profile
+      </span>
+      <svg id="profile-toggle-chevron" xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" style="transition:transform 0.2s;">
+        <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+      </svg>
+    </label>
+    {% endif %}
+
+    <div class="profile-wrap {% if not user.is_staff and not user.is_superuser and not user.agent %}flex flex-col lg:flex-row gap-6 lg:items-start{% endif %}">
 
       <!-- ══ LEFT SIDEBAR ══ -->
-      <div class="{% if not user.is_staff and not user.is_superuser and not user.agent %}w-full lg:w-72 flex-shrink-0{% else %}w-full{% endif %} flex flex-col gap-4" style="{% if user.is_staff or user.is_superuser or user.agent %}max-width:600px; margin-left:auto; margin-right:auto;{% endif %}">
+      <div id="profile-sidebar" class="{% if not user.is_staff and not user.is_superuser and not user.agent %}w-full lg:w-72 flex-shrink-0{% else %}w-full{% endif %} flex flex-col gap-4" style="{% if user.is_staff or user.is_superuser or user.agent %}max-width:600px; margin-left:auto; margin-right:auto;{% endif %}">
 
         <!-- ── DISPLAY MODE ── -->
         <div id="profile-display" class="flex flex-col gap-4">
@@ -86,6 +134,15 @@
                class="mt-2 w-full text-center py-2 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-lg transition-colors text-sm cursor-pointer block">
               Edit Profile
             </label>
+
+            <!-- Sign out — mobile-only: the docked tab bar (desktop nav's Logout
+                 button isn't shown there) has no logout tab, so this is the only
+                 way to sign out on mobile. -->
+            <a href="{% url 'logout' %}"
+               class="w-full text-center py-2 border-2 border-red-200 text-red-600 hover:bg-red-50 font-semibold rounded-lg transition-colors text-sm block"
+               style="display:none;" id="btn-mobile-signout">
+              Sign Out
+            </a>
           </div>
 
           <!-- Account details card -->
@@ -111,6 +168,7 @@
               <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Last Login</span>
               <span class="text-gray-800 font-medium text-sm">{{ user.last_login|date:"M j, Y"|default:"—" }}</span>
             </div>
+            {% if user.is_staff or user.is_superuser or user.agent %}
             <div class="flex flex-col gap-1">
               <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Phone</span>
               <span class="text-gray-800 font-medium text-sm">{{ profile.phone_number|default:"—" }}</span>
@@ -123,6 +181,7 @@
               <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Country</span>
               <span class="text-gray-800 font-medium text-sm">{{ profile.country|default:"—" }}</span>
             </div>
+            {% endif %}
             <div class="flex flex-col gap-1">
               <span class="text-xs text-gray-400 font-semibold uppercase tracking-widest">Status</span>
               {% if user.is_active %}
@@ -243,7 +302,7 @@
       <!-- ══ END SIDEBAR ══ -->
 
       <!-- ══ RIGHT CONTENT ══ -->
-      <div class="flex-1 flex flex-col gap-6">
+      <div id="profile-main-content" class="flex-1 flex flex-col gap-6">
 
         {% if not user.is_staff and not user.is_superuser and not user.agent %}
         <!-- ─── BOOKINGS CARD ─── -->

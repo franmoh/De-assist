@@ -3,6 +3,35 @@
 
 {% block title %}Book a Service · De'Assist{% endblock %}
 
+{% block head_extra %}
+<style>
+  /* Wizard progress bar: 7 equal-width dots with a nowrap label under each
+     overflow the viewport on narrow screens — let labels wrap onto 2 lines
+     and shrink them instead, so the bar itself never exceeds the viewport. */
+  @media (max-width: 640px) {
+    .wizard-progress { gap: 0.2rem; }
+    .wizard-dot { min-width: 0 !important; }
+    .wizard-progress p { display: none !important; }
+    #wizard-step-label { display: block !important; }
+
+    /* Destination / Pickup Airport: stack instead of squeezing two selects
+       with long option text (e.g. "Fredericton International Airport (YFC)")
+       side by side into half-width columns. */
+    #travel-details-grid { grid-template-columns: 1fr !important; }
+
+    /* Luggage: 4 equal columns are too narrow for a label + number input on
+       a phone screen — drop to 2 columns, and let the header row (heading +
+       "I don't have any luggage" checkbox) wrap instead of overflowing. */
+    #luggage-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+    #luggage-header { flex-wrap: wrap; gap: 0.5rem; }
+
+    /* Vehicle option cards: 5 fixed columns don't fit a phone screen —
+       wrap to 3 per row instead. */
+    #vehicle-options-grid { grid-template-columns: repeat(3, minmax(0,1fr)) !important; }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="bg-gray-100 w-full min-h-screen" style="padding-top:5rem;">
   <div class="max-w-4xl mx-auto px-6 py-10">
@@ -102,6 +131,9 @@
             <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">7. Address &amp; Confirm</p>
           </div>
         </div>
+        <!-- Mobile-only: per-dot labels are hidden (7 nowrap labels overflow a
+             narrow screen) — show just the current step's name instead. -->
+        <p id="wizard-step-label" style="display:none;text-align:center;font-size:0.75rem;font-weight:700;color:#0f766e;margin:0.5rem 0 0;"></p>
 
         <div class="wizard-step" data-step="0">
 
@@ -364,37 +396,37 @@
             </div>
           </div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;margin:1rem 0 0.75rem;border-top:1px dashed #e5e7eb;padding-top:0.875rem;">
+          <div id="luggage-header" style="display:flex;align-items:center;justify-content:space-between;margin:1rem 0 0.75rem;border-top:1px dashed #e5e7eb;padding-top:0.875rem;">
             <p class="text-sm font-semibold text-gray-700" style="margin:0;">Luggage <span class="text-xs font-normal text-gray-400">(enter quantity per size, if any)</span></p>
             <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#6b7280;cursor:pointer;">
               I don't have any luggage
               <input type="checkbox" id="no-luggage-cb" style="accent-color:#0f766e;">
             </label>
           </div>
-          <div id="luggage-grid" class="grid gap-3" style="grid-template-columns: repeat(4, 1fr);">
+          <div id="luggage-grid" class="grid gap-3" style="grid-template-columns: repeat(4, minmax(0,1fr));">
 
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1" style="min-width:0;">
               <label class="text-xs font-semibold text-gray-600">Small <span class="font-normal text-gray-400">(0–7 kg)</span></label>
               <input type="number" name="luggage_small" min="0" value="{% if request.POST %}{{ request.POST.luggage_small|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_small }}{% else %}0{% endif %}"
-                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition" style="min-width:0;">
             </div>
 
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1" style="min-width:0;">
               <label class="text-xs font-semibold text-gray-600">Medium <span class="font-normal text-gray-400">(7–15 kg)</span></label>
               <input type="number" name="luggage_medium" min="0" value="{% if request.POST %}{{ request.POST.luggage_medium|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_medium }}{% else %}0{% endif %}"
-                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition" style="min-width:0;">
             </div>
 
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1" style="min-width:0;">
               <label class="text-xs font-semibold text-gray-600">Large <span class="font-normal text-gray-400">(15–24 kg)</span></label>
               <input type="number" name="luggage_large" min="0" value="{% if request.POST %}{{ request.POST.luggage_large|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_large }}{% else %}0{% endif %}"
-                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition" style="min-width:0;">
             </div>
 
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1" style="min-width:0;">
               <label class="text-xs font-semibold text-gray-600">Jumbo <span class="font-normal text-gray-400">(24+ kg)</span></label>
               <input type="number" name="luggage_jumbo" min="0" value="{% if request.POST %}{{ request.POST.luggage_jumbo|default:'0' }}{% elif edit_booking %}{{ edit_booking.luggage_jumbo }}{% else %}0{% endif %}"
-                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition" style="min-width:0;">
             </div>
 
           </div>
@@ -411,7 +443,7 @@
             </div>
 
             <!-- Vehicle option cards -->
-            <div style="display:grid;grid-template-columns:repeat(5, 1fr);gap:0.6rem;">
+            <div id="vehicle-options-grid" style="display:grid;grid-template-columns:repeat(5, minmax(0,1fr));gap:0.6rem;">
 
             <!-- Sedan -->
             <label id="vlabel-Sedan" class="vehicle-option" data-vehicle="Sedan" data-surcharge="0"
@@ -999,11 +1031,12 @@
         <!-- Travel Details & Pickup -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
           <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Travel Details</p>
-          <div class="grid gap-3" style="grid-template-columns:1fr 1fr;">
-            <div class="flex flex-col gap-1">
+          <div id="travel-details-grid" class="grid gap-3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);">
+            <div class="flex flex-col gap-1" style="min-width:0;">
               <label for="destination" class="text-xs font-semibold text-gray-600">Destination <span class="text-red-400">*</span></label>
               <select id="destination" name="destination"
                       class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                      style="min-width:0;text-overflow:ellipsis;"
                       required>
                 <option value="">Select destination…</option>
                 {% for loc in locations %}
@@ -1014,7 +1047,7 @@
                 {% endfor %}
               </select>
             </div>
-            <div class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1" style="min-width:0;">
               <label for="pickup_airport" class="text-xs font-semibold text-gray-600">Pickup Airport <span class="text-red-400">*</span></label>
               <select id="pickup_airport" name="pickup_airport"
                       hx-get="{% url 'distance_check' %}"
@@ -1023,6 +1056,7 @@
                       hx-swap="innerHTML"
                       hx-include="#dropoff_address, #destination-city-hidden"
                       class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                      style="min-width:0;text-overflow:ellipsis;"
                       required>
                 <option value="">Select airport…</option>
                 {% for airport in airports %}
@@ -1458,6 +1492,10 @@
               var lbl = d.querySelector('p');
               bar.style.background = (i <= idx) ? '#0f766e' : '#e5e7eb';
               lbl.style.color      = (i <= idx) ? '#0f766e' : '#9ca3af';
+              if (i === idx) {
+                var stepLabel = document.getElementById('wizard-step-label');
+                if (stepLabel) stepLabel.textContent = lbl.textContent;
+              }
             });
             current = idx;
             var card = document.querySelector('.wizard-progress');

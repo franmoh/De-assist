@@ -1,39 +1,154 @@
 {% load static %}
 
 <style>
-  #nav-toggle { display: none; }
-
+  /* Mobile-first base state with a single breakpoint — this must never be
+     split into two separate min-width/max-width media queries again. Two
+     queries (e.g. min-width:768 + max-width:767) rely on the browser never
+     computing a fractional viewport width that satisfies neither (which DOES
+     happen under certain zoom/OS-scaling combinations), and #nav-links /
+     #mobile-tabbar had no explicit display outside those queries — so at
+     that gap both fell back to their raw HTML default (block) and rendered
+     on top of each other. A single mobile-first threshold has no such gap:
+     every width matches exactly one state. */
+  #nav-links      { display: none; }
+  #auth-buttons   { display: none; }
+  #mobile-tabbar  { display: flex; }
+  #site-header    { display: none; }
+  body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
   @media (min-width: 768px) {
-    #nav-links    { display: flex; }
-    #auth-buttons { display: flex; }
-    #hamburger-label { display: none; }
-    #mobile-menu  { display: none; }
+    #nav-links      { display: flex; }
+    #auth-buttons   { display: flex; }
+    #mobile-tabbar  { display: none; }
+    #site-header    { display: block; }
+    body { padding-bottom: 0; }
   }
-  @media (max-width: 767px) {
-    #nav-links    { display: none; }
-    #auth-buttons { display: none; }
-    #hamburger-label { display: flex; }
-    #mobile-menu  { display: none; }
-    #nav-toggle:checked ~ #mobile-menu { display: block; }
 
-    /* Animate bars into X when checked */
-    #nav-toggle:checked ~ nav #bar1 { transform: translateY(8px) rotate(45deg); }
-    #nav-toggle:checked ~ nav #bar2 { opacity: 0; }
-    #nav-toggle:checked ~ nav #bar3 { transform: translateY(-8px) rotate(-45deg); }
+  /* ── Desktop nav/auth pills: badge style like "Our Promise" on About Us
+     (same font treatment + border), but in the site's blue rather than
+     green — background only appears on hover/active. ── */
+  #nav-links a,
+  .nav-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 1.1rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border-radius: 9999px;
+    border: 1px solid rgba(30, 58, 95, 0.2);
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
   }
+  /* Never let the pills wrap onto a second row — the header is fixed-height,
+     so a wrapped row overlaps page content below it. Instead tighten the gap
+     and pill padding at narrower desktop widths so 5 pills always fit on one
+     line down to the 768px breakpoint (below that, mobile's tab bar takes over). */
+  #nav-links { flex-wrap: nowrap; }
+  #site-logo-link { flex-shrink: 0; }
+  @media (max-width: 1100px) {
+    #nav-links { gap: 0.35rem !important; }
+    #nav-links a { padding: 0.4rem 0.7rem; }
+  }
+  /* Keep the logo down to the same breakpoint the homepage hero image uses
+     (Tailwind's lg, 1024px) rather than dropping it earlier than necessary —
+     only below that does room get tight enough to shrink the pill text too. */
+  @media (max-width: 1023.98px) {
+    #site-logo-link { display: none; }
+    #nav-links a,
+    .nav-pill { font-size: 0.62rem; }
+  }
+  #nav-links a:hover,
+  #nav-links a.nav-link-active,
+  .nav-pill:hover {
+    background: rgba(30, 58, 95, 0.12);
+    color: #1e3a5f;
+    border-color: rgba(30, 58, 95, 0.35);
+  }
+
+  /* Auth pills (Sign Up / Login / Profile / Logout) keep the same badge
+     shape + font, but in the brand's teal/green rather than blue. */
+  .nav-pill-accent {
+    border-color: rgba(15, 118, 110, 0.3);
+    color: #0f766e;
+  }
+  .nav-pill-accent:hover {
+    background: #0f766e !important;
+    color: #fff !important;
+    border-color: #0f766e !important;
+  }
+
+  /* Login: filled solid green at rest (not just on hover). */
+  .nav-pill-solid,
+  .nav-pill-solid:hover {
+    background: #0f766e;
+    color: #fff;
+    border-color: #0f766e;
+  }
+  .nav-pill-solid:hover {
+    background: #0d9488;
+    border-color: #0d9488;
+  }
+
+  /* Logout: filled solid red at rest. */
+  .nav-pill-solid-danger,
+  .nav-pill-solid-danger:hover {
+    background: #dc2626;
+    color: #fff;
+    border-color: #dc2626;
+  }
+  .nav-pill-solid-danger:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+  }
+  /* Mobile base state (nav/tabbar/header/body padding) now lives at the top
+     of this stylesheet — see the mobile-first block above. */
+
+  #mobile-tabbar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 50;
+    background: #fff;
+    border-top: 1px solid #e5e7eb;
+    box-shadow: 0 -2px 14px rgba(0,0,0,0.07);
+    padding: 0.3rem 0.25rem calc(0.3rem + env(safe-area-inset-bottom));
+    align-items: stretch;
+    justify-content: space-around;
+  }
+  .mobile-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    flex: 1;
+    min-width: 0;
+    padding: 0.3rem 0.1rem;
+    border: none;
+    background: none;
+    color: #9ca3af;
+    font-size: 0.6rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .mobile-tab svg { width: 21px; height: 21px; flex-shrink: 0; }
+  .mobile-tab span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .mobile-tab.active,
+  .mobile-tab:hover { color: #0f766e; }
+  .mobile-tab img.mobile-tab-avatar { width: 21px; height: 21px; border-radius: 9999px; object-fit: cover; }
 </style>
 
-<!-- Navigation Bar -->
-<header class="fixed w-full bg-white z-50 shadow-md">
-
-  <!-- Checkbox toggle (invisible, controls mobile menu) -->
-  <input type="checkbox" id="nav-toggle">
+<!-- Navigation Bar (desktop only — mobile uses the docked tab bar below instead) -->
+<header id="site-header" class="fixed w-full bg-white z-50 shadow-md">
 
   <nav class="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
 
     <!-- Logo -->
-    <a href="/" class="flex items-center gap-3" aria-label="Home">
-      <img class="w-12 h-12 rounded-tl-md rounded-br-md shadow-lg object-cover transition-transform duration-300 border-2 border-blue-950 hover:scale-102" src="{% static 'img/Media1.jpeg' %}" alt="De'assist Logo">
+    <a href="/" id="site-logo-link" class="flex items-center gap-3" aria-label="Home">
+      <img class="w-12 h-12 rounded-tl-md rounded-br-md shadow-lg object-cover transition-transform duration-300 border-2 border-blue-950 hover:scale-102" src="{% static 'img/logo-icon.jpg' %}" alt="De'assist Logo">
     </a>
 
     <!-- Desktop Nav Links — hidden for staff/admin/agents -->
@@ -67,11 +182,11 @@
         </div>
       </div>
       {% endcomment %}
-      <a href="{% url 'settlement' %}" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">Services</a>
-      <a href="{% url 'about' %}" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">About Us</a>
-      <a href="/settlement/#our-packages" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">Packages</a>
-      <a href="/settlement/#help"         class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">FAQ</a>
-      <a href="/settlement/#get-in-touch" class="text-blue-900 hover:underline font-semibold hover:text-teal-700 transition-colors">Contact</a>
+      <a href="{% url 'settlement' %}" class="text-blue-900 font-semibold transition-colors{% if request.resolver_match.url_name == 'settlement' %} nav-link-active{% endif %}">Services</a>
+      <a href="{% url 'about' %}" class="text-blue-900 font-semibold transition-colors{% if request.resolver_match.url_name == 'about' %} nav-link-active{% endif %}">About Us</a>
+      <a href="/settlement/#our-packages" class="text-blue-900 font-semibold transition-colors">Packages</a>
+      <a href="/settlement/#help"         class="text-blue-900 font-semibold transition-colors">FAQ</a>
+      <a href="/settlement/#get-in-touch" class="text-blue-900 font-semibold transition-colors">Contact</a>
     </div>
     {% endif %}
 
@@ -135,97 +250,153 @@
           Payouts
         </a>
         {% endif %}
-        <a href="{% url 'Profile' %}" class="flex items-center gap-2 px-4 py-1.5 border-2 font-semibold rounded-lg border-teal-700 text-teal-700 hover:bg-teal-700 hover:text-white transition-colors">
+        <a href="{% url 'Profile' %}" class="nav-pill nav-pill-accent">
           {% if user_profile and user_profile.profile_picture %}
             <img src="{{ user_profile.profile_picture.url }}" alt="{{ user.first_name }}"
-                 class="w-7 h-7 rounded-full object-cover border border-teal-500 flex-shrink-0">
+                 class="w-6 h-6 rounded-full object-cover border border-teal-500 flex-shrink-0">
           {% else %}
-            <div class="w-7 h-7 rounded-full bg-teal-700 border-2 border-teal-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+            <div class="w-6 h-6 rounded-full bg-teal-700 border-2 border-teal-500 flex items-center justify-center text-white flex-shrink-0" style="font-size:0.6rem;">
               {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
             </div>
           {% endif %}
           {{ user.first_name }}
         </a>
-        <a href="{% url 'logout' %}" class="flex items-center gap-2 px-5 py-2 border-2 font-semibold rounded-lg bg-teal-700 hover:bg-teal-600 text-white transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+        <a href="{% url 'logout' %}" class="nav-pill nav-pill-solid-danger">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
             <path fill-rule="evenodd" d="M6 12.5a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h8A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0v2z"/>
             <path fill-rule="evenodd" d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 0 1-.708.708l-3-3z"/>
           </svg>
           Logout
         </a>
       {% else %}
-        <label for="auth-modal-signup" class="flex items-center gap-2 px-5 py-2 border-2 font-semibold rounded-lg border-teal-700 text-teal-700 hover:bg-teal-700 hover:text-white transition-colors cursor-pointer">
+        <label for="auth-modal-signup" class="nav-pill nav-pill-accent" style="cursor:pointer;">
           Sign Up
         </label>
-        <label for="auth-modal-login" class="flex items-center gap-2 px-5 py-2 border-2 font-semibold rounded-lg bg-teal-700 hover:bg-teal-600 text-white transition-colors cursor-pointer">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4Zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10Z"/>
+        <label for="auth-modal-login" class="nav-pill nav-pill-solid" style="cursor:pointer;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M6 3.5a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-2a.5.5 0 0 0-1 0v2A1.5 1.5 0 0 0 6.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-8A1.5 1.5 0 0 0 5 3.5v2a.5.5 0 0 0 1 0v-2z"/>
+            <path d="M11.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H1.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3z"/>
           </svg>
           Login
         </label>
       {% endif %}
     </div>
 
-    <!-- Hamburger label (acts as button, mobile only) -->
-    <label for="nav-toggle" id="hamburger-label" class="flex-col justify-center items-center w-10 h-10 gap-1.5 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors" style="gap:6px;">
-      <span class="block w-6 bg-blue-900 transition-all duration-300" id="bar1" style="height:2px;"></span>
-      <span class="block w-6 bg-blue-900 transition-all duration-300" id="bar2" style="height:2px;"></span>
-      <span class="block w-6 bg-blue-900 transition-all duration-300" id="bar3" style="height:2px;"></span>
-    </label>
-
   </nav>
 
-  <!-- Mobile Menu (sibling of #nav-toggle, toggled via CSS :checked) -->
-  <div id="mobile-menu" class="bg-white border-t border-gray-100 px-6 py-4">
-    <div class="flex flex-col gap-4">
-      {% if not user.is_staff and not user.agent %}
-      <a href="{% url 'settlement' %}" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Services</a>
-      {% comment %} Seniors page disabled (2026) — see note above.
-      <a href="{% url 'seniors' %}" class="flex items-center gap-2 text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">
-        Seniors
-        <span style="font-size:0.6rem;font-weight:700;padding:0.15rem 0.45rem;border-radius:9999px;background:#fef3c7;color:#92400e;">Soon</span>
-      </a>
-      {% endcomment %}
-      <a href="{% url 'about' %}" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">About Us</a>
-      <a href="/settlement/#our-packages" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Packages</a>
-      <a href="/settlement/#help"         class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">FAQ</a>
-      <a href="/settlement/#get-in-touch" class="text-blue-900 font-semibold hover:text-cyan-500 transition-colors py-2 border-b border-gray-100">Contact</a>
-      {% endif %}
-      <div class="flex flex-col gap-3 pt-2">
-        {% if user.is_authenticated %}
-          {% if user.is_staff %}
-          {% if user.is_superuser %}
-          <a href="{% url 'earnings' %}" class="text-center py-2.5 border-2 border-emerald-600 text-emerald-600 font-semibold rounded-lg hover:bg-emerald-600 hover:text-white transition-colors">
-            Earnings</a>
-          {% endif %}
-          <a href="{% url 'queue' %}" class="text-center py-2.5 border-2 border-blue-700 text-blue-700 font-semibold rounded-lg hover:bg-blue-700 hover:text-white transition-colors">
-            Booking Queue</a>
-          <a href="{% url 'inquiry_queue' %}" class="text-center py-2.5 border-2 border-purple-700 text-purple-700 font-semibold rounded-lg hover:bg-purple-700 hover:text-white transition-colors">
-            Inquiries</a>
-          {% if user.is_superuser %}
-          <a href="{% url 'create_user' %}" class="text-center py-2.5 border-2 border-indigo-600 text-indigo-600 font-semibold rounded-lg hover:bg-indigo-600 hover:text-white transition-colors">
-            Manage User</a>
-          {% endif %}
-          {% elif user.agent %}
-          <a href="{% url 'agent_dashboard' %}" class="text-center py-2.5 border-2 border-teal-700 text-teal-700 font-semibold rounded-lg hover:bg-teal-700 hover:text-white transition-colors">
-            My Appointments</a>
-          {% endif %}
-          <a href="{% url 'Profile' %}" class="flex items-center justify-center gap-2 py-2.5 border-2 border-teal-700 text-teal-700 font-semibold rounded-lg hover:bg-teal-700 hover:text-white transition-colors">
-            {% if user_profile and user_profile.profile_picture %}
-              <img src="{{ user_profile.profile_picture.url }}" alt="" class="w-6 h-6 rounded-full object-cover flex-shrink-0">
-            {% endif %}
-            {{ user.first_name }}'s Profile
-          </a>
-          <a href="{% url 'logout' %}" class="text-center py-2.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-lg transition-colors">
-            Logout</a>
-        {% else %}
-          <label for="auth-modal-signup" class="block text-center py-2.5 border-2 border-teal-700 text-teal-700 font-semibold rounded-lg hover:bg-teal-700 hover:text-white transition-colors cursor-pointer">
-            Sign Up</label>
-          <label for="auth-modal-login" class="block text-center py-2.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-lg transition-colors cursor-pointer">
-            Login</label>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-
 </header>
+
+<script>
+  /* The fixed header is hidden entirely on mobile (see #site-header CSS above),
+     but every page still reserves its own top padding/margin to clear it
+     (base.html has no other hook for this — see e.g. the email-verify-banner's
+     margin-top, or a page's own top-of-page div). Trim that reserved space down
+     to a small breathing margin on mobile, and restore it if the viewport grows
+     back past the breakpoint (e.g. rotating a tablet). */
+  (function () {
+    var MIN_PAD = 16; // 1rem
+    function trimHeaderClearance() {
+      var isMobile = window.matchMedia('(max-width: 767px)').matches;
+      var banner = document.getElementById('email-verify-banner');
+      var contentWrap = document.querySelector('body > div[style*="flex:1"], body > div[style*="flex: 1"]');
+      var topDiv = contentWrap && contentWrap.firstElementChild;
+      [banner, topDiv].forEach(function (el) {
+        if (!el) return;
+        var prop = (el === banner) ? 'marginTop' : 'paddingTop';
+        if (isMobile) {
+          if (el.dataset.origClearance === undefined) el.dataset.origClearance = el.style[prop] || '';
+          var current = parseFloat(getComputedStyle(el)[prop]) || 0;
+          if (current > MIN_PAD) el.style[prop] = MIN_PAD + 'px';
+        } else if (el.dataset.origClearance !== undefined) {
+          el.style[prop] = el.dataset.origClearance;
+          delete el.dataset.origClearance;
+        }
+      });
+    }
+    document.addEventListener('DOMContentLoaded', trimHeaderClearance);
+    window.matchMedia('(max-width: 767px)').addEventListener('change', trimHeaderClearance);
+  })();
+</script>
+
+<!-- Mobile app-style bottom tab bar (mobile only — see #mobile-tabbar CSS above) -->
+<nav id="mobile-tabbar">
+  {% if user.is_authenticated and user.is_staff %}
+    {% if user.is_superuser %}
+    <a href="{% url 'earnings' %}" class="mobile-tab{% if request.resolver_match.url_name == 'earnings' %} active{% endif %}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M1 2a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2zm0 5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7zm0 5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-2z"/></svg>
+      <span>Earnings</span>
+    </a>
+    {% endif %}
+    <a href="{% url 'queue' %}" class="mobile-tab{% if request.resolver_match.url_name == 'queue' %} active{% endif %}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M2.5 3a.5.5 0 0 0 0 1h11a.5.5 0 0 0 0-1h-11zm0 3a.5.5 0 0 0 0 1h11a.5.5 0 0 0 0-1h-11zm0 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1h-6zm0 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1h-6z"/></svg>
+      <span>Queue</span>
+    </a>
+    <a href="{% url 'inquiry_queue' %}" class="mobile-tab{% if request.resolver_match.url_name == 'inquiry_queue' %} active{% endif %}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4.414A2 2 0 0 0 3 11.586l-2 2V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12.793a.5.5 0 0 0 .854.353l2.853-2.853A1 1 0 0 1 4.414 12H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/></svg>
+      <span>Inquiries</span>
+    </a>
+    {% if user.is_superuser %}
+    <a href="{% url 'create_user' %}" class="mobile-tab{% if request.resolver_match.url_name == 'create_user' %} active{% endif %}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H1s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C9.516 10.68 8.289 10 6 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/><path fill-rule="evenodd" d="M13.5 5a.5.5 0 0 1 .5.5V7h1.5a.5.5 0 0 1 0 1H14v1.5a.5.5 0 0 1-1 0V8h-1.5a.5.5 0 0 1 0-1H13V5.5a.5.5 0 0 1 .5-.5z"/></svg>
+      <span>Users</span>
+    </a>
+    {% endif %}
+    <a href="{% url 'Profile' %}" class="mobile-tab{% if request.resolver_match.url_name == 'Profile' %} active{% endif %}">
+      {% if user_profile and user_profile.profile_picture %}
+        <img src="{{ user_profile.profile_picture.url }}" alt="" class="mobile-tab-avatar">
+      {% else %}
+        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M6.5 1A1.5 1.5 0 0 0 5 2.5V3H1.5A1.5 1.5 0 0 0 0 4.5v1.384l7.614 2.03a1.5 1.5 0 0 0 .772 0L16 5.884V4.5A1.5 1.5 0 0 0 14.5 3H11v-.5A1.5 1.5 0 0 0 9.5 1zm0 1h3a.5.5 0 0 1 .5.5V3H6v-.5a.5.5 0 0 1 .5-.5"/><path d="M0 12.5A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5V6.85L8.129 8.947a.5.5 0 0 1-.258 0L0 6.85z"/></svg>
+      {% endif %}
+      <span>Profile</span>
+    </a>
+  {% elif user.is_authenticated and user.agent %}
+    <a href="{% url 'agent_dashboard' %}" class="mobile-tab{% if request.resolver_match.url_name == 'agent_dashboard' %} active{% endif %}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5v-3zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5v-3zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5v-3zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5v-3z"/></svg>
+      <span>Appointments</span>
+    </a>
+    <a href="{% url 'agent_payouts' %}" class="mobile-tab{% if request.resolver_match.url_name == 'agent_payouts' %} active{% endif %}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2.5 1a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1zm0 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1h-3zm6.5-5a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1h-3zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1h-3z"/></svg>
+      <span>Payouts</span>
+    </a>
+    <a href="{% url 'Profile' %}" class="mobile-tab{% if request.resolver_match.url_name == 'Profile' %} active{% endif %}">
+      {% if user_profile and user_profile.profile_picture %}
+        <img src="{{ user_profile.profile_picture.url }}" alt="" class="mobile-tab-avatar">
+      {% else %}
+        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M6.5 1A1.5 1.5 0 0 0 5 2.5V3H1.5A1.5 1.5 0 0 0 0 4.5v1.384l7.614 2.03a1.5 1.5 0 0 0 .772 0L16 5.884V4.5A1.5 1.5 0 0 0 14.5 3H11v-.5A1.5 1.5 0 0 0 9.5 1zm0 1h3a.5.5 0 0 1 .5.5V3H6v-.5a.5.5 0 0 1 .5-.5"/><path d="M0 12.5A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5V6.85L8.129 8.947a.5.5 0 0 1-.258 0L0 6.85z"/></svg>
+      {% endif %}
+      <span>Profile</span>
+    </a>
+  {% else %}
+    <a href="/" class="mobile-tab{% if request.path == '/' %} active{% endif %}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146z"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="/settlement/#our-packages" class="mobile-tab{% if request.resolver_match.url_name == 'settlement' %} active{% endif %}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5 8 5.961 14.154 3.5 8.186 1.113zM15 4.239l-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923l6.5 2.6zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464L7.443.184z"/></svg>
+      <span>Packages</span>
+    </a>
+    <a href="{% url 'booking' %}" class="mobile-tab{% if request.resolver_match.url_name == 'booking' %} active{% endif %}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M2.52 3.515A2.5 2.5 0 0 1 4.82 2h6.362c1 0 1.904.596 2.298 1.515l.792 1.848c.075.175.21.319.38.404.5.25.855.715.965 1.262l.335 1.679q.05.242.049.49v.413c0 .814-.39 1.543-1 1.997V13.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-1.338c-1.292.048-2.745.088-4 .088s-2.708-.04-4-.088V13.5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-1.892c-.61-.454-1-1.183-1-1.997v-.413a2.5 2.5 0 0 1 .049-.49l.335-1.68c.11-.546.465-1.012.964-1.261a.8.8 0 0 0 .381-.404l.792-1.848ZM3 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2m10 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2M6 8a1 1 0 0 0 0 2h4a1 1 0 1 0 0-2zM2.906 5.189a.51.51 0 0 0 .497.731c.91-.073 3.35-.17 4.597-.17s3.688.097 4.597.17a.51.51 0 0 0 .497-.731l-.956-1.913A.5.5 0 0 0 11.691 3H4.309a.5.5 0 0 0-.447.276L2.906 5.19Z"/></svg>
+      <span>Book a Service</span>
+    </a>
+    <a href="{% url 'about' %}" class="mobile-tab{% if request.resolver_match.url_name == 'about' %} active{% endif %}">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M10 1.5a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5zm-5 0A1.5 1.5 0 0 1 6.5 0h3A1.5 1.5 0 0 1 11 1.5v1A1.5 1.5 0 0 1 9.5 4h-3A1.5 1.5 0 0 1 5 2.5zm-2 0h1v1A2.5 2.5 0 0 0 6.5 5h3A2.5 2.5 0 0 0 12 2.5v-1h1a2 2 0 0 1 2 2V14a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3.5a2 2 0 0 1 2-2"/><path d="M4.5 8a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5m0 2.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5m0 2.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5"/></svg>
+      <span>About Us</span>
+    </a>
+    {% if user.is_authenticated %}
+    <a href="{% url 'Profile' %}" class="mobile-tab{% if request.resolver_match.url_name == 'Profile' %} active{% endif %}">
+      {% if user_profile and user_profile.profile_picture %}
+        <img src="{{ user_profile.profile_picture.url }}" alt="" class="mobile-tab-avatar">
+      {% else %}
+        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M6.5 1A1.5 1.5 0 0 0 5 2.5V3H1.5A1.5 1.5 0 0 0 0 4.5v1.384l7.614 2.03a1.5 1.5 0 0 0 .772 0L16 5.884V4.5A1.5 1.5 0 0 0 14.5 3H11v-.5A1.5 1.5 0 0 0 9.5 1zm0 1h3a.5.5 0 0 1 .5.5V3H6v-.5a.5.5 0 0 1 .5-.5"/><path d="M0 12.5A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5V6.85L8.129 8.947a.5.5 0 0 1-.258 0L0 6.85z"/></svg>
+      {% endif %}
+      <span>Profile</span>
+    </a>
+    {% else %}
+    <label for="auth-modal-login" class="mobile-tab">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16"><path d="M6 3.5a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-2a.5.5 0 0 0-1 0v2A1.5 1.5 0 0 0 6.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-8A1.5 1.5 0 0 0 5 3.5v2a.5.5 0 0 0 1 0v-2z"/><path d="M11.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H1.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3z"/></svg>
+      <span>Login</span>
+    </label>
+    {% endif %}
+  {% endif %}
+</nav>
