@@ -80,6 +80,18 @@
     border-color: #0f766e !important;
   }
 
+  /* Role-specific pills (Earnings / Queue / Inquiries / Manage User /
+     My Appointments / Payouts) — same badge shape, each keeping its own
+     existing accent color instead of the box-button style. */
+  .nav-pill-emerald { border-color: rgba(5, 150, 105, 0.3); color: #059669; }
+  .nav-pill-emerald:hover { background: #059669 !important; color: #fff !important; border-color: #059669 !important; }
+  .nav-pill-blue { border-color: rgba(29, 78, 216, 0.3); color: #1d4ed8; }
+  .nav-pill-blue:hover { background: #1d4ed8 !important; color: #fff !important; border-color: #1d4ed8 !important; }
+  .nav-pill-purple { border-color: rgba(126, 34, 206, 0.3); color: #7e22ce; }
+  .nav-pill-purple:hover { background: #7e22ce !important; color: #fff !important; border-color: #7e22ce !important; }
+  .nav-pill-indigo { border-color: rgba(79, 70, 229, 0.3); color: #4f46e5; }
+  .nav-pill-indigo:hover { background: #4f46e5 !important; color: #fff !important; border-color: #4f46e5 !important; }
+
   /* Login: filled solid green at rest (not just on hover). */
   .nav-pill-solid,
   .nav-pill-solid:hover {
@@ -208,28 +220,28 @@
       {% if user.is_authenticated %}
         {% if user.is_staff %}
         {% if user.is_superuser %}
-        <a href="{% url 'earnings' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-emerald-600 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+        <a href="{% url 'earnings' %}" class="nav-pill nav-pill-emerald">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
             <path d="M1 2a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2zm0 5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7zm0 5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1v-2z"/>
           </svg>
           Earnings
         </a>
         {% endif %}
-        <a href="{% url 'queue' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-blue-700 text-blue-700 hover:bg-blue-700 hover:text-white transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+        <a href="{% url 'queue' %}" class="nav-pill nav-pill-blue">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
             <path d="M2.5 3a.5.5 0 0 0 0 1h11a.5.5 0 0 0 0-1h-11zm0 3a.5.5 0 0 0 0 1h11a.5.5 0 0 0 0-1h-11zm0 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1h-6zm0 3a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1h-6z"/>
           </svg>
           Queue
         </a>
-        <a href="{% url 'inquiry_queue' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-purple-700 text-purple-700 hover:bg-purple-700 hover:text-white transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+        <a href="{% url 'inquiry_queue' %}" class="nav-pill nav-pill-purple">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
             <path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4.414A2 2 0 0 0 3 11.586l-2 2V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12.793a.5.5 0 0 0 .854.353l2.853-2.853A1 1 0 0 1 4.414 12H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/>
           </svg>
           Inquiries
         </a>
         {% if user.is_superuser %}
-        <a href="{% url 'create_user' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-indigo-600 text-indigo-600 hover:bg-indigo-600 hover:text-white transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+        <a href="{% url 'create_user' %}" class="nav-pill nav-pill-indigo">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
             <path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H1s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C9.516 10.68 8.289 10 6 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
             <path fill-rule="evenodd" d="M13.5 5a.5.5 0 0 1 .5.5V7h1.5a.5.5 0 0 1 0 1H14v1.5a.5.5 0 0 1-1 0V8h-1.5a.5.5 0 0 1 0-1H13V5.5a.5.5 0 0 1 .5-.5z"/>
           </svg>
@@ -237,14 +249,14 @@
         </a>
         {% endif %}
         {% elif user.agent %}
-        <a href="{% url 'agent_dashboard' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-teal-700 text-teal-700 hover:bg-teal-700 hover:text-white transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+        <a href="{% url 'agent_dashboard' %}" class="nav-pill nav-pill-accent">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
             <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5v-3zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5v-3zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5v-3zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5v-3z"/>
           </svg>
           My Appointments
         </a>
-        <a href="{% url 'agent_payouts' %}" class="flex items-center gap-2 px-4 py-2 border-2 font-semibold rounded-lg border-emerald-600 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+        <a href="{% url 'agent_payouts' %}" class="nav-pill nav-pill-emerald">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
             <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2.5 1a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1zm0 3a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1h-3zm6.5-5a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1h-3zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1h-3z"/>
           </svg>
           Payouts
