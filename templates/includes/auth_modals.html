@@ -9,6 +9,7 @@
 <input type="radio" id="auth-modal-none"   name="auth-modal" class="auth-modal-toggle" checked>
 <input type="radio" id="auth-modal-login"  name="auth-modal" class="auth-modal-toggle">
 <input type="radio" id="auth-modal-signup" name="auth-modal" class="auth-modal-toggle">
+<input type="radio" id="auth-modal-forgot" name="auth-modal" class="auth-modal-toggle">
 
 <!-- ═══════════════════════════════════════════════════
      LOGIN overlay
@@ -45,6 +46,26 @@
     <div class="px-8 py-6">
       <div id="signup-form-body">
         {% include 'includes/_signup_form.html' %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     FORGOT PASSWORD overlay
+═══════════════════════════════════════════════════ -->
+<div id="forgot-overlay" class="auth-modal-overlay">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 relative overflow-hidden">
+
+    <div class="bg-teal-700 px-8 pt-8 pb-6">
+      <label for="auth-modal-none" class="absolute top-4 right-4 text-teal-300 hover:text-white cursor-pointer text-xl font-bold leading-none">✕</label>
+      <h2 class="text-2xl font-bold text-white">Reset your password</h2>
+      <p class="text-teal-200 text-sm mt-1">We'll email you a link to get back in</p>
+    </div>
+
+    <div class="px-8 py-6">
+      <div id="forgot-form-body">
+        {% include 'includes/_forgot_password_form.html' %}
       </div>
     </div>
   </div>

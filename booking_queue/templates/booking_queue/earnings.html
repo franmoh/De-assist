@@ -14,42 +14,42 @@
         <h1 class="text-3xl font-bold text-gray-900 mt-1">Earnings Overview</h1>
         <p class="text-gray-500 mt-1 text-sm">Detailed breakdown of completed bookings → tax, agent cut, and company revenue.</p>
       </div>
-      <a href="{% url 'queue' %}" class="text-sm font-semibold text-blue-700 hover:underline">← Back to Queue</a>
+      <a href="{% url 'queue' %}" class="nav-pill nav-pill-gray">← Back to Queue</a>
     </div>
 
     <!-- Period filter -->
     <div class="flex items-center gap-2 mb-7 flex-wrap">
       {% for slug, label in filter_periods %}
-      <a href="?period={{ slug }}"
-         style="font-size:0.8rem;font-weight:600;padding:0.4rem 1rem;border-radius:9999px;border:2px solid {% if period == slug %}#1d4ed8{% else %}#e5e7eb{% endif %};background:{% if period == slug %}#1d4ed8{% else %}#fff{% endif %};color:{% if period == slug %}#fff{% else %}#6b7280{% endif %};text-decoration:none;transition:all 0.15s;">
+      <a href="?period={{ slug }}" class="nav-pill nav-pill-blue"
+         {% if period == slug %}style="background:#1d4ed8;color:#fff;border-color:#1d4ed8;"{% endif %}>
         {{ label }}
       </a>
       {% endfor %}
     </div>
 
-    <!-- Summary chips -->
-    <div class="grid gap-4 mb-8" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 text-center">
+    <!-- Summary card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 mb-8 grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
+      <div class="p-5 text-center">
         <p class="text-2xl font-bold text-gray-800">{{ rows|length }}</p>
         <p class="text-sm text-gray-500 mt-1">Completed Bookings</p>
       </div>
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 text-center">
+      <div class="p-5 text-center">
         <p class="text-2xl font-bold text-gray-700">${{ total_subtotal }}</p>
         <p class="text-sm text-gray-500 mt-1">Subtotal (pre-tax)</p>
       </div>
-      <div class="bg-white rounded-2xl shadow-sm border border-amber-100 p-5 text-center">
+      <div class="p-5 text-center">
         <p class="text-2xl font-bold text-amber-600">${{ total_hst }}</p>
         <p class="text-sm text-gray-500 mt-1">HST Collected (15%)</p>
       </div>
-      <div class="bg-white rounded-2xl shadow-sm border border-blue-100 p-5 text-center">
+      <div class="p-5 text-center">
         <p class="text-2xl font-bold text-blue-700">${{ total_revenue }}</p>
         <p class="text-sm text-gray-500 mt-1">Total Revenue</p>
       </div>
-      <div class="bg-white rounded-2xl shadow-sm border border-teal-100 p-5 text-center">
+      <div class="p-5 text-center">
         <p class="text-2xl font-bold text-teal-700">${{ total_agent_cut }}</p>
         <p class="text-sm text-gray-500 mt-1">Agent Payouts (35%)</p>
       </div>
-      <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-5 text-center">
+      <div class="p-5 text-center">
         <p class="text-2xl font-bold text-emerald-600">${{ total_company }}</p>
         <p class="text-sm text-gray-500 mt-1">Company Net (65%)</p>
       </div>
@@ -83,7 +83,7 @@
               <td style="padding:0.75rem 1rem;color:#374151;white-space:nowrap;">{{ row.booking.user.get_full_name }}</td>
               <td style="padding:0.75rem 1rem;color:#374151;white-space:nowrap;">{{ row.booking.selected_package.name }}</td>
               <td style="padding:0.75rem 1rem;white-space:nowrap;">
-                <span style="font-size:0.75rem;font-weight:600;padding:0.2rem 0.5rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;">
+                <span class="nav-pill nav-pill-accent" style="cursor:default;height:1.6rem;padding:0 0.6rem;font-size:0.68rem;">
                   {{ row.booking.suggested_vehicle }}
                 </span>
               </td>
@@ -126,7 +126,7 @@
           <h2 class="text-xl font-bold text-gray-900">Agent Payouts</h2>
           <p class="text-sm text-gray-500 mt-0.5">Expected biweekly payouts (past 14 days) · 35% of total billed</p>
         </div>
-        <span style="margin-left:auto;font-size:0.72rem;font-weight:600;padding:0.3rem 0.85rem;border-radius:9999px;background:#f0fdf4;color:#0f766e;border:1.5px solid #bbf7d0;">
+        <span class="nav-pill nav-pill-accent" style="margin-left:auto;cursor:default;">
           Biweekly Window
         </span>
       </div>
@@ -146,11 +146,11 @@
               <p style="font-size:0.72rem;color:#6b7280;font-weight:600;">{{ row.agent.agent_id }}</p>
             </div>
             {% if row.jobs %}
-            <span style="margin-left:auto;font-size:0.7rem;font-weight:700;padding:0.2rem 0.6rem;border-radius:9999px;background:#eff6ff;color:#1d4ed8;white-space:nowrap;">
+            <span class="nav-pill nav-pill-blue" style="margin-left:auto;cursor:default;height:1.6rem;padding:0 0.6rem;font-size:0.68rem;white-space:nowrap;">
               {{ row.jobs }} job{{ row.jobs|pluralize }}
             </span>
             {% else %}
-            <span style="margin-left:auto;font-size:0.7rem;font-weight:600;padding:0.2rem 0.6rem;border-radius:9999px;background:#f3f4f6;color:#9ca3af;">
+            <span class="nav-pill nav-pill-gray" style="margin-left:auto;cursor:default;height:1.6rem;padding:0 0.6rem;font-size:0.68rem;">
               No jobs
             </span>
             {% endif %}

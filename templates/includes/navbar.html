@@ -63,7 +63,6 @@
     .nav-pill { font-size: 0.62rem; }
   }
   #nav-links a:hover,
-  #nav-links a.nav-link-active,
   .nav-pill:hover {
     background: rgba(30, 58, 95, 0.12);
     color: #1e3a5f;
@@ -204,8 +203,8 @@
         </div>
       </div>
       {% endcomment %}
-      <a href="{% url 'settlement' %}" class="text-blue-900 font-semibold transition-colors{% if request.resolver_match.url_name == 'settlement' %} nav-link-active{% endif %}">Services</a>
-      <a href="{% url 'about' %}" class="text-blue-900 font-semibold transition-colors{% if request.resolver_match.url_name == 'about' %} nav-link-active{% endif %}">About Us</a>
+      <a href="{% url 'settlement' %}" class="text-blue-900 font-semibold transition-colors">Services</a>
+      <a href="{% url 'about' %}" class="text-blue-900 font-semibold transition-colors">About Us</a>
       <a href="/settlement/#our-packages" class="text-blue-900 font-semibold transition-colors">Packages</a>
       <a href="/settlement/#help"         class="text-blue-900 font-semibold transition-colors">FAQ</a>
       <a href="/settlement/#get-in-touch" class="text-blue-900 font-semibold transition-colors">Contact</a>

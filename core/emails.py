@@ -184,6 +184,69 @@ def send_verification_email(user, request):
     )
 
 
+# ── Password reset ────────────────────────────────────────────────────────────
+
+def build_password_reset_link(request, user):
+    """Signed, single-use password-reset link. Reuses Django's default_token_generator,
+    which embeds the user's current password hash + last_login into the token, so the
+    link is automatically invalidated the moment the password is changed (no separate
+    single-use bookkeeping needed)."""
+    from django.contrib.auth.tokens import default_token_generator
+    from django.urls import reverse
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    path = reverse('reset_password_confirm', args=[uidb64, token])
+    return request.build_absolute_uri(path)
+
+
+def send_password_reset_email(user, request):
+    """Sent when a user requests a password reset via the 'Forgot password?' link."""
+    from core.shortlinks import build_short_url
+    link = build_password_reset_link(request, user)
+    short_link = build_short_url(request, link)
+
+    text_body = (
+        f"Hi {user.first_name},\n\n"
+        "We received a request to reset your De'Assist password. Click the link "
+        "below to choose a new one:\n\n"
+        f"  {link}\n\n"
+        f"This link expires in {VERIFICATION_LINK_EXPIRY_DAYS} days. "
+        "If it doesn't work, copy this shorter link into your browser instead:\n"
+        f"  {short_link}\n\n"
+        "If you didn't request this, you can safely ignore this email — your "
+        "password won't be changed.\n\n"
+        "— The De'Assist Team"
+    )
+    html_body = (
+        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f2937;">'
+        f'<p>Hi {user.first_name},</p>'
+        "<p>We received a request to reset your De'Assist password. "
+        "Click the button below to choose a new one:</p>"
+        f'<p style="margin:1.5rem 0;">'
+        f'<a href="{link}" '
+        'style="background:#0f766e;color:#ffffff;padding:0.75rem 1.5rem;border-radius:8px;'
+        'text-decoration:none;font-weight:bold;display:inline-block;">Reset Password</a>'
+        '</p>'
+        f'<p style="font-size:12px;color:#6b7280;">'
+        f'This link expires in {VERIFICATION_LINK_EXPIRY_DAYS} days. '
+        "If the button above doesn't work, copy this shorter link into your browser instead:<br>"
+        f'<a href="{short_link}">{short_link}</a></p>'
+        "<p>If you didn't request this, you can safely ignore this email — your "
+        "password won't be changed.</p>"
+        "<p>— The De'Assist Team</p>"
+        '</div>'
+    )
+    _send_html(
+        subject="Reset your password — De'Assist",
+        text_body=text_body,
+        html_body=html_body,
+        recipient=user.email,
+    )
+
+
 # ── Booking submitted ─────────────────────────────────────────────────────────
 
 def send_booking_submitted(booking):

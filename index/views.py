@@ -196,6 +196,79 @@ def login(request):
     return redirect('index')
 
 
+def forgot_password(request):
+    """Sends a password-reset link if — and only if — the email matches a
+    registered account. Always shows the same generic confirmation regardless,
+    so the response can't be used to probe which emails are registered."""
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip()
+        user = User.objects.filter(email=email).first() if email else None
+        if user is not None:
+            from core.emails import send_password_reset_email
+            send_password_reset_email(user, request)
+
+        success = "If an account exists for that email, we've sent a password reset link."
+        if _is_htmx(request):
+            return render(request, 'includes/_forgot_password_form.html', {
+                'auth_success': success,
+            })
+        messages.success(request, success)
+        return redirect('index')
+
+    # GET — no standalone page
+    return redirect('index')
+
+
+def reset_password_confirm(request, uidb64, token):
+    """Standalone page reached via the emailed reset link — lets the user set a new password."""
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.encoding import force_str
+    from django.utils.http import urlsafe_base64_decode
+
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        user = User.objects.get(pk=uid)
+    except (User.DoesNotExist, ValueError, TypeError, OverflowError):
+        user = None
+
+    token_valid = user is not None and default_token_generator.check_token(user, token)
+
+    if not token_valid:
+        return render(request, 'index/reset_password.html', {'token_valid': False})
+
+    if request.method == 'POST':
+        password  = request.POST.get('password', '')
+        password2 = request.POST.get('password2', '')
+
+        error = None
+        if password != password2:
+            error = 'Passwords do not match.'
+        else:
+            from core.validators import validate_strong_password
+            password_errors = validate_strong_password(password)
+            if password_errors:
+                error = ' '.join(password_errors)
+
+        if error:
+            return render(request, 'index/reset_password.html', {
+                'token_valid': True,
+                'uidb64': uidb64,
+                'token': token,
+                'auth_error': error,
+            })
+
+        user.set_password(password)
+        user.save(update_fields=['password'])
+        messages.success(request, 'Your password has been reset — please sign in.')
+        return redirect('index')
+
+    return render(request, 'index/reset_password.html', {
+        'token_valid': True,
+        'uidb64': uidb64,
+        'token': token,
+    })
+
+
 def logout(request):
     if not request.user.is_authenticated:
         return redirect('index')
