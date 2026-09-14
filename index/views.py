@@ -198,21 +198,28 @@ def login(request):
 
 def forgot_password(request):
     """Sends a password-reset link if — and only if — the email matches a
-    registered account. Always shows the same generic confirmation regardless,
-    so the response can't be used to probe which emails are registered."""
+    registered account."""
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
         user = User.objects.filter(email=email).first() if email else None
+
         if user is not None:
             from core.emails import send_password_reset_email
             send_password_reset_email(user, request)
+            if _is_htmx(request):
+                return render(request, 'includes/_forgot_password_form.html', {
+                    'auth_success': "We've sent a password reset link.",
+                })
+            messages.success(request, "We've sent a password reset link.")
+            return redirect('index')
 
-        success = "If an account exists for that email, we've sent a password reset link."
+        error = 'Account does not exist.'
         if _is_htmx(request):
             return render(request, 'includes/_forgot_password_form.html', {
-                'auth_success': success,
+                'auth_error': error,
+                'form_email': email,
             })
-        messages.success(request, success)
+        messages.error(request, error)
         return redirect('index')
 
     # GET — no standalone page
