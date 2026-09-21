@@ -74,8 +74,11 @@ def signup(request):
         password    = request.POST.get('password', '')
         password2   = request.POST.get('password2', '')
 
+        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
         error = None
-        if not all([first_name, last_name, email, password, password2]):
+        if not verify_recaptcha(request):
+            error = CAPTCHA_ERROR
+        elif not all([first_name, last_name, email, password, password2]):
             error = 'All fields are required.'
         elif password != password2:
             error = 'Passwords do not match.'
@@ -149,6 +152,16 @@ def login(request):
         email    = request.POST.get('email', '').strip()
         password = request.POST.get('password', '')
 
+        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
+        if not verify_recaptcha(request):
+            if _is_htmx(request):
+                return render(request, 'includes/_login_form.html', {
+                    'auth_error': CAPTCHA_ERROR,
+                    'form_email': email,
+                })
+            messages.error(request, CAPTCHA_ERROR)
+            return redirect('index')
+
         try:
             lookup   = User.objects.get(email=email)
             username = lookup.username
@@ -201,6 +214,17 @@ def forgot_password(request):
     registered account."""
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
+
+        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
+        if not verify_recaptcha(request):
+            if _is_htmx(request):
+                return render(request, 'includes/_forgot_password_form.html', {
+                    'auth_error': CAPTCHA_ERROR,
+                    'form_email': email,
+                })
+            messages.error(request, CAPTCHA_ERROR)
+            return redirect('index')
+
         user = User.objects.filter(email=email).first() if email else None
 
         if user is not None:

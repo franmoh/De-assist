@@ -1,0 +1,33 @@
+{% autoescape off %}Hi {{ user.first_name }},
+
+Your payment has been confirmed and your booking is now active. Here is your receipt.
+
+PAYMENT RECEIPT
+  Booking Ref    : {{ booking.booking_number }}
+  Date paid      : {{ paid_on }}
+  Payment method : Interac e-Transfer
+  Amount paid    : ${{ amount_paid }}
+
+SUMMARY
+  {{ booking.selected_package.name }} package : ${{ booking.subtotal }}
+  HST (15%)          : ${{ booking.hst_amount }}
+  Service fee        : ${{ booking.combined_service_fee }}
+{% if booking.food_cost %}  Meals              : ${{ booking.food_cost }}
+{% endif %}  Total paid         : ${{ amount_paid }}
+
+YOUR TRIP
+  Pickup      : {{ pickup_time }}
+  Airport     : {{ booking.pickup_airport.airports_name }} ({{ booking.pickup_airport.airports_code }})
+  Destination : {{ booking.destination.city }}, {{ booking.destination.province }}
+{% if booking.dropoff_address %}  Drop-off    : {{ booking.dropoff_address }}
+{% endif %}{% for label, names in addons %}  {{ label }} : {{ names }}
+{% endfor %}  Agent       : {% if agent %}{{ agent.user.get_full_name }}{% if agent.contact_number %} ({{ agent.contact_number }}){% endif %}{% else %}To be assigned - we'll email you once confirmed{% endif %}
+
+Please be at the arrivals area on time - your agent will meet you there.
+
+View your booking: {{ booking_url }}
+
+Questions about this payment? Reply to this email and quote reference {{ booking.booking_number }}.
+
+- The De'Assist Team
+{% endautoescape %}

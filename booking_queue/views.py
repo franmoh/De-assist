@@ -312,9 +312,9 @@ def confirm_payment(request, booking_id):
         booking.save()
 
     # Email client confirmation; email agent their assignment
-    from core.emails import send_booking_confirmed, send_agent_assigned
+    from core.emails import send_payment_confirmed, send_agent_assigned
     assigned_agent = agent if agent_id else None
-    send_booking_confirmed(booking, agent=assigned_agent)
+    send_payment_confirmed(booking, request, agent=assigned_agent)
     if assigned_agent:
         appt_obj = Appointment.objects.filter(appointment=booking).first()
         if appt_obj:

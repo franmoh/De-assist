@@ -81,8 +81,15 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'core.middleware.SessionAbsoluteTimeoutMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+# Users are signed out 48 hours after login (checked lazily on their next request
+# by core.middleware). SESSION_COOKIE_AGE is a backstop so the cookie itself also
+# stops being honoured after the same window.
+SESSION_ABSOLUTE_TIMEOUT = 48 * 60 * 60
+SESSION_COOKIE_AGE       = SESSION_ABSOLUTE_TIMEOUT
 
 ROOT_URLCONF = 'website.urls'
 
@@ -99,6 +106,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'users.context_processors.user_profile',
+                'core.context_processors.recaptcha',
             ],
         },
     },
@@ -191,6 +199,10 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', "De'Assist <noreply@de
 SUPPORT_REPLY_TO_EMAIL = os.environ.get('SUPPORT_REPLY_TO_EMAIL', 'admin@deassist.ca')
 # Internal notice mailbox — copied on new bookings, client payment submissions, and inquiries.
 ADMIN_NOTIFY_EMAIL = os.environ.get('ADMIN_NOTIFY_EMAIL', 'info@deassist.ca')
+
+# Google reCAPTCHA v2 (checkbox). Leave unset to disable (e.g. local dev).
+RECAPTCHA_SITE_KEY   = os.environ.get('RECAPTCHA_SITE_KEY', '')
+RECAPTCHA_SECRET_KEY = os.environ.get('RECAPTCHA_SECRET_KEY', '')
 
 ANYMAIL = {
     'SENDGRID_API_KEY': os.environ.get('SENDGRID_API_KEY', ''),

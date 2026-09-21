@@ -179,6 +179,22 @@
     </div>
     {% endif %}
 
+    {% if RECAPTCHA_SITE_KEY %}
+    <script>
+      /* reCAPTCHA v2: explicitly render every .g-recaptcha-slot, including ones
+         swapped in later by HTMX (login/signup/forgot forms re-render on error). */
+      function renderRecaptchaSlots() {
+        if (!window.grecaptcha || !grecaptcha.render) return;
+        document.querySelectorAll('.g-recaptcha-slot:not([data-rendered])').forEach(function (el) {
+          el.setAttribute('data-rendered', '1');
+          grecaptcha.render(el, { sitekey: el.getAttribute('data-sitekey') });
+        });
+      }
+      document.body.addEventListener('htmx:afterSwap', renderRecaptchaSlots);
+    </script>
+    <script src="https://www.google.com/recaptcha/api.js?onload=renderRecaptchaSlots&render=explicit" async defer></script>
+    {% endif %}
+
     <script>
       /* Live password-strength checklist — works for any input[type=password]
          paired with a `.pw-checklist[data-target=<input id>]` list, including

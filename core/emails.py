@@ -390,30 +390,50 @@ def send_booking_auto_cancelled(booking):
     )
 
 
-# ── Booking confirmed / agent assigned (notify client) ───────────────────────
+# ── Payment confirmed by staff → receipt + booking confirmation (notify client) ─
 
-def send_booking_confirmed(booking, agent=None):
+def _addon_lines(booking):
+    """[(label, 'name, name')] for the add-on categories the booking actually has."""
+    rows = []
+    try:
+        for label, qs in (
+            ('Complementary', booking.complementary_services),
+            ('Accommodation', booking.accommodation_services),
+            ('Meals',         booking.meal_services),
+            ('City tour',     booking.city_tour_services),
+        ):
+            names = ', '.join(s.name for s in qs)
+            if names:
+                rows.append((label, names))
+    except Exception:
+        pass
+    return rows
+
+
+def send_payment_confirmed(booking, request, agent=None):
+    """HTML payment receipt + booking confirmation, sent when staff confirm the payment."""
+    from django.template.loader import render_to_string
+    from django.urls import reverse
+    from django.utils import timezone
+
     user = booking.user
-    agent_line = (
-        f"  Agent       : {agent.user.get_full_name()} ({agent.contact_number})\n"
-        if agent else
-        "  Agent       : To be assigned\n"
-    )
-    _send(
-        subject=f"Booking Confirmed — Ref: {booking.booking_number}",
-        message=(
-            f"Hi {user.first_name},\n\n"
-            "Great news — your payment has been confirmed and your booking is now active!\n\n"
-            f"  Booking Ref : {booking.booking_number}\n"
-            f"  Package     : {booking.selected_package.name}\n"
-            + _services_block(booking) +
-            f"  Airport     : {booking.pickup_airport.airports_name} ({booking.pickup_airport.airports_code})\n"
-            f"  Destination : {booking.destination.city}, {booking.destination.province}\n"
-            f"  Pickup      : {_fmt_dt(booking.pickup_date_n_time)}\n"
-            + agent_line +
-            "\nPlease arrive at the airport on time. Your agent will meet you at the arrivals area.\n\n"
-            "— The De'Assist Team"
-        ),
+    payment = booking.payment
+    confirmed_at = payment.confirmed_at or timezone.now()
+
+    context = {
+        'booking':     booking,
+        'user':        user,
+        'agent':       agent,
+        'amount_paid': payment.amount_received if payment.amount_received is not None else booking.total_price,
+        'paid_on':     timezone.localtime(confirmed_at).strftime('%b %d, %Y at %I:%M %p'),
+        'pickup_time': _fmt_dt(booking.pickup_date_n_time),
+        'addons':      _addon_lines(booking),
+        'booking_url': request.build_absolute_uri(reverse('Profile')),
+    }
+    _send_html(
+        subject=f"Payment Confirmed — Receipt for Booking {booking.booking_number}",
+        text_body=render_to_string('emails/payment_confirmed.txt', context),
+        html_body=render_to_string('emails/payment_confirmed.html', context),
         recipient=user.email,
     )
 

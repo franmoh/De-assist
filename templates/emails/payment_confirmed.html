@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment confirmed — Ref {{ booking.booking_number }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+
+<!-- Preheader (inbox preview text) -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">
+  We've received your payment of ${{ amount_paid }} for booking {{ booking.booking_number }}. Here's your receipt.
+</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 12px;">
+<tr><td align="center">
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 2px 12px rgba(15,23,42,0.08);">
+
+    <!-- Brand bar -->
+    <tr>
+      <td style="background:#0f766e;padding:20px 32px;">
+        <span style="font-size:20px;font-weight:bold;color:#ffffff;letter-spacing:0.3px;">De'Assist</span>
+        <span style="float:right;font-size:11px;color:#99f6e4;letter-spacing:1.5px;text-transform:uppercase;line-height:26px;">Payment Receipt</span>
+      </td>
+    </tr>
+
+    <!-- Confirmation hero -->
+    <tr>
+      <td align="center" style="padding:36px 32px 8px;">
+        <table role="presentation" cellpadding="0" cellspacing="0">
+          <tr><td align="center" width="64" height="64" style="width:64px;height:64px;border-radius:32px;background:#d1fae5;color:#059669;font-size:32px;font-weight:bold;line-height:64px;">&#10003;</td></tr>
+        </table>
+        <h1 style="margin:18px 0 6px;font-size:24px;color:#111827;">Payment confirmed</h1>
+        <p style="margin:0;font-size:14px;color:#6b7280;line-height:1.6;">
+          Hi {{ user.first_name }}, we've received your payment and your booking is now confirmed.
+        </p>
+      </td>
+    </tr>
+
+    <!-- Amount paid -->
+    <tr>
+      <td align="center" style="padding:20px 32px 8px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;">
+          <tr>
+            <td align="center" style="padding:18px 12px;">
+              <div style="font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#0f766e;">Amount paid</div>
+              <div style="font-size:34px;font-weight:bold;color:#0f766e;margin-top:4px;">${{ amount_paid }}</div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <!-- Receipt meta -->
+    <tr>
+      <td style="padding:16px 32px 0;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;">
+          <tr>
+            <td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #f1f5f9;">Booking reference</td>
+            <td align="right" style="padding:8px 0;font-family:Consolas,'Courier New',monospace;font-weight:bold;color:#111827;border-bottom:1px solid #f1f5f9;">{{ booking.booking_number }}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;color:#6b7280;border-bottom:1px solid #f1f5f9;">Date paid</td>
+            <td align="right" style="padding:8px 0;color:#111827;border-bottom:1px solid #f1f5f9;">{{ paid_on }}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;color:#6b7280;">Payment method</td>
+            <td align="right" style="padding:8px 0;color:#111827;">Interac e-Transfer</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <!-- Price breakdown -->
+    <tr>
+      <td style="padding:24px 32px 0;">
+        <div style="font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#6b7280;margin-bottom:8px;">Summary</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;border:1px solid #e5e7eb;border-radius:12px;">
+          <tr>
+            <td style="padding:10px 14px;color:#374151;border-bottom:1px solid #f1f5f9;">{{ booking.selected_package.name }} package</td>
+            <td align="right" style="padding:10px 14px;color:#374151;border-bottom:1px solid #f1f5f9;">${{ booking.subtotal }}</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 14px;color:#374151;border-bottom:1px solid #f1f5f9;">HST (15%)</td>
+            <td align="right" style="padding:10px 14px;color:#374151;border-bottom:1px solid #f1f5f9;">${{ booking.hst_amount }}</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 14px;color:#374151;{% if booking.food_cost %}border-bottom:1px solid #f1f5f9;{% endif %}">Service fee</td>
+            <td align="right" style="padding:10px 14px;color:#374151;{% if booking.food_cost %}border-bottom:1px solid #f1f5f9;{% endif %}">${{ booking.combined_service_fee }}</td>
+          </tr>
+          {% if booking.food_cost %}
+          <tr>
+            <td style="padding:10px 14px;color:#374151;">Meals</td>
+            <td align="right" style="padding:10px 14px;color:#374151;">${{ booking.food_cost }}</td>
+          </tr>
+          {% endif %}
+          <tr>
+            <td style="padding:12px 14px;background:#f9fafb;font-weight:bold;color:#111827;border-top:2px solid #e5e7eb;">Total paid</td>
+            <td align="right" style="padding:12px 14px;background:#f9fafb;font-weight:bold;font-size:15px;color:#0f766e;border-top:2px solid #e5e7eb;">${{ amount_paid }}</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+
+    <!-- Trip details -->
+    <tr>
+      <td style="padding:24px 32px 0;">
+        <div style="font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#6b7280;margin-bottom:8px;">Your trip</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;">
+          <tr>
+            <td style="padding:12px 14px 4px;color:#6b7280;width:32%;vertical-align:top;">Pickup</td>
+            <td style="padding:12px 14px 4px;color:#111827;font-weight:bold;">{{ pickup_time }}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 14px;color:#6b7280;vertical-align:top;">Airport</td>
+            <td style="padding:4px 14px;color:#111827;">{{ booking.pickup_airport.airports_name }} ({{ booking.pickup_airport.airports_code }})</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 14px;color:#6b7280;vertical-align:top;">Destination</td>
+            <td style="padding:4px 14px;color:#111827;">{{ booking.destination.city }}, {{ booking.destination.province }}</td>
+          </tr>
+          {% if booking.dropoff_address %}
+          <tr>
+            <td style="padding:4px 14px;color:#6b7280;vertical-align:top;">Drop-off</td>
+            <td style="padding:4px 14px;color:#111827;">{{ booking.dropoff_address }}</td>
+          </tr>
+          {% endif %}
+          {% for label, names in addons %}
+          <tr>
+            <td style="padding:4px 14px;color:#6b7280;vertical-align:top;">{{ label }}</td>
+            <td style="padding:4px 14px;color:#111827;">{{ names }}</td>
+          </tr>
+          {% endfor %}
+          <tr>
+            <td style="padding:4px 14px 12px;color:#6b7280;vertical-align:top;">Your agent</td>
+            <td style="padding:4px 14px 12px;color:#111827;">
+              {% if agent %}<strong>{{ agent.user.get_full_name }}</strong>{% if agent.contact_number %} &middot; {{ agent.contact_number }}{% endif %}
+              {% else %}<span style="color:#6b7280;">To be assigned &mdash; we'll email you once confirmed.</span>{% endif %}
+            </td>
+          </tr>
+        </table>
+        <p style="margin:12px 2px 0;font-size:12px;color:#6b7280;line-height:1.6;">
+          Please be at the arrivals area on time &mdash; your agent will meet you there.
+        </p>
+      </td>
+    </tr>
+
+    <!-- CTA -->
+    <tr>
+      <td align="center" style="padding:28px 32px 8px;">
+        <a href="{{ booking_url }}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:13px 30px;border-radius:999px;">View my booking</a>
+      </td>
+    </tr>
+
+    <!-- Footer -->
+    <tr>
+      <td style="padding:24px 32px 30px;">
+        <p style="margin:0 0 6px;font-size:12px;color:#6b7280;line-height:1.6;">
+          Questions about this payment? Just reply to this email and quote reference <strong>{{ booking.booking_number }}</strong>.
+        </p>
+        <p style="margin:0;font-size:12px;color:#9ca3af;">&mdash; The De'Assist Team</p>
+      </td>
+    </tr>
+
+  </table>
+
+  <p style="font-size:11px;color:#9ca3af;margin:16px 0 0;">This is an automated receipt for your records.</p>
+
+</td></tr>
+</table>
+</body>
+</html>

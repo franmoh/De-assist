@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -5,11 +6,46 @@ from django.contrib import messages
 
 from .models import Inquiry
 
+INQUIRY_LIMIT_PER_HOUR = 5
+
+
+def _client_ip(request):
+    # Behind a proxy REMOTE_ADDR is the proxy itself; the last X-Forwarded-For
+    # entry is the one the proxy appended (earlier ones are client-supplied).
+    forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
+    if forwarded:
+        return forwarded.split(',')[-1].strip()
+    return request.META.get('REMOTE_ADDR', 'unknown')
+
+
+def _rate_limited(request):
+    key = f'inquiry-rate:{_client_ip(request)}'
+    cache.add(key, 0, timeout=3600)
+    try:
+        return cache.incr(key) > INQUIRY_LIMIT_PER_HOUR
+    except ValueError:
+        return False
+
 
 # ── Public: submit inquiry from home page ─────────────────────────────────────
 
 def submit_inquiry(request):
     if request.method == 'POST':
+
+        # Honeypot: real users never see or fill this field, bots usually do.
+        # Pretend success so the bot gets no signal to adapt to.
+        if request.POST.get('website', '').strip():
+            messages.success(request, "Thanks for reaching out! We'll get back to you shortly.")
+            return redirect('index')
+
+        if _rate_limited(request):
+            messages.error(request, 'Too many messages sent. Please try again later.')
+            return redirect('index')
+
+        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
+        if not verify_recaptcha(request):
+            messages.error(request, CAPTCHA_ERROR)
+            return redirect('index')
 
         # Block staff, admins, and agents
         if request.user.is_authenticated:

@@ -44,6 +44,9 @@ class Payment(models.Model):
     refund_interac         = models.EmailField(max_length=255, blank=True)
     amount_received        = models.DecimalField(max_digits=30, decimal_places=2, null=True, blank=True)
 
+    # Internal record only — deliberately not shown on the client's payment receipt email.
+    invoice_number         = models.CharField(max_length=20, unique=True, null=True, blank=True, editable=False)
+
     # ── Dispute tracking ──
     dispute_reason  = models.CharField(max_length=20, choices=DISPUTE_REASON_CHOICES, blank=True)
     dispute_note    = models.TextField(blank=True)
@@ -68,6 +71,18 @@ class Payment(models.Model):
             return False
         from django.utils import timezone
         return timezone.now() >= self.revalidation_deadline
+
+    @staticmethod
+    def format_invoice_number(year, pk):
+        return f"INV-{year}-{pk:05d}"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if not self.invoice_number:
+            # Built from the row's own pk (only known after the first save), so it's
+            # unique by construction with no counter to race on.
+            self.invoice_number = self.format_invoice_number(self.date_time.year, self.pk)
+            type(self).objects.filter(pk=self.pk).update(invoice_number=self.invoice_number)
 
     def __str__(self):
         return f"Payment #{self.id} — {self.user.get_full_name()} — {self.payment_status}"
