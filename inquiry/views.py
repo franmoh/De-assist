@@ -82,7 +82,10 @@ def submit_inquiry(request):
             status='Open',
             user=request.user if request.user.is_authenticated else None,
         )
+        from core.validators import is_valid_email
         try:
+            if not is_valid_email(email):
+                raise ValidationError('invalid email')
             inquiry.full_clean()
         except ValidationError:
             messages.error(request, 'Please check your details and try again.')

@@ -10,6 +10,7 @@ urlpatterns = [
     # templates/includes/navbar.html and templates/includes/footer.html.
     # path("seniors/", views.seniors, name="seniors"),
     path("about/", views.about, name="about"),
+    path("signup/details/", views.signup_details, name="signup_details"),
     path("signup/", views.signup, name="signup"),
     path("login/email/", views.login_email, name="login_email"),
     path("login/", views.login, name="login"),

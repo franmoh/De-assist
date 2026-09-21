@@ -63,6 +63,45 @@ def _client_has_active(user):
     return has_appt
 
 
+def _signup_details_error(first_name, last_name, email):
+    """Validation for signup step 1 (name + email). Returns an error string or None."""
+    from core.validators import EMAIL_ERROR, is_valid_email
+
+    if not all([first_name, last_name, email]):
+        return 'All fields are required.'
+    # The email doubles as the username (max 150 chars) and names are max 150 too.
+    if len(first_name) > 150 or len(last_name) > 150:
+        return 'First and last names must be 150 characters or fewer.'
+    if len(email) > 150:
+        return 'That email address is too long.'
+    if not is_valid_email(email):
+        return EMAIL_ERROR
+    if User.objects.filter(email__iexact=email).exists():
+        return 'An account with that email already exists.'
+    return None
+
+
+def signup_details(request):
+    """Signup step 1 of 2 (HTMX): validate name + email, then show the password step.
+    GET re-shows step 1 pre-filled from the query string (the 'Change' link)."""
+    if request.user.is_authenticated or not _is_htmx(request):
+        return redirect('index')
+
+    source = request.POST if request.method == 'POST' else request.GET
+    values = {
+        'form_first_name': source.get('first_name', '').strip(),
+        'form_last_name':  source.get('last_name', '').strip(),
+        'form_email':      source.get('email', '').strip(),
+    }
+    if request.method == 'GET':
+        return render(request, 'includes/_signup_form.html', values)
+
+    error = _signup_details_error(values['form_first_name'], values['form_last_name'], values['form_email'])
+    if error:
+        return render(request, 'includes/_signup_form.html', {**values, 'auth_error': error})
+    return render(request, 'includes/_signup_password_form.html', values)
+
+
 def signup(request):
     if request.user.is_authenticated:
         return redirect('Profile')
@@ -78,23 +117,29 @@ def signup(request):
         # from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
         # if not verify_recaptcha(request):
         #     error = CAPTCHA_ERROR
-        error = None
-        if not all([first_name, last_name, email, password, password2]):
-            error = 'All fields are required.'
-        elif password != password2:
-            error = 'Passwords do not match.'
-        else:
-            from core.validators import validate_strong_password
-            password_errors = validate_strong_password(password)
-            if password_errors:
-                error = ' '.join(password_errors)
-            elif User.objects.filter(email=email).exists():
-                error = 'An account with that email already exists.'
+
+        # Everything is re-checked here even though step 1 already validated the
+        # details — the hidden fields in step 2 are client-controlled.
+        error = _signup_details_error(first_name, last_name, email)
+        error_step = 'details'
+        if not error:
+            error_step = 'password'
+            if not password or not password2:
+                error = 'All fields are required.'
+            elif password != password2:
+                error = 'Passwords do not match.'
+            else:
+                from core.validators import validate_strong_password
+                password_errors = validate_strong_password(password)
+                if password_errors:
+                    error = ' '.join(password_errors)
 
         if error:
             if _is_htmx(request):
-                # Return the form partial with the error + pre-filled values
-                return render(request, 'includes/_signup_form.html', {
+                # Send the user back to whichever step the error belongs to
+                template = ('includes/_signup_form.html' if error_step == 'details'
+                            else 'includes/_signup_password_form.html')
+                return render(request, template, {
                     'auth_error':      error,
                     'form_first_name': first_name,
                     'form_last_name':  last_name,
@@ -118,6 +163,14 @@ def signup(request):
                 'auth_success': 'Account created! Please sign in.',
                 'form_email':   email,
             })
+            # Also reset the (now hidden) signup popup to a blank step 1, so the
+            # password just typed isn't left sitting in the page and reopening
+            # "Create account" doesn't show a stale filled-in step 2.
+            from django.template.loader import render_to_string
+            fresh_signup = render_to_string('includes/_signup_form.html', request=request)
+            response.content += (
+                '<div id="signup-form-body" hx-swap-oob="innerHTML">' + fresh_signup + '</div>'
+            ).encode()
             response['HX-Retarget']           = '#login-form-body'
             response['HX-Reswap']             = 'innerHTML'
             response['HX-Trigger-After-Swap'] = 'openLoginModal'
@@ -154,21 +207,19 @@ def login_email(request):
     if request.method == 'GET':
         return render(request, 'includes/_login_form.html', {'form_email': request.GET.get('email', '').strip()})
 
-    from django.core.exceptions import ValidationError
-    from django.core.validators import validate_email
     from core.login_throttle import locked_message
+    from core.validators import EMAIL_ERROR, is_valid_email
 
     email = request.POST.get('email', '').strip()
 
     def _stay(msg):
         return render(request, 'includes/_login_form.html', {'auth_error': msg, 'form_email': email})
 
-    try:
-        validate_email(email)
-    except ValidationError:
-        return _stay('Please enter a valid email address.')
-
+    # An existing account always proceeds, even if its stored email predates the
+    # "@ and ." rule (e.g. an old admin@localhost) — otherwise it would be locked out.
     if not User.objects.filter(email__iexact=email).exists():
+        if not is_valid_email(email):
+            return _stay(EMAIL_ERROR)
         return _stay('No account found with that email.')
 
     locked = locked_message(email)
@@ -278,7 +329,8 @@ def forgot_password(request):
             messages.success(request, "We've sent a password reset link.")
             return redirect('index')
 
-        error = 'Account does not exist.'
+        from core.validators import EMAIL_ERROR, is_valid_email
+        error = 'Account does not exist.' if is_valid_email(email) else EMAIL_ERROR
         if _is_htmx(request):
             return render(request, 'includes/_forgot_password_form.html', {
                 'auth_error': error,

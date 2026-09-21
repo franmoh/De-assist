@@ -11,6 +11,26 @@ PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 15
 _PASSWORD_ALLOWED_RE = re.compile(r'^[A-Za-z0-9' + re.escape(PASSWORD_SPECIAL_CHARS) + r']+$')
 
+EMAIL_ERROR = 'Please enter a valid email address — it must contain "@" and ".".'
+# Same rule, for the HTML pattern="" attribute on email inputs (browser-side check).
+EMAIL_HTML_PATTERN = r'[^@\s]+@[^@\s]+\.[^@\s]+'
+
+
+def is_valid_email(email):
+    """Django's email validation plus the site rule: an "@" and a "." in the domain
+    (Django alone accepts dotless domains such as user@localhost)."""
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+
+    local, at, domain = email.rpartition('@')
+    if not at or not local or '.' not in domain:
+        return False
+    try:
+        validate_email(email)
+    except ValidationError:
+        return False
+    return True
+
 
 def validate_strong_password(password):
     """
