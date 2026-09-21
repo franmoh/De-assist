@@ -416,11 +416,15 @@ def send_payment_confirmed(booking, request, agent=None):
     from django.urls import reverse
     from django.utils import timezone
 
+    from django.templatetags.static import static
+
     user = booking.user
     payment = booking.payment
     confirmed_at = payment.confirmed_at or timezone.now()
 
     context = {
+        # The same logo file the navbar uses, referenced by its public URL.
+        'logo_src':    request.build_absolute_uri(static('img/logo-icon.jpg')),
         'booking':     booking,
         'user':        user,
         'agent':       agent,

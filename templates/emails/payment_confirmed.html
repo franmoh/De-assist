@@ -19,9 +19,18 @@
 
     <!-- Brand bar -->
     <tr>
-      <td style="background:#0f766e;padding:20px 32px;">
-        <span style="font-size:20px;font-weight:bold;color:#ffffff;letter-spacing:0.3px;">De'Assist</span>
-        <span style="float:right;font-size:11px;color:#99f6e4;letter-spacing:1.5px;text-transform:uppercase;line-height:26px;">Payment Receipt</span>
+      <td style="background:#0f766e;padding:16px 32px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            {% if logo_src %}
+            <td width="52" style="width:52px;vertical-align:middle;">
+              <img src="{{ logo_src }}" width="44" height="44" alt="De'Assist" style="display:block;width:44px;height:44px;border-radius:8px;border:2px solid #ffffff;">
+            </td>
+            {% endif %}
+            <td style="vertical-align:middle;font-size:20px;font-weight:bold;color:#ffffff;letter-spacing:0.3px;">De'Assist</td>
+            <td align="right" style="vertical-align:middle;font-size:11px;color:#99f6e4;letter-spacing:1.5px;text-transform:uppercase;">Payment Receipt</td>
+          </tr>
+        </table>
       </td>
     </tr>
 
