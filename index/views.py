@@ -74,11 +74,12 @@ def signup(request):
         password    = request.POST.get('password', '')
         password2   = request.POST.get('password2', '')
 
-        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
+        # reCAPTCHA disabled for now:
+        # from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
+        # if not verify_recaptcha(request):
+        #     error = CAPTCHA_ERROR
         error = None
-        if not verify_recaptcha(request):
-            error = CAPTCHA_ERROR
-        elif not all([first_name, last_name, email, password, password2]):
+        if not all([first_name, last_name, email, password, password2]):
             error = 'All fields are required.'
         elif password != password2:
             error = 'Passwords do not match.'
@@ -144,6 +145,39 @@ def _role_redirect(user):
     return 'index'
 
 
+def login_email(request):
+    """Login step 1 of 2 (HTMX): validate the email, then show the password step.
+    GET with ?email= just re-shows step 1 pre-filled (the 'Change' link)."""
+    if request.user.is_authenticated or not _is_htmx(request):
+        return redirect('index')
+
+    if request.method == 'GET':
+        return render(request, 'includes/_login_form.html', {'form_email': request.GET.get('email', '').strip()})
+
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+    from core.login_throttle import locked_message
+
+    email = request.POST.get('email', '').strip()
+
+    def _stay(msg):
+        return render(request, 'includes/_login_form.html', {'auth_error': msg, 'form_email': email})
+
+    try:
+        validate_email(email)
+    except ValidationError:
+        return _stay('Please enter a valid email address.')
+
+    if not User.objects.filter(email__iexact=email).exists():
+        return _stay('No account found with that email.')
+
+    locked = locked_message(email)
+    if locked:
+        return _stay(locked)
+
+    return render(request, 'includes/_login_password_form.html', {'form_email': email})
+
+
 def login(request):
     if request.user.is_authenticated:
         return redirect(_role_redirect(request.user))
@@ -152,25 +186,41 @@ def login(request):
         email    = request.POST.get('email', '').strip()
         password = request.POST.get('password', '')
 
-        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
-        if not verify_recaptcha(request):
+        # reCAPTCHA disabled for now:
+        # from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
+        # if not verify_recaptcha(request):
+        #     if _is_htmx(request):
+        #         return render(request, 'includes/_login_form.html', {
+        #             'auth_error': CAPTCHA_ERROR,
+        #             'form_email': email,
+        #         })
+        #     messages.error(request, CAPTCHA_ERROR)
+        #     return redirect('index')
+
+        from core.login_throttle import INVALID, clear_failures, locked_message, record_failure
+
+        def _fail(msg):
             if _is_htmx(request):
-                return render(request, 'includes/_login_form.html', {
-                    'auth_error': CAPTCHA_ERROR,
+                return render(request, 'includes/_login_password_form.html', {
+                    'auth_error': msg,
                     'form_email': email,
                 })
-            messages.error(request, CAPTCHA_ERROR)
+            messages.error(request, msg)
             return redirect('index')
 
-        try:
-            lookup   = User.objects.get(email=email)
-            username = lookup.username
-        except User.DoesNotExist:
-            username = email
+        # Locked out after too many wrong passwords: refuse without even checking
+        # the password, so a correct guess during the lock doesn't get through.
+        locked = locked_message(email) if email else None
+        if locked:
+            return _fail(locked)
+
+        lookup   = User.objects.filter(email__iexact=email).first()
+        username = lookup.username if lookup else email
 
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
+            clear_failures(email)
             is_first_login = user.last_login is None
             auth_login(request, user)
             if is_first_login:
@@ -184,26 +234,16 @@ def login(request):
                 return response
             return redirect(_role_redirect(user))
         else:
-            # Check if credentials are correct but account is inactive
-            try:
-                inactive_user = User.objects.get(email=email)
-                if not inactive_user.is_active and inactive_user.check_password(password):
-                    error_msg = (
-                        f'Your account has been deactivated. '
-                        f'Please contact an administrator for assistance.'
-                    )
-                else:
-                    error_msg = 'Invalid email or password. Please try again.'
-            except User.DoesNotExist:
-                error_msg = 'Invalid email or password. Please try again.'
+            # Correct credentials on a deactivated account isn't a wrong-password guess,
+            # so it's reported as such and doesn't count towards the lockout.
+            inactive_user = lookup
+            if inactive_user and not inactive_user.is_active and inactive_user.check_password(password):
+                return _fail(
+                    'Your account has been deactivated. '
+                    'Please contact an administrator for assistance.'
+                )
 
-            if _is_htmx(request):
-                return render(request, 'includes/_login_form.html', {
-                    'auth_error': error_msg,
-                    'form_email': email,
-                })
-            messages.error(request, error_msg)
-            return redirect('index')
+            return _fail(record_failure(email) if email else INVALID)
 
     # GET — no standalone page
     return redirect('index')
@@ -215,15 +255,16 @@ def forgot_password(request):
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
 
-        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
-        if not verify_recaptcha(request):
-            if _is_htmx(request):
-                return render(request, 'includes/_forgot_password_form.html', {
-                    'auth_error': CAPTCHA_ERROR,
-                    'form_email': email,
-                })
-            messages.error(request, CAPTCHA_ERROR)
-            return redirect('index')
+        # reCAPTCHA disabled for now:
+        # from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
+        # if not verify_recaptcha(request):
+        #     if _is_htmx(request):
+        #         return render(request, 'includes/_forgot_password_form.html', {
+        #             'auth_error': CAPTCHA_ERROR,
+        #             'form_email': email,
+        #         })
+        #     messages.error(request, CAPTCHA_ERROR)
+        #     return redirect('index')
 
         user = User.objects.filter(email=email).first() if email else None
 
@@ -290,6 +331,8 @@ def reset_password_confirm(request, uidb64, token):
 
         user.set_password(password)
         user.save(update_fields=['password'])
+        from core.login_throttle import clear_failures
+        clear_failures(user.email)  # a reset also lifts any wrong-password lockout
         messages.success(request, 'Your password has been reset — please sign in.')
         return redirect('index')
 

@@ -179,6 +179,7 @@
     </div>
     {% endif %}
 
+    {% comment %} reCAPTCHA disabled for now — un-comment this block (and the widget includes in the forms + the verify calls in the views) to re-enable.
     {% if RECAPTCHA_SITE_KEY %}
     <script>
       /* reCAPTCHA v2: explicitly render every .g-recaptcha-slot, including ones
@@ -194,6 +195,7 @@
     </script>
     <script src="https://www.google.com/recaptcha/api.js?onload=renderRecaptchaSlots&render=explicit" async defer></script>
     {% endif %}
+    {% endcomment %}
 
     <script>
       /* Live password-strength checklist — works for any input[type=password]

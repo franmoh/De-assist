@@ -42,3 +42,16 @@ class ShortLink(models.Model):
 
     def __str__(self):
         return f"{self.code} -> {self.target_url[:60]}"
+
+
+class LoginAttempt(models.Model):
+    """Failed-sign-in counter per email address. After too many wrong passwords the
+    address is locked out for a while (see core.login_throttle). Keyed by the typed
+    email, not the User, so unknown addresses behave exactly like real ones."""
+    email = models.CharField(max_length=254, unique=True)
+    failed_count = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.email}: {self.failed_count} failed" + (" (locked)" if self.locked_until else "")

@@ -42,10 +42,11 @@ def submit_inquiry(request):
             messages.error(request, 'Too many messages sent. Please try again later.')
             return redirect('index')
 
-        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
-        if not verify_recaptcha(request):
-            messages.error(request, CAPTCHA_ERROR)
-            return redirect('index')
+        # reCAPTCHA disabled for now:
+        # from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
+        # if not verify_recaptcha(request):
+        #     messages.error(request, CAPTCHA_ERROR)
+        #     return redirect('index')
 
         # Block staff, admins, and agents
         if request.user.is_authenticated:
