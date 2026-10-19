@@ -463,6 +463,7 @@ def assign_agent(request, booking_id):
             confirmed_by=request.user,
             confirmation_time=timezone.now(),
             appointment_status='Confirmed',
+            secret_code=generate_secret_code(),
         )
         Appointment_History.objects.create(appointment=appt, status='Confirmed', performed_by=request.user, agent=agent)
         send_agent_assigned(appt)
