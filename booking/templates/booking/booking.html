@@ -1024,7 +1024,8 @@
           var KM_RATE   = { 'essential': 1.8, 'luxury': 2.0, 'premium': 2.2 };
           var HST_RATE = 0.15;
           var SVC_RATE = 0.10;
-          var MIN_BASE = {{ min_subtotal }};   // minimum base fare, before HST and the service fee
+          var MIN_BASES = {{ min_subtotals_json|safe }};   // per-package minimum base fare, before HST and the service fee
+          function minBase(tier) { return MIN_BASES[tier] || MIN_BASES['essential']; }
           var distanceKm      = {% if request.POST and request.POST.distance_km %}{{ request.POST.distance_km }}{% elif edit_booking and edit_booking.distance_km %}{{ edit_booking.distance_km }}{% else %}0{% endif %};
           var autoVehicle     = null;  // computed suggestion
           var selectedVehicle = null;  // user's current choice (may differ)
@@ -1036,13 +1037,18 @@
 
           function getVal(id)    { return parseInt(document.getElementById(id)?.value) || 0; }
           function getByName(n)  { return parseInt(document.querySelector('[name="' + n + '"]')?.value) || 0; }
+          function getTier() {
+            var checked = document.querySelector('input.pkg-radio:checked');
+            var card    = checked ? checked.closest('.pkg-card') : null;
+            return card ? card.getAttribute('data-tier') : '';
+          }
           function getKmRate() {
             var checked = document.querySelector('input.pkg-radio:checked');
             var card    = checked ? checked.closest('.pkg-card') : null;
             var tier    = card ? card.getAttribute('data-tier') : '';
             return KM_RATE[tier] || 1.8;
           }
-          function getBasePrice(){ return distanceKm > 0 ? Math.max(Math.round(distanceKm * getKmRate() * 100) / 100, MIN_BASE) : null; }
+          function getBasePrice(){ return distanceKm > 0 ? Math.max(Math.round(distanceKm * getKmRate() * 100) / 100, minBase(getTier())) : null; }
 
           function applySelection(name, isUser) {
             selectedVehicle = name;
@@ -1110,7 +1116,7 @@
               var val = card.querySelector('.pkg-price-val'), lbl = card.querySelector('.pkg-price-label');
               if (!val || !lbl) return;
               if (known && rate) {
-                var base = Math.max(Math.round(distanceKm * rate * 100) / 100, MIN_BASE);
+                var base = Math.max(Math.round(distanceKm * rate * 100) / 100, minBase(card.getAttribute('data-tier')));
                 var total = base + Math.round(base * HST_RATE * 100) / 100 + Math.round(base * SVC_RATE * 100) / 100;
                 val.textContent = '$' + total.toFixed(2);
                 lbl.textContent = 'your trip';
@@ -1149,7 +1155,7 @@
 
             var total = base + hst + combinedSvc + food;
             var kmLbl = document.getElementById('price-km-label');
-            if (kmLbl) kmLbl.textContent = (Math.round(distanceKm * getKmRate() * 100) / 100 < MIN_BASE)
+            if (kmLbl) kmLbl.textContent = (Math.round(distanceKm * getKmRate() * 100) / 100 < minBase(getTier()))
               ? '(minimum fare — ' + distanceKm.toFixed(1) + ' km)'
               : '(' + distanceKm.toFixed(1) + ' km × $' + getKmRate().toFixed(2) + ')';
             document.getElementById('price-pkg-val').textContent = '$' + base.toFixed(2);

@@ -209,11 +209,14 @@ class MinimumFareTests(TestCase):
             b.selected_services.set(Service.objects.filter(category='meal', name__in=meals))
         return b
 
-    def test_a_very_short_trip_has_a_twenty_dollar_base_fare(self):
+    def test_a_very_short_trip_pays_the_packages_minimum_base_fare(self):
         from decimal import Decimal as D
-        for tier in ('essential', 'luxury', 'premium'):
+        expected = {'essential': (D('20.00'), D('3.00'), D('2.00'), D('25.00')),
+                    'luxury':    (D('22.00'), D('3.30'), D('2.20'), D('27.50')),
+                    'premium':   (D('24.00'), D('3.60'), D('2.40'), D('30.00'))}
+        for tier, want in expected.items():
             b = self._booking(tier, '1.0')
-            self.assertEqual((b.subtotal, b.hst_amount, b.service_fee, b.total_price), (D('20.00'), D('3.00'), D('2.00'), D('25.00')), tier)
+            self.assertEqual((b.subtotal, b.hst_amount, b.service_fee, b.total_price), want, tier)
             self.assertTrue(b.minimum_fare_applied)
 
     def test_longer_trips_are_unaffected_and_meals_add_on_top(self):
@@ -225,4 +228,4 @@ class MinimumFareTests(TestCase):
 
     def test_advertised_from_price_is_the_minimum_fare(self):
         from .models import Package
-        self.assertEqual({p.advertised_from for p in Package.objects.all()}, {25})
+        self.assertEqual({p.tier: p.advertised_from for p in Package.objects.all()}, {'essential': 25, 'luxury': 28, 'premium': 30})

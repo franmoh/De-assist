@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.utils.timezone import localtime
 
 import hashlib
+import json
 import time
 import logging
 import math
@@ -16,7 +17,7 @@ from datetime import datetime
 from django.conf import settings
 from django.core.cache import cache
 from . import geo
-from .models import MIN_SUBTOTAL as models_min_subtotal
+from .models import MIN_SUBTOTALS as models_min_subtotals
 from .models import Booking, Booking_History, Package, Location, Airport, Service
 from users.models import Profile
 
@@ -364,7 +365,7 @@ def booking(request):
         'accommodation_services': accommodation_services,
         'active_booking':     active_booking,
         'edit_booking':       edit_booking,
-        'min_subtotal':       models_min_subtotal,
+        'min_subtotals_json': json.dumps({k: float(x) for k, x in models_min_subtotals.items()}),
         'profile':            profile,
         'preselected_package_id': preselected_package_id,
         'posted_service_ids':     request.POST.getlist('services'),

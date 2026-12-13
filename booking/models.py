@@ -20,9 +20,13 @@ def generate_booking_number():
 # rate or fee here updates the cards automatically.
 HST_PCT = Decimal('15')
 SERVICE_FEE_PCT = Decimal('10')
-# Minimum fare: the base fare (before HST and the service fee) is never below $20, however
-# short the trip. With 15% HST and the 10% service fee that is $25.00 in total.
-MIN_SUBTOTAL = Decimal('20.00')
+# Minimum fare per package: the base fare (before HST and the service fee) is never below
+# this, however short the trip. Higher tiers have a higher floor, in line with their per-km rate.
+MIN_SUBTOTALS = {
+    'essential': Decimal('20.00'),
+    'luxury':    Decimal('22.00'),
+    'premium':   Decimal('24.00'),
+}
 
 
 class Package(models.Model):
@@ -50,8 +54,12 @@ class Package(models.Model):
     def advertised_from(self):
         """Whole-dollar "from" price: the minimum fare (a very short trip), which includes
         HST and the service fee. Longer trips cost more; meals and accommodation are extra."""
-        total = MIN_SUBTOTAL * (1 + (HST_PCT + SERVICE_FEE_PCT) / 100)
+        total = self.min_subtotal * (1 + (HST_PCT + SERVICE_FEE_PCT) / 100)
         return int(total.to_integral_value(rounding=ROUND_CEILING))
+
+    @property
+    def min_subtotal(self):
+        return MIN_SUBTOTALS.get(self.tier, MIN_SUBTOTALS['essential'])
 
 
 class PackageFeature(models.Model):
@@ -203,12 +211,16 @@ class Booking(models.Model):
         if km <= 0:
             return Decimal('0.00')
         base = (km * self.km_rate).quantize(Decimal('0.01'))
-        return max(base, MIN_SUBTOTAL)
+        return max(base, self.min_subtotal)
+
+    @property
+    def min_subtotal(self):
+        return self.selected_package.min_subtotal
 
     @property
     def minimum_fare_applied(self):
         km = self.distance_km or Decimal('0')
-        return km > 0 and (Decimal(str(km)) * self.km_rate).quantize(Decimal('0.01')) < MIN_SUBTOTAL
+        return km > 0 and (Decimal(str(km)) * self.km_rate).quantize(Decimal('0.01')) < self.min_subtotal
 
     @property
     def hst_amount(self):
