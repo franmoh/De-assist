@@ -39,6 +39,23 @@
   }
   {% endif %}
 
+  /* ── "Choose File" as a pill button (proof of payment upload) ── */
+  .proof-file::file-selector-button {
+    margin-right: 0.75rem;
+    padding: 0.5rem 1.1rem;
+    border: 1px solid #0f766e;
+    border-radius: 9999px;
+    background: #0f766e;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .proof-file::file-selector-button:hover { background: #0d9488; border-color: #0d9488; }
+
   /* ── CSS-only payment modals ── */
   .pay-toggle  { display: none; }
   .pay-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
@@ -370,7 +387,7 @@
                         Upload Proof of Payment <span class="text-red-400">*</span>
                       </label>
                       <input type="file" name="proof_of_payment" accept="image/*,.pdf"
-                             class="w-full text-sm text-gray-600 border border-gray-200 rounded-xl px-3 py-2 bg-gray-50"
+                             class="proof-file w-full text-sm text-gray-600 border border-gray-200 rounded-xl p-2 bg-gray-50"
                              required>
                       <p class="text-xs text-gray-400">Accepted: images or PDF (screenshot of transfer confirmation)</p>
                     </div>
