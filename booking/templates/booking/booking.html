@@ -1024,7 +1024,7 @@
           var KM_RATE   = { 'essential': 1.8, 'luxury': 2.0, 'premium': 2.2 };
           var HST_RATE = 0.15;
           var SVC_RATE = 0.10;
-          var MIN_BASE = {{ min_subtotal }};   // minimum base fare (total $20 with HST + service fee)
+          var MIN_BASE = {{ min_subtotal }};   // minimum base fare, before HST and the service fee
           var distanceKm      = {% if request.POST and request.POST.distance_km %}{{ request.POST.distance_km }}{% elif edit_booking and edit_booking.distance_km %}{{ edit_booking.distance_km }}{% else %}0{% endif %};
           var autoVehicle     = null;  // computed suggestion
           var selectedVehicle = null;  // user's current choice (may differ)

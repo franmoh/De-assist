@@ -20,10 +20,9 @@ def generate_booking_number():
 # rate or fee here updates the cards automatically.
 HST_PCT = Decimal('15')
 SERVICE_FEE_PCT = Decimal('10')
-# Minimum fare: no booking's total (before meals) is ever below $20, however short the trip.
-# Expressed as a minimum *base fare* so the breakdown still adds up: 16.00 + 15% HST + 10% fee = 20.00.
-MIN_TOTAL_FARE = Decimal('20')
-MIN_SUBTOTAL = (MIN_TOTAL_FARE / (1 + (HST_PCT + SERVICE_FEE_PCT) / 100)).quantize(Decimal('0.01'))
+# Minimum fare: the base fare (before HST and the service fee) is never below $20, however
+# short the trip. With 15% HST and the 10% service fee that is $25.00 in total.
+MIN_SUBTOTAL = Decimal('20.00')
 
 
 class Package(models.Model):
