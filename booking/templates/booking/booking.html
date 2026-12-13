@@ -993,6 +993,14 @@
             cb.addEventListener('change', function() {
               enforceCompLimit();
               updateCompCounter();
+              // Picking the last allowed service finishes the choice: close the dropdown.
+              if (cb.checked && currentCompLimit < 999 &&
+                  document.querySelectorAll('.comp-cb:checked').length >= currentCompLimit) {
+                var panel = document.getElementById('comp-panel');
+                var trigger = document.getElementById('comp-trigger');
+                if (panel) panel.classList.remove('open');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+              }
             });
           });
 
