@@ -13,6 +13,7 @@ SUMMARY
   HST (15%)          : ${{ booking.hst_amount }}
   Service fee        : ${{ booking.combined_service_fee }}
 {% if booking.food_cost %}  Meals              : ${{ booking.food_cost }}
+{% endif %}{% if booking.accommodation_type and booking.accommodation_type != 'none' %}  Accommodation      : quoted once arranged (not included above)
 {% endif %}  Total paid         : ${{ amount_paid }}
 
 YOUR TRIP

@@ -163,7 +163,7 @@
                   {% endif %}
                   <span class="ml-auto whitespace-nowrap inline-flex items-baseline gap-0.5">
                     <span class="text-[0.58rem] font-bold uppercase tracking-wide text-gray-400">from</span>
-                    <span class="text-lg font-black leading-none text-teal-700">${{ package.starts_from }}</span>
+                    <span class="text-lg font-black leading-none text-teal-700">${{ package.advertised_from }}</span>
                   </span>
                 </div>
                 <!-- Collapsible details: hidden on non-selected cards once a package is picked -->
@@ -173,6 +173,9 @@
               </div>
             </label>
             {% endfor %}
+            <p style="font-size:0.72rem;color:#6b7280;margin:0.5rem 0 0;line-height:1.5;">
+              "From" prices are for a short local transfer (about 12&nbsp;km) incl. 15% HST and the 10% service fee. Your final price depends on the distance to your drop-off address and any meals you add.
+            </p>
           </div>
         </div>
 
@@ -341,6 +344,10 @@
             <input type="hidden" name="accommodation_type" id="accommodation-type"
                    value="{% if request.POST %}{{ request.POST.accommodation_type|default:'none' }}{% elif edit_booking %}{{ edit_booking.accommodation_type }}{% else %}none{% endif %}">
 
+            <div style="display:flex;gap:0.5rem;align-items:flex-start;margin:0 0 0.75rem;padding:0.6rem 0.8rem;border:1px solid #bfdbfe;border-radius:0.6rem;background:#eff6ff;color:#1e40af;font-size:0.78rem;line-height:1.45;">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="flex-shrink:0;margin-top:0.1rem;"><path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+              <span><strong>Not charged when you book.</strong> Once your accommodation has been arranged, we'll send you its final price.</span>
+            </div>
             <div id="accommodation-options">
               {% regroup accommodation_services by menu_tag as accommodation_groups %}
               {% for group in accommodation_groups %}
@@ -664,6 +671,8 @@
             } else {
               if (foodRow) foodRow.style.display = 'none';
             }
+            var accomRow = document.getElementById('price-accom-row');
+            if (accomRow) accomRow.style.display = (accommodationTypeInput && accommodationTypeInput.value !== 'none') ? 'flex' : 'none';
             document.getElementById('price-total').textContent     = '$' + total.toFixed(2);
 
             // Edit mode: show how the new total compares to the previous one
@@ -1044,6 +1053,7 @@
           // Accommodation cards set the hidden accommodation_type field from
           // whichever option's term (short/long) is picked.
           var accommodationTypeInput = document.getElementById('accommodation-type');
+          accommodationTypeInput.addEventListener('change', updatePricing);
           document.querySelectorAll('.accommodation-radio').forEach(function (radio) {
             radio.addEventListener('change', function () {
               if (radio.checked) {
@@ -1613,6 +1623,10 @@
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-size:0.8rem;color:#6b7280;">Distance <span id="price-km-label" style="color:#9ca3af;font-size:0.72rem;"></span></span>
               <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-pkg-val">—</span>
+            </div>
+            <div id="price-accom-row" style="display:none;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
+              <span style="font-size:0.8rem;color:#6b7280;">Accommodation</span>
+              <span style="font-size:0.75rem;font-weight:600;color:#1d4ed8;">Quoted once arranged</span>
             </div>
             <div id="price-food-row" style="display:none;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
               <span style="font-size:0.8rem;color:#6b7280;">Food</span>

@@ -26,6 +26,12 @@ Optional: heading="Expected Amount" (defaults to "Price Breakdown")
       <span style="font-size:0.8rem;color:#374151;">+${{ booking.food_cost }}</span>
     </div>
     {% endif %}
+    {% if booking.accommodation_type and booking.accommodation_type != 'none' %}
+    <div style="display:flex;justify-content:space-between;border-top:1px dashed #e5e7eb;padding-top:0.3rem;margin-top:0.1rem;">
+      <span style="font-size:0.8rem;color:#6b7280;">Accommodation</span>
+      <span style="font-size:0.75rem;font-weight:600;color:#1d4ed8;">Quoted once arranged</span>
+    </div>
+    {% endif %}
     <div style="display:flex;justify-content:space-between;border-top:2px solid #e5e7eb;padding-top:0.35rem;margin-top:0.1rem;">
       <span style="font-size:0.875rem;font-weight:700;color:#111827;">Total</span>
       <span style="font-size:1rem;font-weight:800;color:#0f766e;">${{ booking.total_price }}</span>

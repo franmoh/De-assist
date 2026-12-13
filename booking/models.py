@@ -1,7 +1,7 @@
 from django.db import models
 from django.utils import timezone
 from django.contrib.auth.models import User
-from decimal import Decimal
+from decimal import Decimal, ROUND_CEILING
 import random
 import string
 
@@ -14,6 +14,15 @@ def generate_booking_number():
         number = ''.join(chars)
         if not Booking.objects.filter(booking_number=number).exists():
             return number
+
+# Tax / fee percentages and the shortest real airport trip. The advertised "from" price
+# on the package cards is derived from these (see Package.advertised_from), so changing a
+# rate or fee here updates the cards automatically.
+HST_PCT = Decimal('15')
+SERVICE_FEE_PCT = Decimal('10')
+# Shortest real transfer: Greater Moncton airport -> Moncton city centre, ~11.7 km by road.
+MIN_TRIP_KM = Decimal('11.7')
+
 
 class Package(models.Model):
     TIER_CHOICES = [
@@ -35,6 +44,15 @@ class Package(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def advertised_from(self):
+        """Whole-dollar "from" price: the shortest real trip at this package's per-km rate,
+        plus HST and the service fee, rounded UP so the ad never understates the price.
+        Meals add to it; accommodation is quoted separately once it has been arranged."""
+        rate = Booking._KM_RATE.get(self.tier, Decimal('1.8'))
+        total = MIN_TRIP_KM * rate * (1 + (HST_PCT + SERVICE_FEE_PCT) / 100)
+        return int(total.to_integral_value(rounding=ROUND_CEILING))
 
 
 class PackageFeature(models.Model):
@@ -188,11 +206,11 @@ class Booking(models.Model):
 
     @property
     def hst_amount(self):
-        return (self.subtotal * 15 / 100).quantize(Decimal('0.01'))
+        return (self.subtotal * HST_PCT / 100).quantize(Decimal('0.01'))
 
     @property
     def service_fee(self):
-        return (self.subtotal * 10 / 100).quantize(Decimal('0.01'))
+        return (self.subtotal * SERVICE_FEE_PCT / 100).quantize(Decimal('0.01'))
 
     @property
     def food_cost(self):
@@ -209,7 +227,7 @@ class Booking(models.Model):
 
     @property
     def food_service_fee(self):
-        return (self.food_cost * 10 / 100).quantize(Decimal('0.01'))
+        return (self.food_cost * SERVICE_FEE_PCT / 100).quantize(Decimal('0.01'))
 
     @property
     def combined_service_fee(self):
