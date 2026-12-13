@@ -285,8 +285,9 @@ def send_new_booking_admin_notice(booking):
             + _services_block(booking) +
             f"  Airport     : {booking.pickup_airport.airports_name} ({booking.pickup_airport.airports_code})\n"
             f"  Destination : {booking.destination.city}, {booking.destination.province}\n"
-            f"  Pickup      : {_fmt_dt(booking.pickup_date_n_time)}\n\n"
-            "— De'Assist System"
+            f"  Pickup      : {_fmt_dt(booking.pickup_date_n_time)}\n"
+            + ("  Car seat    : NEEDED — an infant is travelling\n" if booking.needs_car_seat else "") +
+            "\n— De'Assist System"
         ),
         recipient=settings.ADMIN_NOTIFY_EMAIL,
     )
@@ -457,8 +458,9 @@ def send_agent_assigned(appointment):
             f"  Package     : {booking.selected_package.name}\n"
             f"  Airport     : {booking.pickup_airport.airports_name} ({booking.pickup_airport.airports_code})\n"
             f"  Destination : {booking.destination.city}, {booking.destination.province}\n"
-            f"  Pickup      : {_fmt_dt(booking.pickup_date_n_time)}\n\n"
-            "Please log in to your dashboard to confirm the appointment.\n\n"
+            f"  Pickup      : {_fmt_dt(booking.pickup_date_n_time)}\n"
+            + ("  Car seat    : NEEDED — an infant is travelling\n" if booking.needs_car_seat else "") +
+            "\nPlease log in to your dashboard to confirm the appointment.\n\n"
             "— De'Assist Staff"
         ),
         recipient=agent.user.email,

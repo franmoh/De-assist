@@ -170,7 +170,7 @@ class Booking(models.Model):
     _KM_RATE = {
         'essential': Decimal('1.8'),
         'luxury':    Decimal('2.0'),
-        'premium':   Decimal('2.4'),  # Executive
+        'premium':   Decimal('2.2'),  # Executive
     }
 
     @property
@@ -192,7 +192,7 @@ class Booking(models.Model):
 
     @property
     def service_fee(self):
-        return (self.subtotal * 5 / 100).quantize(Decimal('0.01'))
+        return (self.subtotal * 10 / 100).quantize(Decimal('0.01'))
 
     @property
     def food_cost(self):
@@ -209,7 +209,7 @@ class Booking(models.Model):
 
     @property
     def food_service_fee(self):
-        return (self.food_cost * 5 / 100).quantize(Decimal('0.01'))
+        return (self.food_cost * 10 / 100).quantize(Decimal('0.01'))
 
     @property
     def combined_service_fee(self):
@@ -240,6 +240,11 @@ class Booking(models.Model):
     @property
     def total_price(self):
         return self.subtotal + self.hst_amount + self.service_fee + self.food_cost + self.food_service_fee
+
+    @property
+    def needs_car_seat(self):
+        """Any infant on the booking means a car seat has to be provided."""
+        return (self.num_infants or 0) > 0
 
     @property
     def agent_earnings(self):

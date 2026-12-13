@@ -425,6 +425,11 @@
                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
             </div>
           </div>
+          <div id="car-seat-flag" role="status" style="display:none;align-items:center;gap:0.5rem;margin-top:0.75rem;padding:0.55rem 0.8rem;border:1px solid #fcd34d;border-radius:0.6rem;background:#fffbeb;color:#92400e;font-size:0.8rem;font-weight:600;">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M14.778.085A.5.5 0 0 1 15 .5V8a.5.5 0 0 1-.314.464L14.5 8l.186.464-.003.001-.006.003-.023.009a12 12 0 0 1-.397.15c-.264.095-.631.223-1.047.35-.816.252-1.879.523-2.71.523-.847 0-1.548-.28-2.158-.525l-.028-.01C7.68 8.71 7.14 8.5 6.5 8.5c-.7 0-1.638.23-2.437.477A20 20 0 0 0 3 9.342V15.5a.5.5 0 0 1-1 0V.5a.5.5 0 0 1 1 0v.282c.226-.079.496-.17.79-.26C4.606.272 5.67 0 6.5 0c.84 0 1.524.277 2.121.519l.043.018C9.286.788 9.828 1 10.5 1c.7 0 1.638-.23 2.437-.477a20 20 0 0 0 1.349-.476l.019-.007.004-.002h.001"/></svg>
+            Car seat needed
+            <span style="font-weight:500;">&mdash; we'll arrange a car seat for your infant.</span>
+          </div>
 
           <div id="luggage-header" style="display:flex;align-items:center;justify-content:space-between;margin:1rem 0 0.75rem;border-top:1px dashed #e5e7eb;padding-top:0.875rem;">
             <p class="text-sm font-semibold text-gray-700" style="margin:0;">Luggage <span class="text-xs font-normal text-gray-400">(enter quantity per size, if any)</span></p>
@@ -546,9 +551,9 @@
         <script>
         (function () {
           // Vehicle upgrades no longer add cost — price is distance × the package's per-km rate.
-          var KM_RATE   = { 'essential': 1.8, 'luxury': 2.0, 'premium': 2.4 };
+          var KM_RATE   = { 'essential': 1.8, 'luxury': 2.0, 'premium': 2.2 };
           var HST_RATE = 0.15;
-          var SVC_RATE = 0.05;
+          var SVC_RATE = 0.10;
           var distanceKm      = {% if request.POST and request.POST.distance_km %}{{ request.POST.distance_km }}{% elif edit_booking and edit_booking.distance_km %}{{ edit_booking.distance_km }}{% else %}0{% endif %};
           var autoVehicle     = null;  // computed suggestion
           var selectedVehicle = null;  // user's current choice (may differ)
@@ -636,7 +641,7 @@
             var hst   = Math.round(base * HST_RATE * 100) / 100;
             var svc   = Math.round(base * SVC_RATE * 100) / 100;
 
-            // Food: sum of selected meal prices, plus its own 5% service fee
+            // Food: sum of selected meal prices, plus its own 10% service fee
             // (folded into the single combined Service Fee line, not shown separately).
             var food = 0;
             document.querySelectorAll('.meal-cb:checked').forEach(function (cb) {
@@ -781,6 +786,22 @@
             document.getElementById('distance-km-input').value = distanceKm > 0 ? distanceKm : '';
             updatePricing();
           });
+
+          // "Car seat needed" flag: shown whenever at least one infant is on the booking.
+          function updateCarSeatFlag() {
+            var infants = parseInt((document.getElementById('num_infants') || {}).value, 10) || 0;
+            var flag = document.getElementById('car-seat-flag');
+            if (flag) flag.style.display = infants > 0 ? 'flex' : 'none';
+          }
+          (function () {
+            var infantsInput = document.getElementById('num_infants');
+            if (infantsInput) {
+              infantsInput.addEventListener('input', updateCarSeatFlag);
+              infantsInput.addEventListener('change', updateCarSeatFlag);
+            }
+            document.addEventListener('DOMContentLoaded', updateCarSeatFlag);
+            if (document.readyState !== 'loading') updateCarSeatFlag();
+          })();
 
           // Exposed so the address-autocomplete script can clear distance/pricing
           // whenever the "address confirmed" checkbox is unchecked or the address is edited.
@@ -1602,7 +1623,7 @@
               <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-hst-val">—</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #bfdbfe;padding-top:0.35rem;margin-top:0.1rem;">
-              <span style="font-size:0.8rem;color:#6b7280;">Service Fee <span style="font-size:0.7rem;color:#9ca3af;">(5%)</span></span>
+              <span style="font-size:0.8rem;color:#6b7280;">Service Fee <span style="font-size:0.7rem;color:#9ca3af;">(10%)</span></span>
               <span style="font-size:0.8rem;font-weight:600;color:#1e3a5f;" id="price-svc-val">—</span>
             </div>
             {% if edit_booking %}

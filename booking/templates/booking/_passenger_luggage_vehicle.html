@@ -11,6 +11,7 @@ Pass third_label / third_value / third_color to show something else instead
     <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Adults: <strong>{{ booking.num_adults }}</strong></p>
     <p style="font-size:0.75rem;color:#1e3a5f;margin:0 0 0.15rem;">Children: <strong>{{ booking.num_children }}</strong></p>
     <p style="font-size:0.75rem;color:#1e3a5f;margin:0;">Infants: <strong>{{ booking.num_infants }}</strong></p>
+    {% if booking.needs_car_seat %}<p style="display:inline-block;font-size:0.65rem;font-weight:700;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:9999px;padding:0.1rem 0.5rem;margin:0.4rem 0 0;">Car seat needed</p>{% endif %}
   </div>
   <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:0.625rem;padding:0.6rem 0.75rem;">
     <p style="font-size:0.65rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 0.35rem;">Luggage</p>
