@@ -1,3 +1,194 @@
-from django.test import TestCase
+from unittest import mock
 
-# Create your tests here.
+import requests
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.test import TestCase
+from django.urls import reverse
+
+from . import geo
+from .models import Airport
+
+
+class FakeResp:
+    def __init__(self, payload=None, status=200):
+        self.payload, self.status_code = payload, status
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f'HTTP {self.status_code}', response=self)
+
+    def json(self):
+        return self.payload
+
+
+PHOTON_OK = {'features': [
+    {'properties': {'housenumber': '100', 'street': 'Main St', 'city': 'Moncton', 'state': 'New Brunswick', 'postcode': 'E1C 1B9'},
+     'geometry': {'coordinates': [-64.7782, 46.0878]}},
+    {'properties': {'street': 'Main St', 'city': 'Halifax', 'state': 'Nova Scotia'},       # outside NB
+     'geometry': {'coordinates': [-63.57, 44.65]}},
+]}
+NOMINATIM_OK = [{'lat': '46.0878', 'lon': '-64.7782', 'name': '', 'display_name': 'x',
+                 'address': {'house_number': '100', 'road': 'Main St', 'city': 'Moncton',
+                             'state': 'New Brunswick', 'postcode': 'E1C 1B9'}}]
+OSRM_OK = {'routes': [{'distance': 9900, 'duration': 900}]}
+
+
+def router(table):
+    """requests.Session.get stand-in: first matching URL fragment wins; an Exception is raised."""
+    def get(url, **kw):
+        for fragment, answer in table:
+            if fragment in url:
+                if isinstance(answer, Exception):
+                    raise answer
+                return answer
+        raise AssertionError(f'unexpected request to {url}')
+    return get
+
+
+@mock.patch('booking.geo.time.sleep', lambda s: None)
+class GeoProviderTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_search_keeps_only_new_brunswick(self):
+        with mock.patch.object(geo._session, 'get', router([('photon', FakeResp(PHOTON_OK))])):
+            places = geo.search_places('100 main st moncton')
+        self.assertEqual([p['label'] for p in places], ['100 Main St, Moncton, New Brunswick, E1C 1B9'])
+
+    def test_search_falls_back_when_photon_is_down(self):
+        table = [('photon', FakeResp(status=503)), ('nominatim', FakeResp(NOMINATIM_OK))]
+        with mock.patch.object(geo._session, 'get', router(table)):
+            places = geo.search_places('100 main st moncton')
+        self.assertEqual(len(places), 1)
+        self.assertAlmostEqual(places[0]['lat'], 46.0878)
+
+    def test_search_retries_a_transient_failure(self):
+        calls = {'n': 0}
+
+        def flaky(url, **kw):
+            calls['n'] += 1
+            return FakeResp(status=502) if calls['n'] == 1 else FakeResp(PHOTON_OK)
+        with mock.patch.object(geo._session, 'get', flaky):
+            self.assertEqual(len(geo.search_places('100 main st moncton')), 1)
+        self.assertEqual(calls['n'], 2)
+
+    def test_everything_down_raises_unavailable_but_no_match_is_empty(self):
+        down = router([('photon', requests.ConnectionError()), ('nominatim', requests.Timeout())])
+        with mock.patch.object(geo._session, 'get', down):
+            with self.assertRaises(geo.LookupUnavailable):
+                geo.search_places('100 main st moncton')
+        cache.clear()
+        empty = router([('photon', FakeResp({'features': []})), ('nominatim', FakeResp([]))])
+        with mock.patch.object(geo._session, 'get', empty):
+            self.assertEqual(geo.search_places('zzzzzz nowhere'), [])
+
+    def test_routing_falls_back_to_second_server(self):
+        table = [('router.project-osrm.org', FakeResp(status=500)), ('routing.openstreetmap.de', FakeResp(OSRM_OK))]
+        with mock.patch.object(geo._session, 'get', router(table)):
+            self.assertEqual(geo.driving_distance((46.1122, -64.6786), (46.0878, -64.7782)), (9.9, 15))
+
+    def test_routing_rejects_a_route_shorter_than_the_straight_line(self):
+        bogus = {'routes': [{'distance': 1000, 'duration': 60}]}               # 1 km for a ~9 km trip
+        table = [('router.project-osrm.org', FakeResp(bogus)), ('routing.openstreetmap.de', FakeResp(OSRM_OK))]
+        with mock.patch.object(geo._session, 'get', router(table)):
+            km, _ = geo.driving_distance((46.1122, -64.6786), (46.0878, -64.7782))
+        self.assertEqual(km, 9.9)
+
+    def test_distance_token_is_bound_to_airport_and_address(self):
+        token = geo.make_distance_token(5, '100 Main St, Moncton', 9.9, 15)
+        self.assertEqual(geo.read_distance_token(token, 5, '100  main st, moncton'), 9.9)   # case/space-insensitive
+        self.assertIsNone(geo.read_distance_token(token, 2, '100 Main St, Moncton'))        # other airport
+        self.assertIsNone(geo.read_distance_token(token, 5, '9 Other Rd, Moncton'))         # other address
+        self.assertIsNone(geo.read_distance_token(token + 'x', 5, '100 Main St, Moncton'))  # tampered
+
+
+@mock.patch('booking.geo.time.sleep', lambda s: None)
+class LookupEndpointTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user('t@example.com', 't@example.com', 'x')
+        self.client.force_login(self.user)
+        self.airport = Airport.objects.get(airports_code='YQM')
+
+    def test_suggest_endpoint(self):
+        with mock.patch.object(geo._session, 'get', router([('photon', FakeResp(PHOTON_OK))])):
+            data = self.client.get(reverse('address_suggest'), {'q': '100 main st moncton'}).json()
+        self.assertTrue(data['ok'])
+        self.assertEqual(len(data['results']), 1)
+
+    def test_suggest_reports_unavailable_instead_of_pretending_no_match(self):
+        down = router([('photon', requests.ConnectionError()), ('nominatim', requests.ConnectionError())])
+        with mock.patch.object(geo._session, 'get', down):
+            data = self.client.get(reverse('address_suggest'), {'q': '100 main st moncton'}).json()
+        self.assertFalse(data['ok'])
+
+    def test_distance_for_a_picked_address_uses_fixed_airport_position_and_issues_a_token(self):
+        with mock.patch.object(geo._session, 'get', router([('router.project-osrm.org', FakeResp(OSRM_OK))])):
+            html = self.client.get(reverse('distance_check'), {
+                'pickup_airport': self.airport.id, 'dropoff_address': '100 Main St, Moncton, New Brunswick',
+                'destination_city': 'Moncton', 'dropoff_lat': '46.0878', 'dropoff_lon': '-64.7782'}).content.decode()
+        self.assertIn('data-km="9.9"', html)
+        self.assertIn('data-token="', html)
+
+    def test_distance_for_typed_text_geocodes_inside_new_brunswick_and_shows_the_match(self):
+        table = [('photon', FakeResp(PHOTON_OK)), ('router.project-osrm.org', FakeResp(OSRM_OK))]
+        with mock.patch.object(geo._session, 'get', router(table)):
+            html = self.client.get(reverse('distance_check'), {
+                'pickup_airport': self.airport.id, 'dropoff_address': '100 main st', 'destination_city': 'Moncton'}).content.decode()
+        self.assertIn('data-km="9.9"', html)
+        self.assertIn('Located at', html)
+
+    def test_unknown_address_says_not_found(self):
+        empty = router([('photon', FakeResp({'features': []})), ('nominatim', FakeResp([]))])
+        with mock.patch.object(geo._session, 'get', empty):
+            html = self.client.get(reverse('distance_check'), {
+                'pickup_airport': self.airport.id, 'dropoff_address': 'zzzz nowhere', 'destination_city': 'Moncton'}).content.decode()
+        self.assertIn("couldn't find that address", html)
+
+    def test_provider_outage_offers_a_retry(self):
+        down = router([('photon', requests.ConnectionError()), ('nominatim', requests.ConnectionError())])
+        with mock.patch.object(geo._session, 'get', down):
+            html = self.client.get(reverse('distance_check'), {
+                'pickup_airport': self.airport.id, 'dropoff_address': '100 main st', 'destination_city': 'Moncton'}).content.decode()
+        self.assertIn('Try again', html)
+
+
+@mock.patch('booking.geo.time.sleep', lambda s: None)
+class AddressAccuracyTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def _photon(self, *houses):
+        return FakeResp({'features': [
+            {'properties': {'housenumber': h, 'street': 'Mountain Road', 'city': 'Moncton', 'state': 'New Brunswick;Nouveau-Brunswick'},
+             'geometry': {'coordinates': [-64.8, 46.1]}} for h in houses]})
+
+    def test_exact_street_number_wins_over_a_fuzzy_neighbour(self):
+        with mock.patch.object(geo._session, 'get', router([('photon', self._photon('1234', '123'))])):
+            place = geo.geocode_address('123 Mountain Rd', 'Moncton')
+        self.assertTrue(place['label'].startswith('123 '))
+        self.assertFalse(place['approximate'])
+
+    def test_a_missing_street_number_is_flagged_not_silently_accepted(self):
+        with mock.patch.object(geo._session, 'get', router([('photon', self._photon('1234'))])):
+            place = geo.geocode_address('123 Mountain Rd', 'Moncton')
+        self.assertTrue(place['approximate'])
+
+    def test_labels_show_plain_new_brunswick(self):
+        with mock.patch.object(geo._session, 'get', router([('photon', self._photon('5'))])):
+            place = geo.geocode_address('5 Mountain Rd', 'Moncton')
+        self.assertEqual(place['label'], '5 Mountain Road, Moncton, New Brunswick')
+
+
+class SubmitUsesSignedDistanceTests(TestCase):
+    def test_submit_time_distance_needs_no_lookup_when_the_token_is_valid(self):
+        from . import views
+        airport = Airport.objects.get(airports_code='YSJ')
+        token = geo.make_distance_token(airport.id, '1 Market Square, Saint John', 25.8, 33)
+        with mock.patch.object(geo._session, 'get', side_effect=AssertionError('no network lookup expected')):
+            km = views._server_computed_distance_km(airport, '1 Market Square, Saint John', 'Saint John', None, token)
+            self.assertEqual(str(km), '25.8')
+            # a token for a different address is ignored, so a tampered form cannot lower the price
+            with mock.patch('booking.geo.time.sleep', lambda s: None):
+                self.assertIsNone(views._server_computed_distance_km(airport, 'Another Rd, Saint John', 'Saint John', None, token))

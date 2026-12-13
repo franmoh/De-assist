@@ -163,11 +163,6 @@
             <div class="flex flex-col gap-1" style="min-width:0;">
               <label for="pickup_airport" class="text-xs font-semibold text-gray-600">Pickup Airport <span class="text-red-400">*</span></label>
               <select id="pickup_airport" name="pickup_airport"
-                      hx-get="{% url 'distance_check' %}"
-                      hx-trigger="change"
-                      hx-target="#distance-result"
-                      hx-swap="innerHTML"
-                      hx-include="#dropoff_address, #destination-city-hidden, #dropoff-lat, #dropoff-lon"
                       class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                       style="min-width:0;text-overflow:ellipsis;"
                       required>
@@ -266,51 +261,55 @@
               return parts.join(', ') || props.name || '';
             }
 
-            function renderSuggestions(features) {
+            function showNote(text) {
               suggestBox.innerHTML = '';
-              features = features.filter(function (f) { return isAllowedRegion(f.properties); });
-              if (!features.length) { hideSuggestions(); return; }
-              // Photon often returns the same address several times (separate map
-              // objects for one place) — show each distinct address once.
-              var seen = {};
-              features.forEach(function (f) {
-                var label = formatAddress(f.properties);
-                if (!label) return;
-                var dedupeKey = label.toLowerCase();
-                if (seen[dedupeKey]) return;
-                seen[dedupeKey] = true;
+              var note = document.createElement('div');
+              note.textContent = text;
+              note.style.cssText = 'padding:0.55rem 0.75rem;font-size:0.78rem;color:#6b7280;font-style:italic;';
+              suggestBox.appendChild(note);
+              suggestBox.style.display = 'block';
+            }
+
+            function renderSuggestions(places) {
+              suggestBox.innerHTML = '';
+              if (!places.length) { showNote('No matching address found — check the spelling, or type the full address with its city.'); return; }
+              places.forEach(function (p) {
                 var item = document.createElement('div');
-                item.textContent = label;
+                item.textContent = p.label;
                 item.style.cssText = 'padding:0.55rem 0.75rem;font-size:0.82rem;color:#374151;cursor:pointer;border-bottom:1px solid #f3f4f6;';
                 item.addEventListener('mouseenter', function () { item.style.background = '#f0fdfa'; });
                 item.addEventListener('mouseleave', function () { item.style.background = '#fff'; });
                 item.addEventListener('mousedown', function (e) {
                   e.preventDefault(); // keep focus, avoid input blur before click registers
-                  input.value = label;
+                  input.value = p.label;
                   hideSuggestions();
                   resetConfirmation();
-                  // Photon already resolved this exact place — keep its coordinates so the
-                  // server doesn't have to look the same address up again from text.
-                  var c = f.geometry && f.geometry.coordinates;
-                  latInput.value = c ? c[1] : '';
-                  lonInput.value = c ? c[0] : '';
+                  // The exact place the client picked — the server uses these coordinates directly.
+                  latInput.value = p.lat;
+                  lonInput.value = p.lon;
                 });
                 suggestBox.appendChild(item);
               });
               suggestBox.style.display = 'block';
             }
 
+            var suggestSeq = 0, suggestCtl = null;
             function fetchSuggestions(query) {
+              if (suggestCtl) suggestCtl.abort();
               if (!query || query.length < 3) { hideSuggestions(); return; }
-              var url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(query) +
-                        '&limit=10&lat=' + NB_LAT + '&lon=' + NB_LON + '&location_bias_scale=0.9' +
-                        '&bbox=' + NB_BBOX;
-              fetch(url)
-                .then(function (r) { return r.ok ? r.json() : null; })
+              var mySeq = ++suggestSeq;
+              suggestCtl = window.AbortController ? new AbortController() : null;
+              fetch('{% url "address_suggest" %}?q=' + encodeURIComponent(query), suggestCtl ? { signal: suggestCtl.signal } : {})
+                .then(function (r) { return r.ok ? r.json() : { ok: false }; })
                 .then(function (data) {
-                  if (data && data.features) renderSuggestions(data.features);
+                  if (mySeq !== suggestSeq) return;               // a newer search superseded this one
+                  if (data && data.ok) renderSuggestions(data.results || []);
+                  else showNote('Suggestions are unavailable right now — type the full address with its city and confirm it below.');
                 })
-                .catch(function () { hideSuggestions(); });
+                .catch(function (err) {
+                  if (err && err.name === 'AbortError') return;
+                  if (mySeq === suggestSeq) showNote('Suggestions are unavailable right now — type the full address with its city and confirm it below.');
+                });
             }
 
             input.addEventListener('input', function () {
@@ -335,14 +334,47 @@
               }
               document.getElementById('distance-result').innerHTML = '<span class="italic">Confirm your address above to calculate</span>';
               document.getElementById('distance-km-input').value = '';
+              document.getElementById('distance-token-input').value = '';
               if (window.__deassistDistanceReset) window.__deassistDistanceReset();
             }
 
+            // A network failure or server error never reaches the swap — show the retry prompt anyway.
+            function distanceFailed(e) {
+              var t = e.detail && (e.detail.target || e.detail.elt);
+              if (!t || t.id !== 'distance-result') return;
+              t.innerHTML = '<div style="padding:0.6rem 0.75rem;background:#fffbeb;border:1px solid #fde68a;border-radius:0.6rem;">' +
+                '<p style="font-size:0.8rem;font-weight:600;color:#92400e;margin:0;">We couldn\'t reach the mapping service just now.</p>' +
+                '<button type="button" onclick="window.__deassistRetryDistance()" style="margin-top:0.4rem;border:1px solid #d97706;background:#fff;color:#92400e;font-size:0.75rem;font-weight:700;padding:0.3rem 0.8rem;border-radius:9999px;cursor:pointer;">Try again</button></div>';
+              document.getElementById('distance-km-input').value = '';
+              document.getElementById('distance-token-input').value = '';
+              if (window.__deassistDistanceReset) window.__deassistDistanceReset();
+            }
+            document.body.addEventListener('htmx:responseError', distanceFailed);
+            document.body.addEventListener('htmx:sendError', distanceFailed);
+
+            // The distance depends on the airport (and the city, for typed addresses) — if one
+            // changes after the address was confirmed, drop the old figure and recalculate.
+            ['pickup_airport', 'destination'].forEach(function (id) {
+              document.getElementById(id).addEventListener('change', function () {
+                if (!confirmCb.checked) return;
+                document.getElementById('distance-km-input').value = '';
+                document.getElementById('distance-token-input').value = '';
+                if (window.__deassistDistanceReset) window.__deassistDistanceReset();
+                document.getElementById('distance-result').innerHTML = '<span class="italic">Calculating…</span>';
+                requestDistance();
+              });
+            });
+
+            // "Try again" button shown when the mapping services could not be reached
+            window.__deassistRetryDistance = function () {
+              if (!confirmCb.checked) return;
+              document.getElementById('distance-result').innerHTML = '<span class="italic">Calculating…</span>';
+              requestDistance();
+            };
+
             // Only calculate distance once the client explicitly confirms the address
-            confirmCb.addEventListener('change', function () {
-              if (confirmCb.checked) {
-                confirmMsg.style.display = 'none';
-                htmx.ajax('GET', '{% url "distance_check" %}', {
+            function requestDistance() {
+              htmx.ajax('GET', '{% url "distance_check" %}', {
                   target: '#distance-result',
                   swap: 'innerHTML',
                   values: {
@@ -353,6 +385,18 @@
                     dropoff_lon: lonInput.value,
                   },
                 });
+            }
+            confirmCb.addEventListener('change', function () {
+              if (confirmCb.checked) {
+                confirmMsg.style.display = 'none';
+                if (!document.getElementById('pickup_airport').value) {
+                  confirmCb.checked = false;
+                  confirmMsg.textContent = 'Please choose your pickup airport first.';
+                  confirmMsg.style.display = 'block';
+                  return;
+                }
+                document.getElementById('distance-result').innerHTML = '<span class="italic">Calculating…</span>';
+                requestDistance();
               } else {
                 document.getElementById('distance-result').innerHTML = '<span class="italic">Confirm your address above to calculate</span>';
                 document.getElementById('distance-km-input').value = '';
@@ -781,6 +825,7 @@
           <!-- Hidden inputs submitted with the form -->
           <input type="hidden" name="vehicle_override" id="vehicle-override-input" value="">
           <input type="hidden" name="distance_km" id="distance-km-input" value="{% if request.POST %}{{ request.POST.distance_km|default:'' }}{% elif edit_booking and edit_booking.distance_km %}{{ edit_booking.distance_km }}{% endif %}">
+          <input type="hidden" name="distance_token" id="distance-token-input" value="">
           </div>
         </div>
 
@@ -1033,6 +1078,7 @@
             var el = e.detail.target.querySelector('[data-km]');
             distanceKm = el ? parseFloat(el.getAttribute('data-km')) || 0 : 0;
             document.getElementById('distance-km-input').value = distanceKm > 0 ? distanceKm : '';
+            document.getElementById('distance-token-input').value = el ? (el.getAttribute('data-token') || '') : '';
             updatePricing();
           });
 

@@ -1,11 +1,12 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.contrib import messages
 from django.utils import timezone
 from django.utils.timezone import localtime
 
 import hashlib
+import time
 import logging
 import math
 import uuid
@@ -14,154 +15,53 @@ import requests as http_requests
 from datetime import datetime
 from django.conf import settings
 from django.core.cache import cache
+from . import geo
 from .models import Booking, Booking_History, Package, Location, Airport, Service
 from users.models import Profile
 
 
 logger = logging.getLogger(__name__)
 
-# Looked-up places and routes almost never change, so remember them. This keeps us
-# well inside the free public servers' fair-use limits (Nominatim: 1 request/second,
-# OSRM demo server: shared) and makes repeat lookups instant.
-GEOCODE_CACHE_SECONDS = 60 * 60 * 24 * 30
-ROUTE_CACHE_SECONDS = 60 * 60 * 24 * 7
-
-# New Brunswick (service area): lat_min, lon_min, lat_max, lon_max
-NB_BBOX = (44.5, -69.1, 48.1, -63.7)
-
-# Nominatim's usage policy asks for an identifying User-Agent with a contact.
-HTTP_HEADERS = {'User-Agent': 'DeAssist-BookingApp/1.0 (support@deassist.ca)'}
+_parse_coords = geo.parse_coords
 
 
-def _cache_key(prefix, text):
-    return f"{prefix}:{hashlib.sha1(text.encode('utf-8')).hexdigest()}"
+def _resolve_distance(airport, dropoff_addr, destination_city, dropoff_coords=None, token=None):
+    """
+    Distance from an airport to a drop-off address.
 
+    Returns (distance_km, duration_min, matched_label, stage); stage is 'ok',
+    'not_found' (we could not place the address inside New Brunswick) or
+    'unavailable' (every mapping provider failed — retrying may work).
 
-def _parse_coords(lat, lon):
-    """(lat, lon) floats if both parse and fall inside New Brunswick, else None.
-    Used for coordinates sent back by the browser's address autocomplete."""
+    A valid signed `token` (issued by the live preview for this exact airport + address)
+    is trusted as-is, so submitting a booking never depends on a second round of lookups.
+    """
+    km = geo.read_distance_token(token, airport.id, dropoff_addr)
+    if km is not None:
+        return km, None, (None, False), 'ok'
     try:
-        lat, lon = float(lat), float(lon)
-    except (TypeError, ValueError):
-        return None
-    if not (math.isfinite(lat) and math.isfinite(lon)):
-        return None
-    lat_min, lon_min, lat_max, lon_max = NB_BBOX
-    if lat_min <= lat <= lat_max and lon_min <= lon <= lon_max:
-        return lat, lon
-    return None
+        matched = None
+        approx = False
+        point = dropoff_coords
+        if point is None:
+            place = geo.geocode_address(dropoff_addr, destination_city)
+            if place is None:
+                return None, None, None, 'not_found'
+            point, matched, approx = (place['lat'], place['lon']), place['label'], place.get('approximate', False)
+        origin = geo.airport_position(airport)
+        if origin is None:
+            return None, None, None, 'unavailable'
+        distance_km, duration_min = geo.driving_distance(origin, point)
+        return distance_km, duration_min, (matched, approx), 'ok'
+    except geo.LookupUnavailable:
+        return None, None, None, 'unavailable'
 
 
-def _geocode(query):
-    """Return (lat, lon) via Nominatim (OpenStreetMap), no API key required."""
-    normalized = ' '.join(query.lower().split())
-    key = _cache_key('geocode', normalized)
-    cached = cache.get(key)
-    if cached:
-        return cached
-    try:
-        resp = http_requests.get(
-            'https://nominatim.openstreetmap.org/search',
-            params={'q': query, 'format': 'json', 'limit': 1, 'countrycodes': 'ca'},
-            headers=HTTP_HEADERS,
-            timeout=6,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        if data:
-            coords = (float(data[0]['lat']), float(data[0]['lon']))
-            cache.set(key, coords, GEOCODE_CACHE_SECONDS)
-            return coords
-        logger.warning('Geocode: Nominatim returned no match (query length %d)', len(query))
-    except Exception as exc:
-        status = getattr(getattr(exc, 'response', None), 'status_code', None)
-        logger.warning('Geocode: Nominatim request failed (%s%s): %s',
-                       type(exc).__name__, f', HTTP {status}' if status else '', exc)
-    return None
-
-
-def _osrm_driving(origin_coords, dest_coords):
-    """
-    Calculate driving distance/duration via OSRM public server — no API key needed.
-    Returns (distance_km, duration_min) or (None, None).
-    OSRM expects coordinates as longitude,latitude.
-    """
-    olat, olon = origin_coords
-    dlat, dlon = dest_coords
-    # Rounded to 4 decimals (~11 m) so near-identical lookups share a cache entry.
-    key = _cache_key('osrm', f"{olat:.4f},{olon:.4f};{dlat:.4f},{dlon:.4f}")
-    cached = cache.get(key)
-    if cached:
-        return cached
-    coords = f"{olon},{olat};{dlon},{dlat}"
-    try:
-        resp = http_requests.get(
-            f'https://router.project-osrm.org/route/v1/driving/{coords}',
-            params={'overview': 'false'},
-            headers=HTTP_HEADERS,
-            timeout=8,
-        )
-        resp.raise_for_status()
-        routes = resp.json().get('routes', [])
-        if not routes:
-            logger.warning('Routing: OSRM found no driving route between the two points')
-            return None, None
-        route = routes[0]
-        result = (round(route['distance'] / 1000, 1), round(route['duration'] / 60))
-        cache.set(key, result, ROUTE_CACHE_SECONDS)
-        return result
-    except Exception as exc:
-        status = getattr(getattr(exc, 'response', None), 'status_code', None)
-        logger.warning('Routing: OSRM request failed (%s%s): %s',
-                       type(exc).__name__, f', HTTP {status}' if status else '', exc)
-        return None, None
-
-
-def _enrich_address(dropoff_addr, destination_city):
-    """Add the destination city and country for geocoding — but not a second time
-    when the address (e.g. picked from the autocomplete) already contains it."""
-    addr = dropoff_addr
-    if destination_city and destination_city.lower() not in addr.lower():
-        addr = f"{addr}, {destination_city}"
-    return f"{addr}, Canada"
-
-
-def _route_distance_duration(airport, dropoff_addr, destination_city, dropoff_coords=None):
-    """
-    Shared geocode + OSRM lookup — used both for the live HTMX distance preview
-    and (authoritatively) when a booking is actually submitted, so the two never
-    drift apart.
-
-    dropoff_coords: (lat, lon) the autocomplete already resolved for the address the
-    user picked. When present it is used directly, skipping a second, less reliable
-    text lookup of the same address.
-
-    Returns (distance_km, duration_min, enriched_address, stage) where stage is
-    'ok', 'geocode_failed', or 'osrm_failed' (distance_km/duration_min are None
-    for either failure stage).
-    """
-    enriched_address = _enrich_address(dropoff_addr, destination_city)
-    airport_coords = _geocode(f"{airport.airports_name} Canada")
-    dest_coords    = dropoff_coords or _geocode(enriched_address)
-    if not airport_coords or not dest_coords:
-        return None, None, enriched_address, 'geocode_failed'
-    distance_km, duration_min = _osrm_driving(airport_coords, dest_coords)
-    if distance_km is None:
-        return None, None, enriched_address, 'osrm_failed'
-    return distance_km, duration_min, enriched_address, 'ok'
-
-
-def _server_computed_distance_km(airport, dropoff_addr, destination_city, dropoff_coords=None):
-    """
-    Authoritative distance for pricing — never trust a client-submitted distance_km.
-    Returns a Decimal km value, or None if it can't be resolved (missing/invalid
-    address, geocoding/OSRM unavailable).
-    """
+def _server_computed_distance_km(airport, dropoff_addr, destination_city, dropoff_coords=None, token=None):
+    """Authoritative distance for pricing — a Decimal km value, or None if it can't be resolved."""
     if not dropoff_addr:
         return None
-    distance_km, _duration_min, _addr, _stage = _route_distance_duration(
-        airport, dropoff_addr, destination_city, dropoff_coords
-    )
+    distance_km, _m, _info, _stage = _resolve_distance(airport, dropoff_addr, destination_city, dropoff_coords, token)
     if distance_km is None:
         return None
     from decimal import Decimal
@@ -298,6 +198,7 @@ def booking(request):
             distance_km = _server_computed_distance_km(
                 airport, dropoff_addr, destination_city or destination.city,
                 _parse_coords(request.POST.get('dropoff_lat'), request.POST.get('dropoff_lon')),
+                request.POST.get('distance_token'),
             )
             if distance_km is None:
                 errors.append(
@@ -470,10 +371,26 @@ def booking(request):
 
 
 @login_required(login_url='/login/')
+def address_suggest(request):
+    """JSON autocomplete for the drop-off address (providers, caching and NB filtering in geo.py)."""
+    # Cheap per-user throttle: 90 searches a minute is far beyond real typing.
+    bucket = f'suggest-rate:{request.user.pk}:{int(time.time() // 60)}'
+    count = cache.get(bucket, 0) + 1
+    cache.set(bucket, count, 90)
+    if count > 90:
+        return JsonResponse({'ok': False, 'results': [], 'error': 'rate'}, status=429)
+    try:
+        places = geo.search_places(request.GET.get('q', '')[:200])
+    except geo.LookupUnavailable:
+        return JsonResponse({'ok': False, 'results': []})
+    return JsonResponse({'ok': True, 'results': places})
+
+
+@login_required(login_url='/login/')
 def distance_check(request):
     """HTMX: return distance snippet from a selected airport to a drop-off address."""
     airport_id       = request.GET.get('pickup_airport', '').strip()
-    address          = request.GET.get('dropoff_address', '').strip()
+    address          = request.GET.get('dropoff_address', '').strip()[:250]
     destination_city = request.GET.get('destination_city', '').strip()
 
     if not airport_id or not address:
@@ -481,31 +398,32 @@ def distance_check(request):
 
     try:
         airport = Airport.objects.select_related('province_code').get(id=airport_id)
-        distance_km, duration_min, enriched_address, stage = _route_distance_duration(
+    except (Airport.DoesNotExist, ValueError):
+        return HttpResponse('')
+    try:
+        distance_km, duration_min, matched, stage = _resolve_distance(
             airport, address, destination_city,
             _parse_coords(request.GET.get('dropoff_lat'), request.GET.get('dropoff_lon')),
         )
-
-        if stage == 'geocode_failed':
-            return render(request, 'booking/_distance_result.html', {'status': 'not_found'})
-        if stage == 'osrm_failed':
-            return render(request, 'booking/_distance_result.html', {'status': 'error'})
-
-        return render(request, 'booking/_distance_result.html', {
-            'status': 'ok',
-            'distance_km':  distance_km,
-            'duration_min': duration_min,
-            'origin':       airport.airports_name,
-            # Show the address as the user typed/selected it (already complete
-            # with city/province/postal from the autocomplete) rather than the
-            # geocoding-only `enriched_address`, which re-appends the destination
-            # city + "Canada" and made this line unreadably long/duplicated.
-            'destination':  address,
-        })
-    except Airport.DoesNotExist:
-        return HttpResponse('')
     except Exception:
+        logger.exception('Distance lookup crashed')
+        stage = 'unavailable'
+
+    if stage == 'not_found':
+        return render(request, 'booking/_distance_result.html', {'status': 'not_found'})
+    if stage != 'ok':
         return render(request, 'booking/_distance_result.html', {'status': 'error'})
+
+    return render(request, 'booking/_distance_result.html', {
+        'status': 'ok',
+        'distance_km':  distance_km,
+        'duration_min': duration_min,
+        'origin':       airport.airports_name,
+        'destination':  address,
+        'matched':      matched[0],
+        'approximate':  matched[1],
+        'token':        geo.make_distance_token(airport.id, address, distance_km, duration_min),
+    })
 
 
 @login_required(login_url='/login/')

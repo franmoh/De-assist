@@ -1,0 +1,347 @@
+"""
+Address search, geocoding and driving-distance lookups for the booking form.
+
+Reliability design
+------------------
+* Every lookup goes through *several* providers, tried in order, each with a retry.
+  A paid/keyed provider (Geoapify) is used first when ``GEOAPIFY_API_KEY`` is set;
+  the free public servers (Photon, Nominatim, OSRM, openstreetmap.de OSRM) are the
+  fallbacks, so one provider being down or rate-limiting us never blocks a booking.
+* The browser never talks to a mapping provider directly — it asks our own endpoint,
+  so there is no CORS/ad-blocker/rate-limit-per-visitor problem, results are cached,
+  and providers can be swapped without touching the page.
+* Airport positions are fixed constants, not looked up from text on every request.
+* Every result is checked against the New Brunswick service area, and a route is
+  rejected if it is shorter than the straight-line distance (a sure sign of a bad
+  geocode) or absurdly long.
+* A successful distance is returned with a signed token, so the booking submit can
+  trust it without repeating the lookups (which could fail the second time).
+"""
+import hashlib
+import logging
+import math
+import re
+import time
+
+import requests
+from django.conf import settings
+from django.core import signing
+from django.core.cache import cache
+
+logger = logging.getLogger(__name__)
+
+# New Brunswick (service area): lat_min, lon_min, lat_max, lon_max
+NB_BBOX = (44.5, -69.1, 48.1, -63.7)
+NB_CENTER = (46.5, -66.1)
+
+SEARCH_CACHE_SECONDS = 60 * 60 * 24
+GEOCODE_CACHE_SECONDS = 60 * 60 * 24 * 30
+ROUTE_CACHE_SECONDS = 60 * 60 * 24 * 7
+TOKEN_MAX_AGE = 60 * 60 * 2          # a confirmed distance stays valid for 2 hours
+MAX_ROUTE_KM = 800
+
+HTTP_HEADERS = {'User-Agent': 'DeAssist-BookingApp/1.0 (support@deassist.ca)'}
+
+# Fixed terminal-area positions (lat, lon) — avoids a geocode of the airport name on every
+# lookup, which was the least reliable part of the old flow.
+AIRPORT_COORDS = {
+    'YFC': (45.8689, -66.5372),   # Fredericton International
+    'YSJ': (45.3161, -65.8903),   # Saint John
+    'YQM': (46.1122, -64.6786),   # Greater Moncton Romeo LeBlanc International
+}
+
+_session = requests.Session()
+_session.headers.update(HTTP_HEADERS)
+
+
+class LookupUnavailable(Exception):
+    """Every provider failed (network/service problem) — not the same as 'no match'."""
+
+
+# ── helpers ────────────────────────────────────────────────────────────────────────
+def _key(prefix, text):
+    return f"geo:{prefix}:{hashlib.sha1(text.encode('utf-8')).hexdigest()}"
+
+
+def _norm(text):
+    return ' '.join((text or '').lower().split())
+
+
+def in_nb(lat, lon):
+    lat_min, lon_min, lat_max, lon_max = NB_BBOX
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(lat) and math.isfinite(lon) and lat_min <= lat <= lat_max and lon_min <= lon <= lon_max
+
+
+def parse_coords(lat, lon):
+    """(lat, lon) floats if both parse and fall inside New Brunswick, else None."""
+    return (float(lat), float(lon)) if in_nb(lat, lon) else None
+
+
+def haversine_km(a, b):
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 6371.0088 * 2 * math.asin(math.sqrt(h))
+
+
+def _get_json(name, url, params, timeout, attempts=2):
+    """GET json with a short retry on timeouts, connection errors, 429 and 5xx."""
+    last = None
+    for attempt in range(attempts):
+        try:
+            resp = _session.get(url, params=params, timeout=timeout)
+            if resp.status_code == 429 or resp.status_code >= 500:
+                raise requests.HTTPError(f'HTTP {resp.status_code}', response=resp)
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as exc:                                     # noqa: BLE001
+            last = exc
+            if attempt + 1 < attempts:
+                time.sleep(0.4 * (attempt + 1))
+    status = getattr(getattr(last, 'response', None), 'status_code', None)
+    logger.warning('%s failed after %d attempts (%s%s): %s', name, attempts,
+                   type(last).__name__, f', HTTP {status}' if status else '', last)
+    raise LookupUnavailable(name)
+
+
+def _geoapify_key():
+    return getattr(settings, 'GEOAPIFY_API_KEY', '') or ''
+
+
+# ── place search (autocomplete + geocoding) ────────────────────────────────────────
+def _label(props):
+    parts = []
+    line1 = ' '.join(p for p in [props.get('housenumber'), props.get('street')] if p)
+    if line1:
+        parts.append(line1)
+    place = props.get('city') or props.get('town') or props.get('village') or props.get('suburb')
+    if place:
+        parts.append(place)
+    if props.get('state'):
+        parts.append('New Brunswick' if _is_nb_state(props['state']) else props['state'])
+    if props.get('postcode'):
+        parts.append(props['postcode'])
+    return ', '.join(parts) or props.get('name') or ''
+
+
+def _is_nb_state(state):
+    s = (state or '').lower()
+    return 'new brunswick' in s or 'nouveau-brunswick' in s
+
+
+def _search_geoapify(query, limit):
+    lat_min, lon_min, lat_max, lon_max = NB_BBOX
+    data = _get_json('Geoapify search', 'https://api.geoapify.com/v1/geocode/autocomplete', {
+        'text': query, 'limit': limit, 'lang': 'en', 'format': 'geojson',
+        'filter': f'rect:{lon_min},{lat_min},{lon_max},{lat_max}',
+        'bias': f'proximity:{NB_CENTER[1]},{NB_CENTER[0]}',
+        'apiKey': _geoapify_key(),
+    }, timeout=5)
+    out = []
+    for f in data.get('features', []):
+        p = f.get('properties', {})
+        if not _is_nb_state(p.get('state')) or p.get('lat') is None:
+            continue
+        out.append({'label': _label(p) or p.get('formatted'), 'lat': p['lat'], 'lon': p['lon'], 'house': (p.get('housenumber') or '').lower()})
+    return out
+
+
+def _search_photon(query, limit):
+    lat_min, lon_min, lat_max, lon_max = NB_BBOX
+    data = _get_json('Photon search', 'https://photon.komoot.io/api/', {
+        'q': query, 'limit': limit + 6, 'lat': NB_CENTER[0], 'lon': NB_CENTER[1],
+        'location_bias_scale': 0.9, 'bbox': f'{lon_min},{lat_min},{lon_max},{lat_max}',
+    }, timeout=5)
+    out = []
+    for f in data.get('features', []):
+        p = f.get('properties', {})
+        c = (f.get('geometry') or {}).get('coordinates')
+        if not c or not _is_nb_state(p.get('state')):
+            continue
+        out.append({'label': _label(p), 'lat': c[1], 'lon': c[0], 'house': (p.get('housenumber') or '').lower()})
+    return out
+
+
+def _search_nominatim(query, limit):
+    lat_min, lon_min, lat_max, lon_max = NB_BBOX
+    data = _get_json('Nominatim search', 'https://nominatim.openstreetmap.org/search', {
+        'q': query, 'format': 'jsonv2', 'addressdetails': 1, 'limit': limit,
+        'countrycodes': 'ca', 'viewbox': f'{lon_min},{lat_max},{lon_max},{lat_min}', 'bounded': 1,
+    }, timeout=6)
+    out = []
+    for r in data:
+        a = r.get('address', {})
+        props = {
+            'housenumber': a.get('house_number'), 'street': a.get('road'),
+            'city': a.get('city') or a.get('town') or a.get('village') or a.get('hamlet'),
+            'state': a.get('state'), 'postcode': a.get('postcode'), 'name': r.get('name'),
+        }
+        out.append({'label': _label(props) or r.get('display_name', ''), 'lat': float(r['lat']), 'lon': float(r['lon']), 'house': (a.get('house_number') or '').lower()})
+    return out
+
+
+def _providers():
+    chain = []
+    if _geoapify_key():
+        chain.append(_search_geoapify)
+    chain += [_search_photon, _search_nominatim]
+    return chain
+
+
+def _leading_number(text):
+    m = re.match(r'\s*(\d+[a-zA-Z]?)\b', text or '')
+    return m.group(1).lower() if m else ''
+
+
+def search_places(query, limit=8):
+    """Matching New Brunswick places, best first: [{'label', 'lat', 'lon'}, …].
+    [] means "no match"; LookupUnavailable means every provider failed."""
+    query = (query or '').strip()
+    if len(query) < 3:
+        return []
+    key = _key('search', _norm(query))
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    failures = 0
+    for provider in _providers():
+        try:
+            places = provider(query, limit)
+        except LookupUnavailable:
+            failures += 1
+            continue
+        places = [p for p in places if p['label'] and in_nb(p['lat'], p['lon'])]
+        seen, unique = set(), []
+        for p in places:                                    # same address often comes back repeatedly
+            k = p['label'].lower()
+            if k not in seen:
+                seen.add(k)
+                unique.append(p)
+        number = _leading_number(query)
+        if number:                                          # "123 Mountain Rd" must not lead with "1234 Mountain Rd"
+            unique.sort(key=lambda p: p.get('house') != number)
+        if unique:
+            cache.set(key, unique[:limit], SEARCH_CACHE_SECONDS)
+            return unique[:limit]
+        # this provider answered but found nothing — still let the next one try
+    if failures == len(_providers()):
+        raise LookupUnavailable('search')
+    cache.set(key, [], 60 * 5)
+    return []
+
+
+def geocode_address(address, city=''):
+    """Best match {'label','lat','lon'} for a typed address, or None. Raises LookupUnavailable."""
+    text = address.strip()
+    if city and city.lower() not in text.lower():
+        text = f'{text}, {city}'
+    if 'new brunswick' not in text.lower():
+        text = f'{text}, New Brunswick'
+    places = search_places(text, limit=8)
+    if not places and city:                                  # retry without our additions
+        places = search_places(address.strip(), limit=8)
+    if not places:
+        return None
+    best = dict(places[0])
+    number = _leading_number(address)
+    # The street number was typed but no result has that exact number: say so rather than
+    # quietly pricing a different house.
+    best['approximate'] = bool(number) and best.get('house') != number
+    return best
+
+
+def airport_position(airport):
+    pos = AIRPORT_COORDS.get((airport.airports_code or '').upper())
+    if pos:
+        return pos
+    key = _key('airport', _norm(airport.airports_name))
+    cached = cache.get(key)
+    if cached:
+        return cached
+    place = None
+    try:
+        place = (search_places(f'{airport.airports_name} New Brunswick', limit=1) or [None])[0]
+    except LookupUnavailable:
+        pass
+    if place:
+        pos = (place['lat'], place['lon'])
+        cache.set(key, pos, GEOCODE_CACHE_SECONDS)
+        return pos
+    return None
+
+
+# ── routing ───────────────────────────────────────────────────────────────────────
+def _route_geoapify(a, b):
+    data = _get_json('Geoapify routing', 'https://api.geoapify.com/v1/routing', {
+        'waypoints': f'{a[0]},{a[1]}|{b[0]},{b[1]}', 'mode': 'drive', 'apiKey': _geoapify_key(),
+    }, timeout=8)
+    p = data['features'][0]['properties']
+    return p['distance'] / 1000, p['time'] / 60
+
+
+def _osrm(base):
+    def route(a, b):
+        data = _get_json('OSRM routing', f'{base}/{a[1]},{a[0]};{b[1]},{b[0]}', {'overview': 'false'}, timeout=8)
+        r = data['routes'][0]
+        return r['distance'] / 1000, r['duration'] / 60
+    return route
+
+
+def _route_providers():
+    chain = []
+    if _geoapify_key():
+        chain.append(_route_geoapify)
+    chain += [_osrm('https://router.project-osrm.org/route/v1/driving'),
+              _osrm('https://routing.openstreetmap.de/routed-car/route/v1/driving')]
+    return chain
+
+
+def driving_distance(a, b):
+    """(km rounded to 0.1, minutes) by road between two (lat, lon) points.
+    Raises LookupUnavailable if no provider produced a sane answer."""
+    key = _key('route', f'{a[0]:.4f},{a[1]:.4f};{b[0]:.4f},{b[1]:.4f}')
+    cached = cache.get(key)
+    if cached:
+        return cached
+    straight = haversine_km(a, b)
+    for provider in _route_providers():
+        try:
+            km, minutes = provider(a, b)
+        except (LookupUnavailable, KeyError, IndexError, TypeError, ValueError):
+            continue
+        # A road route can't be shorter than the straight line; reject nonsense answers.
+        if km < straight * 0.95 or km > MAX_ROUTE_KM or km <= 0:
+            logger.warning('Routing: discarded implausible %.1f km (straight line %.1f km)', km, straight)
+            continue
+        result = (round(km, 1), max(1, round(minutes)))
+        cache.set(key, result, ROUTE_CACHE_SECONDS)
+        return result
+    raise LookupUnavailable('routing')
+
+
+# ── signed distance token ─────────────────────────────────────────────────────────
+_SALT = 'deassist.booking.distance'
+
+
+def _address_fingerprint(airport_id, address):
+    return hashlib.sha1(f'{airport_id}|{_norm(address)}'.encode('utf-8')).hexdigest()
+
+
+def make_distance_token(airport_id, address, km, minutes):
+    return signing.dumps({'f': _address_fingerprint(airport_id, address), 'km': km, 'min': minutes}, salt=_SALT)
+
+
+def read_distance_token(token, airport_id, address):
+    """km (float) if the token is genuine, fresh and was issued for this airport + address."""
+    if not token:
+        return None
+    try:
+        data = signing.loads(token, salt=_SALT, max_age=TOKEN_MAX_AGE)
+    except signing.BadSignature:
+        return None
+    if data.get('f') != _address_fingerprint(airport_id, address):
+        return None
+    return data.get('km')
