@@ -1352,9 +1352,15 @@
               suggestBox.innerHTML = '';
               features = features.filter(function (f) { return isAllowedRegion(f.properties); });
               if (!features.length) { hideSuggestions(); return; }
+              // Photon often returns the same address several times (separate map
+              // objects for one place) — show each distinct address once.
+              var seen = {};
               features.forEach(function (f) {
                 var label = formatAddress(f.properties);
                 if (!label) return;
+                var dedupeKey = label.toLowerCase();
+                if (seen[dedupeKey]) return;
+                seen[dedupeKey] = true;
                 var item = document.createElement('div');
                 item.textContent = label;
                 item.style.cssText = 'padding:0.55rem 0.75rem;font-size:0.82rem;color:#374151;cursor:pointer;border-bottom:1px solid #f3f4f6;';
