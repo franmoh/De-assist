@@ -442,8 +442,8 @@
                   <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">All-Inclusive</span>
                   {% endif %}
                   <span class="ml-auto whitespace-nowrap inline-flex items-baseline gap-0.5">
-                    <span class="text-[0.58rem] font-bold uppercase tracking-wide text-gray-400">from</span>
-                    <span class="text-lg font-black leading-none text-teal-700">${{ package.advertised_from }}</span>
+                    <span class="pkg-price-label text-[0.58rem] font-bold uppercase tracking-wide text-gray-400">from</span>
+                    <span class="pkg-price-val text-lg font-black leading-none text-teal-700" data-from="${{ package.advertised_from }}">${{ package.advertised_from }}</span>
                   </span>
                 </div>
                 <!-- Collapsible details: hidden on non-selected cards once a package is picked -->
@@ -454,7 +454,8 @@
             </label>
             {% endfor %}
             <p style="font-size:0.72rem;color:#6b7280;margin:0.5rem 0 0;line-height:1.5;">
-              "From" prices are for a short local transfer (about 12&nbsp;km) incl. 15% HST and the 10% service fee. Your final price depends on the distance to your drop-off address and any meals you add.
+              <span id="pkg-price-note">Prices shown are for your trip: <span id="pkg-price-trip"></span>, incl. 15% HST and the 10% service fee. Meals are added on top; accommodation is quoted once arranged.</span>
+              <span id="pkg-price-generic">"From" prices are for a short local transfer (about 12&nbsp;km) incl. 15% HST and the 10% service fee. Your final price depends on the distance to your drop-off address and any meals you add.</span>
             </p>
           </div>
         </div>
@@ -921,7 +922,32 @@
             if (btn) btn.disabled = !ok;
           }
 
+          // Package cards: once the distance is known, show each package's real price for
+          // this trip (distance x rate + HST + service fee) instead of the generic "from" price.
+          function updatePackagePrices() {
+            var known = distanceKm > 0;
+            document.querySelectorAll('.pkg-card').forEach(function (card) {
+              var rate = KM_RATE[card.getAttribute('data-tier')];
+              var val = card.querySelector('.pkg-price-val'), lbl = card.querySelector('.pkg-price-label');
+              if (!val || !lbl) return;
+              if (known && rate) {
+                var base = Math.round(distanceKm * rate * 100) / 100;
+                var total = base + Math.round(base * HST_RATE * 100) / 100 + Math.round(base * SVC_RATE * 100) / 100;
+                val.textContent = '$' + total.toFixed(2);
+                lbl.textContent = 'your trip';
+              } else {
+                val.textContent = val.getAttribute('data-from');
+                lbl.textContent = 'from';
+              }
+            });
+            var trip = document.getElementById('pkg-price-trip'), note = document.getElementById('pkg-price-note'), gen = document.getElementById('pkg-price-generic');
+            if (trip) trip.textContent = distanceKm.toFixed(1) + ' km from the airport to your drop-off';
+            if (note) note.style.display = known ? '' : 'none';
+            if (gen) gen.style.display = known ? 'none' : '';
+          }
+
           function updatePricing() {
+            updatePackagePrices();
             var base    = getBasePrice();
             var summary = document.getElementById('price-summary');
             if (base === null || selectedVehicle === null) {
