@@ -113,10 +113,7 @@ def signup(request):
         password    = request.POST.get('password', '')
         password2   = request.POST.get('password2', '')
 
-        # reCAPTCHA disabled for now:
-        # from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
-        # if not verify_recaptcha(request):
-        #     error = CAPTCHA_ERROR
+        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
 
         # Everything is re-checked here even though step 1 already validated the
         # details — the hidden fields in step 2 are client-controlled.
@@ -124,7 +121,9 @@ def signup(request):
         error_step = 'details'
         if not error:
             error_step = 'password'
-            if not password or not password2:
+            if not verify_recaptcha(request):
+                error = CAPTCHA_ERROR
+            elif not password or not password2:
                 error = 'All fields are required.'
             elif password != password2:
                 error = 'Passwords do not match.'
@@ -237,18 +236,8 @@ def login(request):
         email    = request.POST.get('email', '').strip()
         password = request.POST.get('password', '')
 
-        # reCAPTCHA disabled for now:
-        # from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
-        # if not verify_recaptcha(request):
-        #     if _is_htmx(request):
-        #         return render(request, 'includes/_login_form.html', {
-        #             'auth_error': CAPTCHA_ERROR,
-        #             'form_email': email,
-        #         })
-        #     messages.error(request, CAPTCHA_ERROR)
-        #     return redirect('index')
-
         from core.login_throttle import INVALID, clear_failures, locked_message, record_failure
+        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
 
         def _fail(msg):
             if _is_htmx(request):
@@ -258,6 +247,10 @@ def login(request):
                 })
             messages.error(request, msg)
             return redirect('index')
+
+        # A failed CAPTCHA is not a wrong-password guess, so it isn't counted.
+        if not verify_recaptcha(request):
+            return _fail(CAPTCHA_ERROR)
 
         # Locked out after too many wrong passwords: refuse without even checking
         # the password, so a correct guess during the lock doesn't get through.
@@ -306,16 +299,15 @@ def forgot_password(request):
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
 
-        # reCAPTCHA disabled for now:
-        # from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
-        # if not verify_recaptcha(request):
-        #     if _is_htmx(request):
-        #         return render(request, 'includes/_forgot_password_form.html', {
-        #             'auth_error': CAPTCHA_ERROR,
-        #             'form_email': email,
-        #         })
-        #     messages.error(request, CAPTCHA_ERROR)
-        #     return redirect('index')
+        from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR
+        if not verify_recaptcha(request):
+            if _is_htmx(request):
+                return render(request, 'includes/_forgot_password_form.html', {
+                    'auth_error': CAPTCHA_ERROR,
+                    'form_email': email,
+                })
+            messages.error(request, CAPTCHA_ERROR)
+            return redirect('index')
 
         user = User.objects.filter(email=email).first() if email else None
 
