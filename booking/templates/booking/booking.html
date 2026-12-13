@@ -840,9 +840,21 @@
             if (tier !== 'premium' && limit < 999) {
               var checkedComp = Array.prototype.slice.call(document.querySelectorAll('.comp-cb:checked'));
               if (checkedComp.length > limit) {
-                checkedComp.slice(limit).forEach(function(cb) { cb.checked = false; });
+                // Remember what was trimmed so it comes back if the package goes back up.
+                checkedComp.slice(limit).forEach(function(cb) {
+                  cb.checked = false;
+                  cb.setAttribute('data-trimmed', '1');
+                });
               }
             }
+
+            // Package moved back to one with room again: re-tick the services that were
+            // trimmed earlier (in their original order) until the new limit is filled.
+            var room = limit - document.querySelectorAll('.comp-cb:checked').length;
+            document.querySelectorAll('.comp-cb[data-trimmed="1"]').forEach(function(cb) {
+              if (cb.checked) { cb.removeAttribute('data-trimmed'); return; }
+              if (room > 0) { cb.checked = true; cb.removeAttribute('data-trimmed'); room--; }
+            });
 
             enforceCompLimit();
             updateCompCounter();
