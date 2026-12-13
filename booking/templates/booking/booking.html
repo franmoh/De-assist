@@ -128,11 +128,7 @@
           </div>
           <div class="wizard-dot" data-step-dot="6" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">7. Travel Info</p>
-          </div>
-          <div class="wizard-dot" data-step-dot="7" style="flex:1;">
-            <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">8. Review &amp; Submit</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">7. Review &amp; Submit</p>
           </div>
         </div>
         <!-- Mobile-only: per-dot labels are hidden (7 nowrap labels overflow a
@@ -143,7 +139,7 @@
 
         <!-- Pickup & drop-off -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
-          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Pickup &amp; Drop-off</p>
+          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Pickup, Drop-off &amp; Date</p>
           <div id="travel-details-grid" class="grid gap-3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);">
             <div class="flex flex-col gap-1" style="min-width:0;">
               <label for="destination" class="text-xs font-semibold text-gray-600">Destination <span class="text-red-400">*</span></label>
@@ -405,7 +401,189 @@
           })();
         </script>
           </div>
+
+          <div style="margin:1rem 0 0;border-top:1px dashed #e5e7eb;padding-top:0.875rem;">
+          <!-- Pickup date & time -->
+          <div style="position:relative;">
+            <label class="text-xs font-semibold text-gray-600" style="display:block;margin-bottom:0.35rem;">Pickup Date &amp; Time <span class="text-red-400">*</span></label>
+            <button type="button" id="pickup-dt-trigger"
+                    class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                    style="display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer;">
+              <span id="pickup-dt-display" style="color:#9ca3af;">Select date &amp; time…</span>
+              <span style="font-size:0.9rem;">📅</span>
+            </button>
+            <input type="hidden" id="pickup_date_n_time" name="pickup_date_n_time"
+                   value="{% if request.POST %}{{ request.POST.pickup_date_n_time }}{% elif edit_booking %}{{ edit_booking.pickup_date_n_time|date:'Y-m-d' }}T{{ edit_booking.pickup_date_n_time|date:'H:i' }}{% endif %}">
+            <p id="pickup-dt-error" style="display:none;font-size:0.75rem;color:#ef4444;margin:0.35rem 0 0;">Please select a pickup date &amp; time.</p>
+
+            <div id="pickup-dt-panel" style="display:none;position:absolute;z-index:30;top:calc(100% + 0.4rem);left:0;width:280px;max-width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:0.75rem;box-shadow:0 12px 30px rgba(0,0,0,0.14);padding:0.75rem;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+                <button type="button" id="cal-prev" style="border:none;background:#f3f4f6;border-radius:0.4rem;width:1.7rem;height:1.7rem;cursor:pointer;font-size:0.9rem;color:#374151;">‹</button>
+                <span id="cal-month-label" style="font-size:0.8rem;font-weight:700;color:#374151;"></span>
+                <button type="button" id="cal-next" style="border:none;background:#f3f4f6;border-radius:0.4rem;width:1.7rem;height:1.7rem;cursor:pointer;font-size:0.9rem;color:#374151;">›</button>
+              </div>
+              <div id="cal-weekdays" style="display:grid;grid-template-columns:repeat(7,1fr);gap:0.15rem;margin-bottom:0.2rem;"></div>
+              <div id="cal-days" style="display:grid;grid-template-columns:repeat(7,1fr);gap:0.15rem;"></div>
+              <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.65rem;padding-top:0.6rem;border-top:1px dashed #e5e7eb;">
+                <span style="font-size:0.7rem;font-weight:600;color:#6b7280;">Time</span>
+                <input type="time" id="cal-time-input" class="px-2 py-1 rounded-md border border-gray-200 text-sm" style="flex:1;">
+              </div>
+              <button type="button" id="cal-ok-btn" class="w-full mt-3 py-2 bg-teal-700 hover:bg-teal-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>Confirm</button>
+            </div>
+          </div>
+          </div>
         </div>
+
+        <script>
+        (function () {
+          var trigger  = document.getElementById('pickup-dt-trigger');
+          var display  = document.getElementById('pickup-dt-display');
+          var hidden   = document.getElementById('pickup_date_n_time');
+          var panel    = document.getElementById('pickup-dt-panel');
+          var monthLbl = document.getElementById('cal-month-label');
+          var weekdays = document.getElementById('cal-weekdays');
+          var daysGrid = document.getElementById('cal-days');
+          var timeInput= document.getElementById('cal-time-input');
+          var prevBtn  = document.getElementById('cal-prev');
+          var nextBtn  = document.getElementById('cal-next');
+          var okBtn    = document.getElementById('cal-ok-btn');
+          if (!trigger) return;
+
+          var MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+          var WEEKDAY_LABELS = ['S','M','T','W','T','F','S'];
+
+          var today = new Date();
+          today.setHours(0, 0, 0, 0);
+
+          var initial = hidden.value ? new Date(hidden.value) : null;
+          var selectedDate = (initial && !isNaN(initial)) ? new Date(initial.getFullYear(), initial.getMonth(), initial.getDate()) : null;
+          var viewYear  = selectedDate ? selectedDate.getFullYear() : today.getFullYear();
+          var viewMonth = selectedDate ? selectedDate.getMonth() : today.getMonth();
+
+          function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+          function formatDisplay() {
+            if (!selectedDate || !timeInput.value) return null;
+            var dateStr = selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            var t = timeInput.value.split(':');
+            var h = parseInt(t[0], 10), m = t[1];
+            var ampm = h >= 12 ? 'PM' : 'AM';
+            var h12 = h % 12 === 0 ? 12 : h % 12;
+            return dateStr + ' · ' + h12 + ':' + m + ' ' + ampm;
+          }
+
+          function syncDisplay() {
+            var text = formatDisplay();
+            if (text) {
+              display.textContent = text;
+              display.style.color = '#374151';
+            } else {
+              display.textContent = 'Select date & time…';
+              display.style.color = '#9ca3af';
+            }
+          }
+
+          function syncOkButtonState() {
+            okBtn.disabled = !(selectedDate && timeInput.value);
+          }
+
+          function renderWeekdays() {
+            weekdays.innerHTML = '';
+            WEEKDAY_LABELS.forEach(function (w) {
+              var el = document.createElement('div');
+              el.textContent = w;
+              el.style.cssText = 'text-align:center;font-size:0.62rem;font-weight:700;color:#9ca3af;';
+              weekdays.appendChild(el);
+            });
+          }
+
+          function renderDays() {
+            daysGrid.innerHTML = '';
+            monthLbl.textContent = MONTH_NAMES[viewMonth] + ' ' + viewYear;
+            var firstDay = new Date(viewYear, viewMonth, 1).getDay();
+            var numDays  = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+            for (var i = 0; i < firstDay; i++) {
+              daysGrid.appendChild(document.createElement('div'));
+            }
+            for (var d = 1; d <= numDays; d++) {
+              (function (day) {
+                var cellDate = new Date(viewYear, viewMonth, day);
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = day;
+                var isPast = cellDate < today;
+                var isSelected = selectedDate && cellDate.getTime() === selectedDate.getTime();
+                var isToday = cellDate.getTime() === today.getTime();
+                btn.style.cssText = 'width:100%;aspect-ratio:1;border:none;border-radius:0.4rem;font-size:0.72rem;cursor:pointer;transition:background 0.1s;' +
+                  (isSelected ? 'background:#0f766e;color:#fff;font-weight:700;' :
+                   isPast ? 'background:transparent;color:#d1d5db;cursor:not-allowed;' :
+                   isToday ? 'background:#f0fdf4;color:#0f766e;font-weight:700;' :
+                   'background:transparent;color:#374151;');
+                if (isPast) {
+                  btn.disabled = true;
+                } else {
+                  btn.addEventListener('mouseenter', function () { if (!isSelected) btn.style.background = '#f3f4f6'; });
+                  btn.addEventListener('mouseleave', function () { if (!isSelected) btn.style.background = isToday ? '#f0fdf4' : 'transparent'; });
+                  btn.addEventListener('click', function () {
+                    selectedDate = cellDate;
+                    renderDays();
+                    syncOkButtonState();
+                  });
+                }
+                daysGrid.appendChild(btn);
+              })(d);
+            }
+          }
+
+          function openPanel() {
+            if (!timeInput.value) timeInput.value = '09:00';
+            renderDays();
+            syncOkButtonState();
+            panel.style.display = 'block';
+          }
+          function closePanel() {
+            panel.style.display = 'none';
+          }
+
+          trigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (panel.style.display === 'block') closePanel(); else openPanel();
+          });
+          panel.addEventListener('click', function (e) { e.stopPropagation(); });
+          document.addEventListener('click', function () { closePanel(); });
+
+          prevBtn.addEventListener('click', function () {
+            viewMonth--;
+            if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+            renderDays();
+          });
+          nextBtn.addEventListener('click', function () {
+            viewMonth++;
+            if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+            renderDays();
+          });
+
+          timeInput.addEventListener('input', syncOkButtonState);
+
+          okBtn.addEventListener('click', function () {
+            if (!selectedDate || !timeInput.value) return;
+            var y = selectedDate.getFullYear(), m = pad(selectedDate.getMonth() + 1), d = pad(selectedDate.getDate());
+            hidden.value = y + '-' + m + '-' + d + 'T' + timeInput.value;
+            hidden.dispatchEvent(new Event('change'));
+            syncDisplay();
+            document.getElementById('pickup-dt-error').style.display = 'none';
+            closePanel();
+          });
+
+          renderWeekdays();
+          if (hidden.value && initial && !isNaN(initial)) {
+            timeInput.value = pad(initial.getHours()) + ':' + pad(initial.getMinutes());
+          }
+          syncDisplay();
+          syncOkButtonState();
+        })();
+        </script>
 
         <div class="flex gap-3 pt-2">
           <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
@@ -455,7 +633,7 @@
             {% endfor %}
             <p style="font-size:0.72rem;color:#6b7280;margin:0.5rem 0 0;line-height:1.5;">
               <span id="pkg-price-note">Prices shown are for your trip: <span id="pkg-price-trip"></span>, incl. 15% HST and the 10% service fee. Meals are added on top; accommodation is quoted once arranged.</span>
-              <span id="pkg-price-generic">"From" prices are for a short local transfer (about 12&nbsp;km) incl. 15% HST and the 10% service fee. Your final price depends on the distance to your drop-off address and any meals you add.</span>
+              <span id="pkg-price-generic">"From" is our minimum fare (incl. 15% HST and the 10% service fee). Your price depends on the distance to your drop-off address; meals are added on top.</span>
             </p>
           </div>
         </div>
@@ -834,7 +1012,7 @@
             ← Back
           </button>
           <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
-            Next: Travel Info →
+            Next: Review &amp; Submit →
           </button>
         </div>
 
@@ -846,6 +1024,7 @@
           var KM_RATE   = { 'essential': 1.8, 'luxury': 2.0, 'premium': 2.2 };
           var HST_RATE = 0.15;
           var SVC_RATE = 0.10;
+          var MIN_BASE = {{ min_subtotal }};   // minimum base fare (total $20 with HST + service fee)
           var distanceKm      = {% if request.POST and request.POST.distance_km %}{{ request.POST.distance_km }}{% elif edit_booking and edit_booking.distance_km %}{{ edit_booking.distance_km }}{% else %}0{% endif %};
           var autoVehicle     = null;  // computed suggestion
           var selectedVehicle = null;  // user's current choice (may differ)
@@ -863,7 +1042,7 @@
             var tier    = card ? card.getAttribute('data-tier') : '';
             return KM_RATE[tier] || 1.8;
           }
-          function getBasePrice(){ return distanceKm > 0 ? Math.round(distanceKm * getKmRate() * 100) / 100 : null; }
+          function getBasePrice(){ return distanceKm > 0 ? Math.max(Math.round(distanceKm * getKmRate() * 100) / 100, MIN_BASE) : null; }
 
           function applySelection(name, isUser) {
             selectedVehicle = name;
@@ -931,7 +1110,7 @@
               var val = card.querySelector('.pkg-price-val'), lbl = card.querySelector('.pkg-price-label');
               if (!val || !lbl) return;
               if (known && rate) {
-                var base = Math.round(distanceKm * rate * 100) / 100;
+                var base = Math.max(Math.round(distanceKm * rate * 100) / 100, MIN_BASE);
                 var total = base + Math.round(base * HST_RATE * 100) / 100 + Math.round(base * SVC_RATE * 100) / 100;
                 val.textContent = '$' + total.toFixed(2);
                 lbl.textContent = 'your trip';
@@ -970,7 +1149,9 @@
 
             var total = base + hst + combinedSvc + food;
             var kmLbl = document.getElementById('price-km-label');
-            if (kmLbl) kmLbl.textContent = '(' + distanceKm.toFixed(1) + ' km × $' + getKmRate().toFixed(2) + ')';
+            if (kmLbl) kmLbl.textContent = (Math.round(distanceKm * getKmRate() * 100) / 100 < MIN_BASE)
+              ? '(minimum fare — ' + distanceKm.toFixed(1) + ' km)'
+              : '(' + distanceKm.toFixed(1) + ' km × $' + getKmRate().toFixed(2) + ')';
             document.getElementById('price-pkg-val').textContent = '$' + base.toFixed(2);
             document.getElementById('price-hst-val').textContent  = '+$' + hst.toFixed(2);
             document.getElementById('price-svc-val').textContent  = '+$' + combinedSvc.toFixed(2);
@@ -1515,203 +1696,6 @@
 
         <div class="wizard-step" data-step="6" style="display:none;">
 
-        <!-- Pickup date & time -->
-        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
-          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Travel Details</p>
-          <!-- Pickup date & time -->
-          <div style="position:relative;">
-            <label class="text-xs font-semibold text-gray-600" style="display:block;margin-bottom:0.35rem;">Pickup Date &amp; Time <span class="text-red-400">*</span></label>
-            <button type="button" id="pickup-dt-trigger"
-                    class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
-                    style="display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer;">
-              <span id="pickup-dt-display" style="color:#9ca3af;">Select date &amp; time…</span>
-              <span style="font-size:0.9rem;">📅</span>
-            </button>
-            <input type="hidden" id="pickup_date_n_time" name="pickup_date_n_time"
-                   value="{% if request.POST %}{{ request.POST.pickup_date_n_time }}{% elif edit_booking %}{{ edit_booking.pickup_date_n_time|date:'Y-m-d' }}T{{ edit_booking.pickup_date_n_time|date:'H:i' }}{% endif %}">
-            <p id="pickup-dt-error" style="display:none;font-size:0.75rem;color:#ef4444;margin:0.35rem 0 0;">Please select a pickup date &amp; time.</p>
-
-            <div id="pickup-dt-panel" style="display:none;position:absolute;z-index:30;top:calc(100% + 0.4rem);left:0;width:280px;max-width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:0.75rem;box-shadow:0 12px 30px rgba(0,0,0,0.14);padding:0.75rem;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
-                <button type="button" id="cal-prev" style="border:none;background:#f3f4f6;border-radius:0.4rem;width:1.7rem;height:1.7rem;cursor:pointer;font-size:0.9rem;color:#374151;">‹</button>
-                <span id="cal-month-label" style="font-size:0.8rem;font-weight:700;color:#374151;"></span>
-                <button type="button" id="cal-next" style="border:none;background:#f3f4f6;border-radius:0.4rem;width:1.7rem;height:1.7rem;cursor:pointer;font-size:0.9rem;color:#374151;">›</button>
-              </div>
-              <div id="cal-weekdays" style="display:grid;grid-template-columns:repeat(7,1fr);gap:0.15rem;margin-bottom:0.2rem;"></div>
-              <div id="cal-days" style="display:grid;grid-template-columns:repeat(7,1fr);gap:0.15rem;"></div>
-              <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.65rem;padding-top:0.6rem;border-top:1px dashed #e5e7eb;">
-                <span style="font-size:0.7rem;font-weight:600;color:#6b7280;">Time</span>
-                <input type="time" id="cal-time-input" class="px-2 py-1 rounded-md border border-gray-200 text-sm" style="flex:1;">
-              </div>
-              <button type="button" id="cal-ok-btn" class="w-full mt-3 py-2 bg-teal-700 hover:bg-teal-600 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>Confirm</button>
-            </div>
-          </div>
-        </div>
-
-        <script>
-        (function () {
-          var trigger  = document.getElementById('pickup-dt-trigger');
-          var display  = document.getElementById('pickup-dt-display');
-          var hidden   = document.getElementById('pickup_date_n_time');
-          var panel    = document.getElementById('pickup-dt-panel');
-          var monthLbl = document.getElementById('cal-month-label');
-          var weekdays = document.getElementById('cal-weekdays');
-          var daysGrid = document.getElementById('cal-days');
-          var timeInput= document.getElementById('cal-time-input');
-          var prevBtn  = document.getElementById('cal-prev');
-          var nextBtn  = document.getElementById('cal-next');
-          var okBtn    = document.getElementById('cal-ok-btn');
-          if (!trigger) return;
-
-          var MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-          var WEEKDAY_LABELS = ['S','M','T','W','T','F','S'];
-
-          var today = new Date();
-          today.setHours(0, 0, 0, 0);
-
-          var initial = hidden.value ? new Date(hidden.value) : null;
-          var selectedDate = (initial && !isNaN(initial)) ? new Date(initial.getFullYear(), initial.getMonth(), initial.getDate()) : null;
-          var viewYear  = selectedDate ? selectedDate.getFullYear() : today.getFullYear();
-          var viewMonth = selectedDate ? selectedDate.getMonth() : today.getMonth();
-
-          function pad(n) { return n < 10 ? '0' + n : '' + n; }
-
-          function formatDisplay() {
-            if (!selectedDate || !timeInput.value) return null;
-            var dateStr = selectedDate.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-            var t = timeInput.value.split(':');
-            var h = parseInt(t[0], 10), m = t[1];
-            var ampm = h >= 12 ? 'PM' : 'AM';
-            var h12 = h % 12 === 0 ? 12 : h % 12;
-            return dateStr + ' · ' + h12 + ':' + m + ' ' + ampm;
-          }
-
-          function syncDisplay() {
-            var text = formatDisplay();
-            if (text) {
-              display.textContent = text;
-              display.style.color = '#374151';
-            } else {
-              display.textContent = 'Select date & time…';
-              display.style.color = '#9ca3af';
-            }
-          }
-
-          function syncOkButtonState() {
-            okBtn.disabled = !(selectedDate && timeInput.value);
-          }
-
-          function renderWeekdays() {
-            weekdays.innerHTML = '';
-            WEEKDAY_LABELS.forEach(function (w) {
-              var el = document.createElement('div');
-              el.textContent = w;
-              el.style.cssText = 'text-align:center;font-size:0.62rem;font-weight:700;color:#9ca3af;';
-              weekdays.appendChild(el);
-            });
-          }
-
-          function renderDays() {
-            daysGrid.innerHTML = '';
-            monthLbl.textContent = MONTH_NAMES[viewMonth] + ' ' + viewYear;
-            var firstDay = new Date(viewYear, viewMonth, 1).getDay();
-            var numDays  = new Date(viewYear, viewMonth + 1, 0).getDate();
-
-            for (var i = 0; i < firstDay; i++) {
-              daysGrid.appendChild(document.createElement('div'));
-            }
-            for (var d = 1; d <= numDays; d++) {
-              (function (day) {
-                var cellDate = new Date(viewYear, viewMonth, day);
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.textContent = day;
-                var isPast = cellDate < today;
-                var isSelected = selectedDate && cellDate.getTime() === selectedDate.getTime();
-                var isToday = cellDate.getTime() === today.getTime();
-                btn.style.cssText = 'width:100%;aspect-ratio:1;border:none;border-radius:0.4rem;font-size:0.72rem;cursor:pointer;transition:background 0.1s;' +
-                  (isSelected ? 'background:#0f766e;color:#fff;font-weight:700;' :
-                   isPast ? 'background:transparent;color:#d1d5db;cursor:not-allowed;' :
-                   isToday ? 'background:#f0fdf4;color:#0f766e;font-weight:700;' :
-                   'background:transparent;color:#374151;');
-                if (isPast) {
-                  btn.disabled = true;
-                } else {
-                  btn.addEventListener('mouseenter', function () { if (!isSelected) btn.style.background = '#f3f4f6'; });
-                  btn.addEventListener('mouseleave', function () { if (!isSelected) btn.style.background = isToday ? '#f0fdf4' : 'transparent'; });
-                  btn.addEventListener('click', function () {
-                    selectedDate = cellDate;
-                    renderDays();
-                    syncOkButtonState();
-                  });
-                }
-                daysGrid.appendChild(btn);
-              })(d);
-            }
-          }
-
-          function openPanel() {
-            if (!timeInput.value) timeInput.value = '09:00';
-            renderDays();
-            syncOkButtonState();
-            panel.style.display = 'block';
-          }
-          function closePanel() {
-            panel.style.display = 'none';
-          }
-
-          trigger.addEventListener('click', function (e) {
-            e.stopPropagation();
-            if (panel.style.display === 'block') closePanel(); else openPanel();
-          });
-          panel.addEventListener('click', function (e) { e.stopPropagation(); });
-          document.addEventListener('click', function () { closePanel(); });
-
-          prevBtn.addEventListener('click', function () {
-            viewMonth--;
-            if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-            renderDays();
-          });
-          nextBtn.addEventListener('click', function () {
-            viewMonth++;
-            if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-            renderDays();
-          });
-
-          timeInput.addEventListener('input', syncOkButtonState);
-
-          okBtn.addEventListener('click', function () {
-            if (!selectedDate || !timeInput.value) return;
-            var y = selectedDate.getFullYear(), m = pad(selectedDate.getMonth() + 1), d = pad(selectedDate.getDate());
-            hidden.value = y + '-' + m + '-' + d + 'T' + timeInput.value;
-            hidden.dispatchEvent(new Event('change'));
-            syncDisplay();
-            document.getElementById('pickup-dt-error').style.display = 'none';
-            closePanel();
-          });
-
-          renderWeekdays();
-          if (hidden.value && initial && !isNaN(initial)) {
-            timeInput.value = pad(initial.getHours()) + ':' + pad(initial.getMinutes());
-          }
-          syncDisplay();
-          syncOkButtonState();
-        })();
-        </script>
-
-        <div class="flex gap-3 pt-2">
-          <button type="button" class="wizard-back px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm">
-            ← Back
-          </button>
-          <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
-            Next: Review &amp; Submit →
-          </button>
-        </div>
-
-        </div><!-- /wizard-step 5 -->
-
-        <div class="wizard-step" data-step="7" style="display:none;">
-
         <!-- Review -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;margin-bottom:1rem;">
           <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.25rem;">Review your booking</p>
@@ -1837,7 +1821,7 @@
               [4, 'Accommodation', accom ? txt(accom.closest('label')) + ' — price quoted once arranged' : 'None'],
               [5, 'Passengers', pax.join(', ')],
               [5, 'Vehicle', veh],
-              [6, 'Pickup date & time', dt.indexOf('Select') === 0 ? '' : dt]
+              [0, 'Pickup date & time', dt.indexOf('Select') === 0 ? '' : dt]
             ];
             box.innerHTML = '';
             rows.forEach(function (r) {
@@ -1863,7 +1847,7 @@
                 return false;
               }
             }
-            // Step 1 (index 0): the drop-off address must be confirmed and a distance calculated
+            // Step 1 (index 0): addresses confirmed, distance calculated, pickup date & time chosen
             if (idx === 0) {
               var addrCb  = document.getElementById('address-confirmed-cb');
               var addrMsg = document.getElementById('address-confirm-msg');
@@ -1877,6 +1861,16 @@
                 return false;
               }
               addrMsg.style.display = 'none';
+              var pickupInput = document.getElementById('pickup_date_n_time');
+              var pickupErr   = document.getElementById('pickup-dt-error');
+              if (pickupInput && !pickupInput.value) {
+                if (pickupErr) {
+                  pickupErr.style.display = 'block';
+                  pickupErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return false;
+              }
+              if (pickupErr) pickupErr.style.display = 'none';
             }
             // Step 6 (index 5): passengers/vehicle — custom checks not covered by [required]
             if (idx === 5) {
@@ -1889,19 +1883,6 @@
                 return false;
               }
               vehicleErr.style.display = 'none';
-            }
-            // Step 7 (index 6): Travel Info — pickup date & time picked via custom calendar
-            if (idx === 6) {
-              var pickupInput = document.getElementById('pickup_date_n_time');
-              var pickupErr   = document.getElementById('pickup-dt-error');
-              if (pickupInput && !pickupInput.value) {
-                if (pickupErr) {
-                  pickupErr.style.display = 'block';
-                  pickupErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-                return false;
-              }
-              if (pickupErr) pickupErr.style.display = 'none';
             }
             return true;
           }

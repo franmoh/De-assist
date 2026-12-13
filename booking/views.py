@@ -16,6 +16,7 @@ from datetime import datetime
 from django.conf import settings
 from django.core.cache import cache
 from . import geo
+from .models import MIN_SUBTOTAL as models_min_subtotal
 from .models import Booking, Booking_History, Package, Location, Airport, Service
 from users.models import Profile
 
@@ -363,6 +364,7 @@ def booking(request):
         'accommodation_services': accommodation_services,
         'active_booking':     active_booking,
         'edit_booking':       edit_booking,
+        'min_subtotal':       models_min_subtotal,
         'profile':            profile,
         'preselected_package_id': preselected_package_id,
         'posted_service_ids':     request.POST.getlist('services'),

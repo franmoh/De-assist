@@ -192,3 +192,37 @@ class SubmitUsesSignedDistanceTests(TestCase):
             # a token for a different address is ignored, so a tampered form cannot lower the price
             with mock.patch('booking.geo.time.sleep', lambda s: None):
                 self.assertIsNone(views._server_computed_distance_km(airport, 'Another Rd, Saint John', 'Saint John', None, token))
+
+
+class MinimumFareTests(TestCase):
+    def _booking(self, tier, km, meals=()):
+        from datetime import timedelta
+        from decimal import Decimal
+        from django.utils import timezone
+        from .models import Booking, Package, Location, Service
+        u = User.objects.create_user(f'm{tier}{km}@example.com', f'm{tier}{km}@example.com', 'x')
+        b = Booking.objects.create(
+            selected_package=Package.objects.get(tier=tier), user=u, country_of_origin='N',
+            destination=Location.objects.first(), pickup_airport=Airport.objects.first(),
+            pickup_date_n_time=timezone.now() + timedelta(days=9), distance_km=Decimal(km))
+        if meals:
+            b.selected_services.set(Service.objects.filter(category='meal', name__in=meals))
+        return b
+
+    def test_a_very_short_trip_costs_exactly_twenty_dollars(self):
+        from decimal import Decimal as D
+        for tier in ('essential', 'luxury', 'premium'):
+            b = self._booking(tier, '1.0')
+            self.assertEqual((b.subtotal, b.hst_amount, b.service_fee, b.total_price), (D('16.00'), D('2.40'), D('1.60'), D('20.00')), tier)
+            self.assertTrue(b.minimum_fare_applied)
+
+    def test_longer_trips_are_unaffected_and_meals_add_on_top(self):
+        from decimal import Decimal as D
+        b = self._booking('essential', '100')
+        self.assertEqual(b.total_price, D('225.00'))
+        self.assertFalse(b.minimum_fare_applied)
+        self.assertEqual(self._booking('essential', '1', meals=('Jollof Rice',)).total_price, D('36.50'))   # 20 + 15 + 1.50
+
+    def test_advertised_from_price_is_the_minimum_fare(self):
+        from .models import Package
+        self.assertEqual({p.advertised_from for p in Package.objects.all()}, {20})

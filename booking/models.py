@@ -20,8 +20,10 @@ def generate_booking_number():
 # rate or fee here updates the cards automatically.
 HST_PCT = Decimal('15')
 SERVICE_FEE_PCT = Decimal('10')
-# Shortest real transfer: Greater Moncton airport -> Moncton city centre, ~11.7 km by road.
-MIN_TRIP_KM = Decimal('11.7')
+# Minimum fare: no booking's total (before meals) is ever below $20, however short the trip.
+# Expressed as a minimum *base fare* so the breakdown still adds up: 16.00 + 15% HST + 10% fee = 20.00.
+MIN_TOTAL_FARE = Decimal('20')
+MIN_SUBTOTAL = (MIN_TOTAL_FARE / (1 + (HST_PCT + SERVICE_FEE_PCT) / 100)).quantize(Decimal('0.01'))
 
 
 class Package(models.Model):
@@ -47,11 +49,9 @@ class Package(models.Model):
 
     @property
     def advertised_from(self):
-        """Whole-dollar "from" price: the shortest real trip at this package's per-km rate,
-        plus HST and the service fee, rounded UP so the ad never understates the price.
-        Meals add to it; accommodation is quoted separately once it has been arranged."""
-        rate = Booking._KM_RATE.get(self.tier, Decimal('1.8'))
-        total = MIN_TRIP_KM * rate * (1 + (HST_PCT + SERVICE_FEE_PCT) / 100)
+        """Whole-dollar "from" price: the minimum fare (a very short trip), which includes
+        HST and the service fee. Longer trips cost more; meals and accommodation are extra."""
+        total = MIN_SUBTOTAL * (1 + (HST_PCT + SERVICE_FEE_PCT) / 100)
         return int(total.to_integral_value(rounding=ROUND_CEILING))
 
 
@@ -201,8 +201,15 @@ class Booking(models.Model):
         km = self.distance_km or Decimal('0')
         if not isinstance(km, Decimal):
             km = Decimal(str(km))
-        base = km * self.km_rate
-        return base.quantize(Decimal('0.01'))
+        if km <= 0:
+            return Decimal('0.00')
+        base = (km * self.km_rate).quantize(Decimal('0.01'))
+        return max(base, MIN_SUBTOTAL)
+
+    @property
+    def minimum_fare_applied(self):
+        km = self.distance_km or Decimal('0')
+        return km > 0 and (Decimal(str(km)) * self.km_rate).quantize(Decimal('0.01')) < MIN_SUBTOTAL
 
     @property
     def hst_amount(self):
