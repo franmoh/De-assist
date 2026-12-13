@@ -114,7 +114,12 @@ def _geoapify_key():
 # ── place search (autocomplete + geocoding) ────────────────────────────────────────
 def _label(props):
     parts = []
-    line1 = ' '.join(p for p in [props.get('housenumber'), props.get('street')] if p)
+    street = props.get('street')
+    if not street and props.get('osm_key') == 'highway':      # a street itself: its name is the street
+        street = props.get('name')
+    if street:                                               # "Rue Crocket Street" -> "Crocket Street"
+        street = re.sub(r'^(Rue|Chemin)\s+(?=.*\b(Street|Road|Lane|Avenue|Drive|Court|Crescent|Boulevard|Way|Place|Terrace)\b)', '', street)
+    line1 = ' '.join(p for p in [props.get('housenumber'), street] if p)
     if line1:
         parts.append(line1)
     place = props.get('city') or props.get('town') or props.get('village') or props.get('suburb')
@@ -191,21 +196,67 @@ def _providers():
     return chain
 
 
+_ABBR = {'st': 'Street', 'ln': 'Lane', 'rd': 'Road', 'ave': 'Avenue', 'av': 'Avenue', 'dr': 'Drive',
+         'blvd': 'Boulevard', 'cres': 'Crescent', 'ct': 'Court', 'pl': 'Place', 'pkwy': 'Parkway',
+         'hwy': 'Highway', 'trl': 'Trail', 'terr': 'Terrace', 'cir': 'Circle', 'sq': 'Square'}
+_GENERIC = set(w.lower() for w in _ABBR.values()) | {'rue', 'chemin', 'route', 'boulevard', 'way', 'the', 'of', 'de', 'du'}
+
+
 def _leading_number(text):
     m = re.match(r'\s*(\d+[a-zA-Z]?)\b', text or '')
     return m.group(1).lower() if m else ''
 
 
-def search_places(query, limit=8):
-    """Matching New Brunswick places, best first: [{'label', 'lat', 'lon'}, …].
-    [] means "no match"; LookupUnavailable means every provider failed."""
-    query = (query or '').strip()
-    if len(query) < 3:
-        return []
-    key = _key('search', _norm(query))
-    cached = cache.get(key)
-    if cached is not None:
-        return cached
+def _normalize_query(q):
+    """Expand street-type abbreviations ("Ln" -> "Lane") and turn "… in Fredericton" into a
+    comma part, so providers see "113 Crocket Street, Fredericton"."""
+    q = re.sub(r'\s+in\s+', ', ', q.strip(), flags=re.I)
+
+    def expand(m):
+        pre = q[:m.start()].rstrip()
+        last = pre.split()[-1] if pre.split() else ''
+        if not pre or pre.endswith(','):
+            return m.group(0)                                # "St John ..." at the start of a part = Saint
+        if m.group(1).lower() == 'st' and re.fullmatch(r'\d+\w?', last):
+            return m.group(0)                                # "99 St Andrews ..." = Saint
+        return _ABBR[m.group(1).lower()]
+
+    q = re.sub(r'\b(' + '|'.join(_ABBR) + r')\b\.?', expand, q, flags=re.I)
+    return re.sub(r'\s+', ' ', q).strip(' ,')
+
+
+def _query_variants(q):
+    """The full query first, then simpler versions — a typed locality ("Penniac, Fredericton")
+    or a house number the map doesn't know must not stop us finding the street."""
+    n = _normalize_query(q)
+    parts = [p.strip() for p in n.split(',') if p.strip()]
+    number = _leading_number(n)
+    out = [n]
+    if len(parts) > 1:
+        out.append(', '.join(parts[:-1]))
+        out.append(parts[0])
+    if number:
+        bare = [re.sub(r'^\s*' + re.escape(number) + r'\s*', '', parts[0], flags=re.I)] + parts[1:]
+        out.append(', '.join(bare))
+        if len(bare) > 1:
+            out.append(', '.join(bare[:2]))
+            out.append(bare[0])
+    seen, uniq = set(), []
+    for v in out:
+        if v and v.lower() not in seen:
+            seen.add(v.lower())
+            uniq.append(v)
+    return uniq[:6]
+
+
+def _street_tokens(q):
+    first = _normalize_query(q).split(',')[0]
+    first = re.sub(r'^\s*\d+[a-zA-Z]?\s*', '', first)
+    return [w for w in re.findall(r"[\w'\u00C0-\u017F-]+", first.lower()) if w not in _GENERIC]
+
+
+def _providers_search(query, limit):
+    """Run the provider chain for one query string -> (places, all_failed)."""
     failures = 0
     for provider in _providers():
         try:
@@ -214,43 +265,87 @@ def search_places(query, limit=8):
             failures += 1
             continue
         places = [p for p in places if p['label'] and in_nb(p['lat'], p['lon'])]
-        seen, unique = set(), []
-        for p in places:                                    # same address often comes back repeatedly
-            k = p['label'].lower()
-            if k not in seen:
-                seen.add(k)
-                unique.append(p)
-        number = _leading_number(query)
-        if number:                                          # "123 Mountain Rd" must not lead with "1234 Mountain Rd"
-            unique.sort(key=lambda p: p.get('house') != number)
-        if unique:
-            cache.set(key, unique[:limit], SEARCH_CACHE_SECONDS)
-            return unique[:limit]
-        # this provider answered but found nothing — still let the next one try
-    if failures == len(_providers()):
-        raise LookupUnavailable('search')
-    cache.set(key, [], 60 * 5)
-    return []
+        if places:
+            return places, False
+    return [], failures == len(_providers())
+
+
+def _dedupe(places):
+    seen, out = set(), []
+    for p in places:
+        k = p['label'].lower()
+        if k not in seen:
+            seen.add(k)
+            out.append(p)
+    return out
+
+
+def search_places(query, limit=8):
+    """Matching New Brunswick places, best first: [{'label', 'lat', 'lon', 'approximate'}, …].
+
+    For a street address the map has no record of (common in OpenStreetMap), the street itself
+    is offered as "<number> <street>" with approximate=True, rather than nothing or a wrong street.
+    [] means "no match"; LookupUnavailable means every provider failed."""
+    query = (query or '').strip()
+    if len(query) < 3:
+        return []
+    key = _key('search2', _norm(query))
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    number = _leading_number(query)
+    tokens = _street_tokens(query) if number else []
+    all_failed = True
+    result = []
+    for variant in _query_variants(query):
+        places, failed = _providers_search(variant, limit + 6)
+        all_failed = all_failed and failed
+        if not places:
+            continue
+        places = _dedupe(places)
+        if not number:
+            result = places[:limit]
+            break
+        relevant = [p for p in places if all(t in p['label'].lower() for t in tokens)]
+        exact = [p for p in relevant if p.get('house') == number]
+        streets = [p for p in relevant if not p.get('house')]
+        if exact:
+            result = [dict(p, approximate=False) for p in exact] + [dict(p, approximate=True, label=f"{number} {p['label']}") for p in streets[:2]]
+            break
+        if streets:
+            result = [dict(p, approximate=True, label=f"{number} {p['label']}") for p in streets]
+            break
+        # Same street, but only other house numbers are mapped: use the closest one's position
+        # as the street's location, shown under the number the client typed.
+        others = [p for p in relevant if re.match(r'\d+', p.get('house') or '')]
+        if others:
+            def gap(p):
+                return abs(int(re.match(r'\d+', p['house']).group()) - int(re.match(r'\d+', number).group()))
+            others.sort(key=gap)
+            result = [dict(p, approximate=True, label=f"{number} " + re.sub(r'^\d+\w*\s+', '', p['label'])) for p in others[:3]]
+            break
+    if not result:
+        if all_failed:
+            raise LookupUnavailable('search')
+        cache.set(key, [], 60 * 5)
+        return []
+    result = _dedupe(result)[:limit]
+    for p in result:
+        p.setdefault('approximate', False)
+    cache.set(key, result, SEARCH_CACHE_SECONDS)
+    return result
 
 
 def geocode_address(address, city=''):
-    """Best match {'label','lat','lon'} for a typed address, or None. Raises LookupUnavailable."""
+    """Best match {'label','lat','lon','approximate'} for a typed address, or None.
+    Raises LookupUnavailable when every provider failed."""
     text = address.strip()
     if city and city.lower() not in text.lower():
         text = f'{text}, {city}'
-    if 'new brunswick' not in text.lower():
-        text = f'{text}, New Brunswick'
     places = search_places(text, limit=8)
     if not places and city:                                  # retry without our additions
         places = search_places(address.strip(), limit=8)
-    if not places:
-        return None
-    best = dict(places[0])
-    number = _leading_number(address)
-    # The street number was typed but no result has that exact number: say so rather than
-    # quietly pricing a different house.
-    best['approximate'] = bool(number) and best.get('house') != number
-    return best
+    return dict(places[0]) if places else None
 
 
 def airport_position(airport):

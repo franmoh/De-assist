@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 _parse_coords = geo.parse_coords
 
 
-def _resolve_distance(airport, dropoff_addr, destination_city, dropoff_coords=None, token=None):
+def _resolve_distance(airport, dropoff_addr, destination_city, dropoff_coords=None, token=None, approximate=False):
     """
     Distance from an airport to a drop-off address.
 
@@ -43,7 +43,7 @@ def _resolve_distance(airport, dropoff_addr, destination_city, dropoff_coords=No
         return km, None, (None, False), 'ok'
     try:
         matched = None
-        approx = False
+        approx = bool(approximate)
         point = dropoff_coords
         if point is None:
             place = geo.geocode_address(dropoff_addr, destination_city)
@@ -407,6 +407,7 @@ def distance_check(request):
         distance_km, duration_min, matched, stage = _resolve_distance(
             airport, address, destination_city,
             _parse_coords(request.GET.get('dropoff_lat'), request.GET.get('dropoff_lon')),
+            approximate=request.GET.get('dropoff_approx') == '1',
         )
     except Exception:
         logger.exception('Distance lookup crashed')

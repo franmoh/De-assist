@@ -270,7 +270,7 @@
               if (!places.length) { showNote('No matching address found — check the spelling, or type the full address with its city.'); return; }
               places.forEach(function (p) {
                 var item = document.createElement('div');
-                item.textContent = p.label;
+                item.textContent = p.label + (p.approximate ? '  — street location (house number not on map)' : '');
                 item.style.cssText = 'padding:0.55rem 0.75rem;font-size:0.82rem;color:#374151;cursor:pointer;border-bottom:1px solid #f3f4f6;';
                 item.addEventListener('mouseenter', function () { item.style.background = '#f0fdfa'; });
                 item.addEventListener('mouseleave', function () { item.style.background = '#fff'; });
@@ -282,12 +282,14 @@
                   // The exact place the client picked — the server uses these coordinates directly.
                   latInput.value = p.lat;
                   lonInput.value = p.lon;
+                  approxFlag = p.approximate ? '1' : '';
                 });
                 suggestBox.appendChild(item);
               });
               suggestBox.style.display = 'block';
             }
 
+            var approxFlag = '';
             var suggestSeq = 0, suggestCtl = null;
             function fetchSuggestions(query) {
               if (suggestCtl) suggestCtl.abort();
@@ -311,6 +313,7 @@
               // Edited by hand: the stored coordinates no longer describe this text.
               latInput.value = '';
               lonInput.value = '';
+              approxFlag = '';
               resetConfirmation();
               clearTimeout(debounceTimer);
               var query = input.value.trim();
@@ -378,6 +381,7 @@
                     destination_city: document.getElementById('destination-city-hidden').value,
                     dropoff_lat: latInput.value,
                     dropoff_lon: lonInput.value,
+                    dropoff_approx: latInput.value ? approxFlag : '',
                   },
                 });
             }

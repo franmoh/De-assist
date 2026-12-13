@@ -6,9 +6,9 @@
 <div style="margin-top:0.5rem;display:flex;flex-direction:column;gap:0.2rem;font-size:0.72rem;color:#6b7280;">
   <span style="display:flex;gap:0.3rem;"><span style="font-weight:600;color:#374151;flex-shrink:0;min-width:3.5rem;">From</span><span style="min-width:0;overflow-wrap:break-word;">{{ origin }}</span></span>
   <span style="display:flex;gap:0.3rem;"><span style="font-weight:600;color:#374151;flex-shrink:0;min-width:3.5rem;">To</span><span style="min-width:0;overflow-wrap:break-word;">{{ destination }}</span></span>
-  {% if matched %}<span style="display:flex;gap:0.3rem;"><span style="font-weight:600;color:#374151;flex-shrink:0;min-width:3.5rem;">Located at</span><span style="min-width:0;overflow-wrap:break-word;">{{ matched }}</span></span>
-  {% if approximate %}<span style="color:#b91c1c;font-weight:600;">We couldn't find that exact street number, so this is the closest match. The distance may be slightly off — please check it is the right place.</span>{% endif %}
-  <span style="color:#92400e;">Not the right place? Untick the confirmation, pick your address from the suggestion list and confirm again.</span>{% endif %}
+  {% if matched %}<span style="display:flex;gap:0.3rem;"><span style="font-weight:600;color:#374151;flex-shrink:0;min-width:3.5rem;">Located at</span><span style="min-width:0;overflow-wrap:break-word;">{{ matched }}</span></span>{% endif %}
+  {% if approximate %}<span style="color:#b45309;font-weight:600;">The exact house number isn't on the map, so this uses the street's location. The distance is approximate (usually within a few hundred metres) and your driver will confirm the exact address.</span>
+  {% elif matched %}<span style="color:#92400e;">Not the right place? Untick the confirmation, pick your address from the suggestion list and confirm again.</span>{% endif %}
 </div>
 {% elif status == 'not_found' %}
 <div style="padding:0.6rem 0.75rem;background:#fef2f2;border:1px solid #fecaca;border-radius:0.6rem;">

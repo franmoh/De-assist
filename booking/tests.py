@@ -229,3 +229,57 @@ class MinimumFareTests(TestCase):
     def test_advertised_from_price_is_the_minimum_fare(self):
         from .models import Package
         self.assertEqual({p.tier: p.advertised_from for p in Package.objects.all()}, {'essential': 25, 'luxury': 28, 'premium': 30})
+
+
+@mock.patch('booking.geo.time.sleep', lambda s: None)
+class UnmappedHouseNumberTests(TestCase):
+    """OpenStreetMap often knows the street but not the house number — we must still find the street."""
+
+    def setUp(self):
+        cache.clear()
+
+    @staticmethod
+    def _photon(*feats):
+        return FakeResp({'features': [
+            {'properties': dict({'state': 'New Brunswick'}, **f), 'geometry': {'coordinates': [-66.6, 45.95]}} for f in feats]})
+
+    def test_street_only_result_is_offered_as_an_approximate_address(self):
+        street = {'name': 'Crocket Street', 'osm_key': 'highway', 'city': 'Fredericton', 'postcode': 'E3A 5X4'}
+        def photon(url, **kw):
+            q = kw['params']['q']
+            return self._photon(street) if '113' not in q else self._photon({'housenumber': '113', 'street': 'Jaffrey Street', 'city': 'Fredericton'})
+        with mock.patch.object(geo._session, 'get', photon):
+            places = geo.search_places('113 crocket st in Fredericton')
+        self.assertEqual(places[0]['label'], '113 Crocket Street, Fredericton, New Brunswick, E3A 5X4')
+        self.assertTrue(places[0]['approximate'])
+        self.assertNotIn('Jaffrey', ' '.join(p['label'] for p in places))        # wrong street never offered
+
+    def test_locality_the_map_does_not_know_is_dropped_and_the_street_still_found(self):
+        def photon(url, **kw):
+            q = kw['params']['q']
+            if 'Penniac' in q:
+                return self._photon()
+            return self._photon({'name': 'Inspiration Lane', 'osm_key': 'highway', 'city': 'Saint Marys Parish'})
+        with mock.patch.object(geo._session, 'get', photon), mock.patch.object(geo, '_search_nominatim', lambda q, n: []):
+            places = geo.search_places('99 Inspiration Ln, Penniac, Fredericton')
+        self.assertTrue(places[0]['label'].startswith('99 Inspiration Lane'))
+        self.assertTrue(places[0]['approximate'])
+
+    def test_a_neighbouring_house_number_on_the_same_street_is_used_as_approximate(self):
+        feats = self._photon({'housenumber': '1234', 'street': 'Mountain Road', 'city': 'Moncton'})
+        with mock.patch.object(geo._session, 'get', router([('photon', feats)])):
+            places = geo.search_places('123 Mountain Rd Moncton')
+        self.assertEqual(places[0]['label'], '123 Mountain Road, Moncton, New Brunswick')
+        self.assertTrue(places[0]['approximate'])
+
+    def test_exact_number_is_not_approximate(self):
+        feats = self._photon({'housenumber': '123', 'street': 'Mountain Road', 'city': 'Moncton'}, {'housenumber': '1234', 'street': 'Mountain Road', 'city': 'Moncton'})
+        with mock.patch.object(geo._session, 'get', router([('photon', feats)])):
+            places = geo.search_places('123 Mountain Rd Moncton')
+        self.assertFalse(places[0]['approximate'])
+        self.assertTrue(places[0]['label'].startswith('123 Mountain Road'))
+
+    def test_abbreviations_are_expanded(self):
+        self.assertEqual(geo._normalize_query('113 crocket st in Fredericton'), '113 crocket Street, Fredericton')
+        self.assertEqual(geo._normalize_query('99 Inspiration Ln, Penniac'), '99 Inspiration Lane, Penniac')
+        self.assertEqual(geo._normalize_query('St John Regional Hospital'), 'St John Regional Hospital')
