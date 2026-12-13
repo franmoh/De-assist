@@ -268,6 +268,14 @@ def booking(request):
             except (Package.DoesNotExist, Location.DoesNotExist, Airport.DoesNotExist):
                 errors.append('Invalid selection. Please try again.')
 
+        # Executive includes every complementary service, so the client never picks them:
+        # add them all here regardless of what the form sent.
+        if not errors and package.tier == 'premium':
+            every_comp = Service.objects.filter(
+                category__in=['complementary', 'adhoc', 'tbd'], is_active=True,
+            ).values_list('id', flat=True)
+            selected_service_ids = sorted(set(selected_service_ids) | {str(i) for i in every_comp})
+
         # Complementary-service limit is a UI convenience client-side (checkboxes get
         # disabled once the limit is hit) but that never re-validates services that were
         # already selected before an edit — e.g. picked under a higher tier, then the

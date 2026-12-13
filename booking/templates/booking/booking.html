@@ -226,6 +226,10 @@
               .comp-chip button { width:1.15rem; height:1.15rem; border-radius:9999px; border:0; background:#dbeafe; color:#1d4ed8; font-size:0.8rem; line-height:1; cursor:pointer; }
               .comp-chip button:hover { background:#bfdbfe; }
             </style>
+            <div id="comp-all-note" style="display:none;align-items:center;gap:0.5rem;padding:0.65rem 0.85rem;border:1px solid #bbf7d0;border-radius:0.6rem;background:#f0fdf4;color:#0f766e;font-size:0.82rem;font-weight:600;">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+              All complementary services are included with Executive.
+            </div>
             <div id="comp-dropdown" style="position:relative;">
               <button type="button" id="comp-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="comp-panel">
                 <span id="comp-trigger-text" class="comp-placeholder">Select complementary services…</span>
@@ -799,7 +803,7 @@
 
             // Subtitle
             var sub = document.getElementById('services-subtitle');
-            if (limit >= 999) sub.textContent = 'All complementary services are available with your package.';
+            if (limit >= 999) sub.textContent = 'All complementary services are included with your package.';
             else sub.textContent = 'Select up to ' + limit + ' complementary service' + (limit > 1 ? 's' : '') + ' for your package.';
 
             // City tour section
@@ -814,11 +818,32 @@
             if (mealHidden) mealHidden.value = mealFree ? '1' : '0';
             if (tourHidden) tourHidden.value = tourInc ? '1' : '0';
 
-            // Executive (premium tier) includes every complementary service AND the full
-            // city tour / sight-seeing → select them all by default. Mark auto-selected boxes
-            // so they can be cleared if the user picks a lower tier (without wiping the user's
-            // own / edit-mode saved selections).
-            var autoBoxes = document.querySelectorAll('.comp-cb, .tour-cb');
+            // Executive (premium tier) includes EVERY complementary service, so there is
+            // nothing for the client to pick: the picker is replaced by an "all included"
+            // note and none of the boxes are submitted — the server adds them all.
+            // Anything already ticked is remembered (data-trimmed) so it comes back if the
+            // client moves to a lower package again.
+            var isPremium  = tier === 'premium';
+            var compPicker = ['comp-dropdown', 'comp-chips', 'comp-counter'];
+            compPicker.forEach(function (id) {
+              var el = document.getElementById(id);
+              if (el) el.style.display = isPremium ? 'none' : '';
+            });
+            var allNote = document.getElementById('comp-all-note');
+            if (allNote) allNote.style.display = isPremium ? 'flex' : 'none';
+            if (isPremium) {
+              document.querySelectorAll('.comp-cb:checked').forEach(function (cb) {
+                cb.checked = false;
+                cb.setAttribute('data-trimmed', '1');
+              });
+              var panel = document.getElementById('comp-panel');
+              if (panel) panel.classList.remove('open');
+            }
+
+            // The city tour is the one Executive extra that is still shown: tick it by
+            // default. Auto-ticked boxes are marked so a lower tier can clear them without
+            // wiping the user's own / edit-mode saved selections.
+            var autoBoxes = document.querySelectorAll('.tour-cb');
             if (tier === 'premium') {
               autoBoxes.forEach(function(cb) {
                 if (!cb.checked) { cb.checked = true; cb.setAttribute('data-auto', '1'); }
@@ -850,8 +875,9 @@
 
             // Package moved back to one with room again: re-tick the services that were
             // trimmed earlier (in their original order) until the new limit is filled.
-            var room = limit - document.querySelectorAll('.comp-cb:checked').length;
+            var room = isPremium ? 0 : limit - document.querySelectorAll('.comp-cb:checked').length;
             document.querySelectorAll('.comp-cb[data-trimmed="1"]').forEach(function(cb) {
+              if (isPremium) return;
               if (cb.checked) { cb.removeAttribute('data-trimmed'); return; }
               if (room > 0) { cb.checked = true; cb.removeAttribute('data-trimmed'); room--; }
             });
@@ -1068,17 +1094,24 @@
             collapseUnselectedCards();
           })();
 
-          // On load: initialise (handles edit mode)
-          autoVehicle = computeAuto();
-          if (EDIT_VEHICLE && EDIT_VEHICLE !== autoVehicle) {
-            // Server had a user override stored
-            if (autoVehicle) { document.getElementById('vehicle-suggestion').style.display = 'block'; }
-            userOverrode = true;
-            applySelection(EDIT_VEHICLE, true);
-          } else {
-            suggest();
+          // On load: initialise (handles edit mode). The price summary lives further
+          // down the page than this script, so wait until the whole page is parsed —
+          // running it straight away crashed in edit mode (price elements not there yet)
+          // and stopped everything after it, including the submit validation below.
+          function initOnLoad() {
+            autoVehicle = computeAuto();
+            if (EDIT_VEHICLE && EDIT_VEHICLE !== autoVehicle) {
+              // Server had a user override stored
+              if (autoVehicle) { document.getElementById('vehicle-suggestion').style.display = 'block'; }
+              userOverrode = true;
+              applySelection(EDIT_VEHICLE, true);
+            } else {
+              suggest();
+            }
+            updatePricing();
           }
-          updatePricing();
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initOnLoad);
+          else initOnLoad();
 
           // ── Form submit validation ──────────────────────────────────────────
           document.querySelector('form').addEventListener('submit', function(e) {
