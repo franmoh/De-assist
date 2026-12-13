@@ -104,31 +104,35 @@
         <div class="wizard-progress" style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.5rem;">
           <div class="wizard-dot" data-step-dot="0" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">1. Package</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">1. Pickup &amp; Drop-off</p>
           </div>
           <div class="wizard-dot" data-step-dot="1" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">2. Services</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">2. Package</p>
           </div>
           <div class="wizard-dot" data-step-dot="2" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">3. Meal</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">3. Services</p>
           </div>
           <div class="wizard-dot" data-step-dot="3" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">4. Accommodation</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">4. Meal</p>
           </div>
           <div class="wizard-dot" data-step-dot="4" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">5. Trip Details</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">5. Accommodation</p>
           </div>
           <div class="wizard-dot" data-step-dot="5" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">6. Travel Info</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">6. Trip Details</p>
           </div>
           <div class="wizard-dot" data-step-dot="6" style="flex:1;">
             <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
-            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">7. Address &amp; Confirm</p>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">7. Travel Info</p>
+          </div>
+          <div class="wizard-dot" data-step-dot="7" style="flex:1;">
+            <div class="wizard-dot-bar" style="height:0.3rem;border-radius:9999px;background:#e5e7eb;transition:background 0.2s;"></div>
+            <p style="font-size:0.7rem;font-weight:600;color:#9ca3af;margin:0.35rem 0 0;white-space:nowrap;">8. Review &amp; Submit</p>
           </div>
         </div>
         <!-- Mobile-only: per-dot labels are hidden (7 nowrap labels overflow a
@@ -136,6 +140,239 @@
         <p id="wizard-step-label" style="display:none;text-align:center;font-size:0.75rem;font-weight:700;color:#0f766e;margin:0.5rem 0 0;"></p>
 
         <div class="wizard-step" data-step="0">
+
+        <!-- Pickup & drop-off -->
+        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
+          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Pickup &amp; Drop-off</p>
+          <div id="travel-details-grid" class="grid gap-3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);">
+            <div class="flex flex-col gap-1" style="min-width:0;">
+              <label for="destination" class="text-xs font-semibold text-gray-600">Destination <span class="text-red-400">*</span></label>
+              <select id="destination" name="destination"
+                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                      style="min-width:0;text-overflow:ellipsis;"
+                      required>
+                <option value="">Select destination…</option>
+                {% for loc in locations %}
+                <option value="{{ loc.id }}"
+                  {% if request.POST %}{% if request.POST.destination == loc.id|stringformat:'s' %}selected{% endif %}{% elif edit_booking and loc.id == edit_booking.destination.id %}selected{% endif %}>
+                  {{ loc.city }}, {{ loc.province }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="flex flex-col gap-1" style="min-width:0;">
+              <label for="pickup_airport" class="text-xs font-semibold text-gray-600">Pickup Airport <span class="text-red-400">*</span></label>
+              <select id="pickup_airport" name="pickup_airport"
+                      hx-get="{% url 'distance_check' %}"
+                      hx-trigger="change"
+                      hx-target="#distance-result"
+                      hx-swap="innerHTML"
+                      hx-include="#dropoff_address, #destination-city-hidden, #dropoff-lat, #dropoff-lon"
+                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                      style="min-width:0;text-overflow:ellipsis;"
+                      required>
+                <option value="">Select airport…</option>
+                {% for airport in airports %}
+                <option value="{{ airport.id }}"
+                  {% if request.POST %}{% if request.POST.pickup_airport == airport.id|stringformat:'s' %}selected{% endif %}{% elif edit_booking and airport.id == edit_booking.pickup_airport.id %}selected{% endif %}>
+                  {{ airport.airports_name }} ({{ airport.airports_code }})
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div style="margin:1rem 0 0;border-top:1px dashed #e5e7eb;padding-top:0.875rem;">
+          <p class="text-xs font-semibold text-gray-600" style="margin:0 0 0.5rem;">Drop-off Address</p>
+          <input type="hidden" id="destination-city-hidden" name="destination_city" value="">
+          <input type="hidden" id="dropoff-lat" name="dropoff_lat" value="{% if request.POST %}{{ request.POST.dropoff_lat|default:'' }}{% endif %}">
+          <input type="hidden" id="dropoff-lon" name="dropoff_lon" value="{% if request.POST %}{{ request.POST.dropoff_lon|default:'' }}{% endif %}">
+          <div class="flex flex-col gap-1" style="margin-bottom:0.75rem;position:relative;">
+            <label for="dropoff_address" class="text-xs font-semibold text-gray-600">Drop-off Address</label>
+            <input type="text" id="dropoff_address" name="dropoff_address" autocomplete="off"
+                   placeholder="Start typing an address…"
+                   value="{% if request.POST %}{{ request.POST.dropoff_address|default:'' }}{% elif edit_booking %}{{ edit_booking.dropoff_address }}{% endif %}"
+                   class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
+            <div id="address-suggestions"
+                 style="display:none;position:absolute;top:100%;left:0;right:0;margin-top:0.25rem;background:#fff;border:1px solid #e5e7eb;border-radius:0.6rem;box-shadow:0 8px 24px rgba(0,0,0,0.08);max-height:14rem;overflow-y:auto;z-index:20;">
+            </div>
+          </div>
+
+          <!-- Confirm-address gate: distance/pricing only calculate after this is checked -->
+          <div style="margin-bottom:0.75rem;display:flex;align-items:flex-start;gap:0.5rem;">
+            <input type="checkbox" id="address-confirmed-cb" style="margin-top:0.2rem;accent-color:#0f766e;">
+            <label for="address-confirmed-cb" style="font-size:0.78rem;color:#374151;cursor:pointer;">
+              I confirm address
+            </label>
+          </div>
+          <p id="address-confirm-msg" style="display:none;font-size:0.75rem;color:#ef4444;margin:-0.4rem 0 0.75rem;">Please confirm your drop-off address before submitting.</p>
+
+          <div class="flex flex-col gap-1">
+            <label class="text-xs font-semibold text-gray-600">Distance from Airport</label>
+            <div id="distance-result"
+                 class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-400 select-none"
+                 style="min-height:2.5rem;">
+              <span class="italic">Confirm your address above to calculate</span>
+            </div>
+          </div>
+
+        <script>
+          document.getElementById('destination').addEventListener('change', function () {
+            var opt = this.options[this.selectedIndex];
+            document.getElementById('destination-city-hidden').value = opt.value ? opt.text : '';
+          });
+          // Populate on page load for edit mode
+          (function () {
+            var sel = document.getElementById('destination');
+            if (sel && sel.value) {
+              document.getElementById('destination-city-hidden').value = sel.options[sel.selectedIndex].text;
+            }
+          })();
+
+          // ── Photon address autocomplete (free, OSM-based, no API key) ──────
+          (function () {
+            var input       = document.getElementById('dropoff_address');
+            var suggestBox  = document.getElementById('address-suggestions');
+            var confirmCb   = document.getElementById('address-confirmed-cb');
+            var confirmMsg  = document.getElementById('address-confirm-msg');
+            var latInput    = document.getElementById('dropoff-lat');
+            var lonInput    = document.getElementById('dropoff-lon');
+            // Bias + filter results to New Brunswick only (service area).
+            var NB_LAT = 46.5, NB_LON = -66.1;
+            // Rough bbox covering New Brunswick — keeps the Photon request itself
+            // scoped before the precise client-side filter runs.
+            var NB_BBOX = '-69.1,44.5,-63.7,48.1';
+
+            var debounceTimer = null;
+
+            function hideSuggestions() {
+              suggestBox.style.display = 'none';
+              suggestBox.innerHTML = '';
+            }
+
+            // Only New Brunswick addresses.
+            function isAllowedRegion(props) {
+              var state = (props.state || '').toLowerCase();
+              return state.indexOf('new brunswick') !== -1 || state.indexOf('nouveau-brunswick') !== -1;
+            }
+
+            function formatAddress(props) {
+              var parts = [];
+              var line1 = [props.housenumber, props.street].filter(Boolean).join(' ');
+              if (line1) parts.push(line1);
+              if (props.city || props.town || props.village) parts.push(props.city || props.town || props.village);
+              if (props.state) parts.push(props.state);
+              if (props.postcode) parts.push(props.postcode);
+              return parts.join(', ') || props.name || '';
+            }
+
+            function renderSuggestions(features) {
+              suggestBox.innerHTML = '';
+              features = features.filter(function (f) { return isAllowedRegion(f.properties); });
+              if (!features.length) { hideSuggestions(); return; }
+              // Photon often returns the same address several times (separate map
+              // objects for one place) — show each distinct address once.
+              var seen = {};
+              features.forEach(function (f) {
+                var label = formatAddress(f.properties);
+                if (!label) return;
+                var dedupeKey = label.toLowerCase();
+                if (seen[dedupeKey]) return;
+                seen[dedupeKey] = true;
+                var item = document.createElement('div');
+                item.textContent = label;
+                item.style.cssText = 'padding:0.55rem 0.75rem;font-size:0.82rem;color:#374151;cursor:pointer;border-bottom:1px solid #f3f4f6;';
+                item.addEventListener('mouseenter', function () { item.style.background = '#f0fdfa'; });
+                item.addEventListener('mouseleave', function () { item.style.background = '#fff'; });
+                item.addEventListener('mousedown', function (e) {
+                  e.preventDefault(); // keep focus, avoid input blur before click registers
+                  input.value = label;
+                  hideSuggestions();
+                  resetConfirmation();
+                  // Photon already resolved this exact place — keep its coordinates so the
+                  // server doesn't have to look the same address up again from text.
+                  var c = f.geometry && f.geometry.coordinates;
+                  latInput.value = c ? c[1] : '';
+                  lonInput.value = c ? c[0] : '';
+                });
+                suggestBox.appendChild(item);
+              });
+              suggestBox.style.display = 'block';
+            }
+
+            function fetchSuggestions(query) {
+              if (!query || query.length < 3) { hideSuggestions(); return; }
+              var url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(query) +
+                        '&limit=10&lat=' + NB_LAT + '&lon=' + NB_LON + '&location_bias_scale=0.9' +
+                        '&bbox=' + NB_BBOX;
+              fetch(url)
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                  if (data && data.features) renderSuggestions(data.features);
+                })
+                .catch(function () { hideSuggestions(); });
+            }
+
+            input.addEventListener('input', function () {
+              // Edited by hand: the stored coordinates no longer describe this text.
+              latInput.value = '';
+              lonInput.value = '';
+              resetConfirmation();
+              clearTimeout(debounceTimer);
+              var query = input.value.trim();
+              debounceTimer = setTimeout(function () { fetchSuggestions(query); }, 350);
+            });
+
+            document.addEventListener('click', function (e) {
+              if (e.target !== input && !suggestBox.contains(e.target)) hideSuggestions();
+            });
+
+            // Editing the address after confirming invalidates the confirmation —
+            // distance/pricing must be re-confirmed against the new text.
+            function resetConfirmation() {
+              if (confirmCb.checked) {
+                confirmCb.checked = false;
+              }
+              document.getElementById('distance-result').innerHTML = '<span class="italic">Confirm your address above to calculate</span>';
+              document.getElementById('distance-km-input').value = '';
+              if (window.__deassistDistanceReset) window.__deassistDistanceReset();
+            }
+
+            // Only calculate distance once the client explicitly confirms the address
+            confirmCb.addEventListener('change', function () {
+              if (confirmCb.checked) {
+                confirmMsg.style.display = 'none';
+                htmx.ajax('GET', '{% url "distance_check" %}', {
+                  target: '#distance-result',
+                  swap: 'innerHTML',
+                  values: {
+                    dropoff_address: input.value,
+                    pickup_airport: document.getElementById('pickup_airport').value,
+                    destination_city: document.getElementById('destination-city-hidden').value,
+                    dropoff_lat: latInput.value,
+                    dropoff_lon: lonInput.value,
+                  },
+                });
+              } else {
+                document.getElementById('distance-result').innerHTML = '<span class="italic">Confirm your address above to calculate</span>';
+                document.getElementById('distance-km-input').value = '';
+                if (window.__deassistDistanceReset) window.__deassistDistanceReset();
+              }
+            });
+          })();
+        </script>
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
+            Next: Package &amp; Add-ons &rarr;
+          </button>
+        </div>
+
+        </div><!-- /wizard-step 0 -->
+
+        <div class="wizard-step" data-step="1" style="display:none;">
 
         <!-- Package selection -->
         <div class="flex flex-col gap-1.5">
@@ -180,6 +417,9 @@
         </div>
 
         <div class="flex gap-3 pt-2">
+          <button type="button" class="wizard-back px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm">
+            ← Back
+          </button>
           <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
             Next: Services &amp; Add-ons →
           </button>
@@ -187,7 +427,7 @@
 
         </div><!-- /wizard-step 0 -->
 
-        <div class="wizard-step" data-step="1" style="display:none;">
+        <div class="wizard-step" data-step="2" style="display:none;">
 
         <!-- Service selection (shown after package is picked) -->
         <div id="services-section" style="{% if not request.POST and not edit_booking and not preselected_package_id %}display:none;{% endif %}border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
@@ -272,7 +512,7 @@
 
         </div><!-- /wizard-step 1 -->
 
-        <div class="wizard-step" data-step="2" style="display:none;">
+        <div class="wizard-step" data-step="3" style="display:none;">
 
         <!-- Meal -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
@@ -327,7 +567,7 @@
 
         </div><!-- /wizard-step 2 -->
 
-        <div class="wizard-step" data-step="3" style="display:none;">
+        <div class="wizard-step" data-step="4" style="display:none;">
 
         <!-- Accommodation -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
@@ -407,7 +647,7 @@
 
         </div><!-- /wizard-step 3 -->
 
-        <div class="wizard-step" data-step="4" style="display:none;">
+        <div class="wizard-step" data-step="5" style="display:none;">
 
         <!-- Passengers & Luggage -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
@@ -1184,6 +1424,11 @@
 
             if (!valid) {
               e.preventDefault();
+              if (window.__wizardGo) {
+                if (!addressCb.checked) window.__wizardGo(0);
+                else if (!vehicleInput.value || vehicleWrap.style.display === 'none') window.__wizardGo(5);
+                else window.__wizardGo(4);
+              }
               if (!addressCb.checked) {
                 addressMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
               } else if (!vehicleInput.value || vehicleWrap.style.display === 'none') {
@@ -1197,51 +1442,13 @@
         })();
         </script>
 
-        <div class="wizard-step" data-step="5" style="display:none;">
+        <div class="wizard-step" data-step="6" style="display:none;">
 
-        <!-- Travel Details & Pickup -->
+        <!-- Pickup date & time -->
         <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
           <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Travel Details</p>
-          <div id="travel-details-grid" class="grid gap-3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);">
-            <div class="flex flex-col gap-1" style="min-width:0;">
-              <label for="destination" class="text-xs font-semibold text-gray-600">Destination <span class="text-red-400">*</span></label>
-              <select id="destination" name="destination"
-                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
-                      style="min-width:0;text-overflow:ellipsis;"
-                      required>
-                <option value="">Select destination…</option>
-                {% for loc in locations %}
-                <option value="{{ loc.id }}"
-                  {% if request.POST %}{% if request.POST.destination == loc.id|stringformat:'s' %}selected{% endif %}{% elif edit_booking and loc.id == edit_booking.destination.id %}selected{% endif %}>
-                  {{ loc.city }}, {{ loc.province }}
-                </option>
-                {% endfor %}
-              </select>
-            </div>
-            <div class="flex flex-col gap-1" style="min-width:0;">
-              <label for="pickup_airport" class="text-xs font-semibold text-gray-600">Pickup Airport <span class="text-red-400">*</span></label>
-              <select id="pickup_airport" name="pickup_airport"
-                      hx-get="{% url 'distance_check' %}"
-                      hx-trigger="change"
-                      hx-target="#distance-result"
-                      hx-swap="innerHTML"
-                      hx-include="#dropoff_address, #destination-city-hidden, #dropoff-lat, #dropoff-lon"
-                      class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
-                      style="min-width:0;text-overflow:ellipsis;"
-                      required>
-                <option value="">Select airport…</option>
-                {% for airport in airports %}
-                <option value="{{ airport.id }}"
-                  {% if request.POST %}{% if request.POST.pickup_airport == airport.id|stringformat:'s' %}selected{% endif %}{% elif edit_booking and airport.id == edit_booking.pickup_airport.id %}selected{% endif %}>
-                  {{ airport.airports_name }} ({{ airport.airports_code }})
-                </option>
-                {% endfor %}
-              </select>
-            </div>
-          </div>
-
           <!-- Pickup date & time -->
-          <div style="margin:1rem 0 0;border-top:1px dashed #e5e7eb;padding-top:0.875rem;position:relative;">
+          <div style="position:relative;">
             <label class="text-xs font-semibold text-gray-600" style="display:block;margin-bottom:0.35rem;">Pickup Date &amp; Time <span class="text-red-400">*</span></label>
             <button type="button" id="pickup-dt-trigger"
                     class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
@@ -1426,194 +1633,20 @@
             ← Back
           </button>
           <button type="button" class="wizard-next flex-1 py-3.5 bg-teal-700 hover:bg-teal-600 text-white font-semibold rounded-xl transition-colors text-sm">
-            Next: Address &amp; Confirm →
+            Next: Review &amp; Submit →
           </button>
         </div>
 
         </div><!-- /wizard-step 5 -->
 
-        <div class="wizard-step" data-step="6" style="display:none;">
+        <div class="wizard-step" data-step="7" style="display:none;">
 
-        <!-- Drop-off address & Distance -->
-        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;">
-          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.75rem;">Drop-off Details</p>
-          <input type="hidden" id="destination-city-hidden" name="destination_city" value="">
-          <input type="hidden" id="dropoff-lat" name="dropoff_lat" value="{% if request.POST %}{{ request.POST.dropoff_lat|default:'' }}{% endif %}">
-          <input type="hidden" id="dropoff-lon" name="dropoff_lon" value="{% if request.POST %}{{ request.POST.dropoff_lon|default:'' }}{% endif %}">
-          <div class="flex flex-col gap-1" style="margin-bottom:0.75rem;position:relative;">
-            <label for="dropoff_address" class="text-xs font-semibold text-gray-600">Drop-off Address</label>
-            <input type="text" id="dropoff_address" name="dropoff_address" autocomplete="off"
-                   placeholder="Start typing an address…"
-                   value="{% if request.POST %}{{ request.POST.dropoff_address|default:'' }}{% elif edit_booking %}{{ edit_booking.dropoff_address }}{% endif %}"
-                   class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition">
-            <div id="address-suggestions"
-                 style="display:none;position:absolute;top:100%;left:0;right:0;margin-top:0.25rem;background:#fff;border:1px solid #e5e7eb;border-radius:0.6rem;box-shadow:0 8px 24px rgba(0,0,0,0.08);max-height:14rem;overflow-y:auto;z-index:20;">
-            </div>
-          </div>
-
-          <!-- Confirm-address gate: distance/pricing only calculate after this is checked -->
-          <div style="margin-bottom:0.75rem;display:flex;align-items:flex-start;gap:0.5rem;">
-            <input type="checkbox" id="address-confirmed-cb" style="margin-top:0.2rem;accent-color:#0f766e;">
-            <label for="address-confirmed-cb" style="font-size:0.78rem;color:#374151;cursor:pointer;">
-              I confirm address
-            </label>
-          </div>
-          <p id="address-confirm-msg" style="display:none;font-size:0.75rem;color:#ef4444;margin:-0.4rem 0 0.75rem;">Please confirm your drop-off address before submitting.</p>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-xs font-semibold text-gray-600">Distance from Airport</label>
-            <div id="distance-result"
-                 class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm text-gray-400 select-none"
-                 style="min-height:2.5rem;">
-              <span class="italic">Confirm your address above to calculate</span>
-            </div>
-          </div>
-
-        <script>
-          document.getElementById('destination').addEventListener('change', function () {
-            var opt = this.options[this.selectedIndex];
-            document.getElementById('destination-city-hidden').value = opt.value ? opt.text : '';
-          });
-          // Populate on page load for edit mode
-          (function () {
-            var sel = document.getElementById('destination');
-            if (sel && sel.value) {
-              document.getElementById('destination-city-hidden').value = sel.options[sel.selectedIndex].text;
-            }
-          })();
-
-          // ── Photon address autocomplete (free, OSM-based, no API key) ──────
-          (function () {
-            var input       = document.getElementById('dropoff_address');
-            var suggestBox  = document.getElementById('address-suggestions');
-            var confirmCb   = document.getElementById('address-confirmed-cb');
-            var confirmMsg  = document.getElementById('address-confirm-msg');
-            var latInput    = document.getElementById('dropoff-lat');
-            var lonInput    = document.getElementById('dropoff-lon');
-            // Bias + filter results to New Brunswick only (service area).
-            var NB_LAT = 46.5, NB_LON = -66.1;
-            // Rough bbox covering New Brunswick — keeps the Photon request itself
-            // scoped before the precise client-side filter runs.
-            var NB_BBOX = '-69.1,44.5,-63.7,48.1';
-
-            var debounceTimer = null;
-
-            function hideSuggestions() {
-              suggestBox.style.display = 'none';
-              suggestBox.innerHTML = '';
-            }
-
-            // Only New Brunswick addresses.
-            function isAllowedRegion(props) {
-              var state = (props.state || '').toLowerCase();
-              return state.indexOf('new brunswick') !== -1 || state.indexOf('nouveau-brunswick') !== -1;
-            }
-
-            function formatAddress(props) {
-              var parts = [];
-              var line1 = [props.housenumber, props.street].filter(Boolean).join(' ');
-              if (line1) parts.push(line1);
-              if (props.city || props.town || props.village) parts.push(props.city || props.town || props.village);
-              if (props.state) parts.push(props.state);
-              if (props.postcode) parts.push(props.postcode);
-              return parts.join(', ') || props.name || '';
-            }
-
-            function renderSuggestions(features) {
-              suggestBox.innerHTML = '';
-              features = features.filter(function (f) { return isAllowedRegion(f.properties); });
-              if (!features.length) { hideSuggestions(); return; }
-              // Photon often returns the same address several times (separate map
-              // objects for one place) — show each distinct address once.
-              var seen = {};
-              features.forEach(function (f) {
-                var label = formatAddress(f.properties);
-                if (!label) return;
-                var dedupeKey = label.toLowerCase();
-                if (seen[dedupeKey]) return;
-                seen[dedupeKey] = true;
-                var item = document.createElement('div');
-                item.textContent = label;
-                item.style.cssText = 'padding:0.55rem 0.75rem;font-size:0.82rem;color:#374151;cursor:pointer;border-bottom:1px solid #f3f4f6;';
-                item.addEventListener('mouseenter', function () { item.style.background = '#f0fdfa'; });
-                item.addEventListener('mouseleave', function () { item.style.background = '#fff'; });
-                item.addEventListener('mousedown', function (e) {
-                  e.preventDefault(); // keep focus, avoid input blur before click registers
-                  input.value = label;
-                  hideSuggestions();
-                  resetConfirmation();
-                  // Photon already resolved this exact place — keep its coordinates so the
-                  // server doesn't have to look the same address up again from text.
-                  var c = f.geometry && f.geometry.coordinates;
-                  latInput.value = c ? c[1] : '';
-                  lonInput.value = c ? c[0] : '';
-                });
-                suggestBox.appendChild(item);
-              });
-              suggestBox.style.display = 'block';
-            }
-
-            function fetchSuggestions(query) {
-              if (!query || query.length < 3) { hideSuggestions(); return; }
-              var url = 'https://photon.komoot.io/api/?q=' + encodeURIComponent(query) +
-                        '&limit=10&lat=' + NB_LAT + '&lon=' + NB_LON + '&location_bias_scale=0.9' +
-                        '&bbox=' + NB_BBOX;
-              fetch(url)
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (data) {
-                  if (data && data.features) renderSuggestions(data.features);
-                })
-                .catch(function () { hideSuggestions(); });
-            }
-
-            input.addEventListener('input', function () {
-              // Edited by hand: the stored coordinates no longer describe this text.
-              latInput.value = '';
-              lonInput.value = '';
-              resetConfirmation();
-              clearTimeout(debounceTimer);
-              var query = input.value.trim();
-              debounceTimer = setTimeout(function () { fetchSuggestions(query); }, 350);
-            });
-
-            document.addEventListener('click', function (e) {
-              if (e.target !== input && !suggestBox.contains(e.target)) hideSuggestions();
-            });
-
-            // Editing the address after confirming invalidates the confirmation —
-            // distance/pricing must be re-confirmed against the new text.
-            function resetConfirmation() {
-              if (confirmCb.checked) {
-                confirmCb.checked = false;
-              }
-              document.getElementById('distance-result').innerHTML = '<span class="italic">Confirm your address above to calculate</span>';
-              document.getElementById('distance-km-input').value = '';
-              if (window.__deassistDistanceReset) window.__deassistDistanceReset();
-            }
-
-            // Only calculate distance once the client explicitly confirms the address
-            confirmCb.addEventListener('change', function () {
-              if (confirmCb.checked) {
-                confirmMsg.style.display = 'none';
-                htmx.ajax('GET', '{% url "distance_check" %}', {
-                  target: '#distance-result',
-                  swap: 'innerHTML',
-                  values: {
-                    dropoff_address: input.value,
-                    pickup_airport: document.getElementById('pickup_airport').value,
-                    destination_city: document.getElementById('destination-city-hidden').value,
-                    dropoff_lat: latInput.value,
-                    dropoff_lon: lonInput.value,
-                  },
-                });
-              } else {
-                document.getElementById('distance-result').innerHTML = '<span class="italic">Confirm your address above to calculate</span>';
-                document.getElementById('distance-km-input').value = '';
-                if (window.__deassistDistanceReset) window.__deassistDistanceReset();
-              }
-            });
-          })();
-        </script>
+        <!-- Review -->
+        <div style="border:1px solid #e5e7eb;border-radius:0.875rem;padding:1rem 1.25rem;background:#f9fafb;margin-bottom:1rem;">
+          <p class="text-sm font-semibold text-gray-700" style="margin:0 0 0.25rem;">Review your booking</p>
+          <p style="font-size:0.75rem;color:#6b7280;margin:0 0 0.75rem;">Check everything below. Use <em>Edit</em> to go back and change a step.</p>
+          <div id="review-summary" style="display:flex;flex-direction:column;"></div>
+        </div>
 
         <!-- Price Summary -->
         <div id="price-summary" style="display:none;margin-top:1rem;border-top:1px dashed #e5e7eb;padding-top:0.875rem;">
@@ -1654,7 +1687,6 @@
           </div>
         </div>
         </div>
-        </div>
 
         <div class="flex gap-3 pt-2">
           <button type="button" class="wizard-back px-6 py-3.5 border-2 border-gray-200 text-gray-600 font-semibold rounded-xl hover:border-gray-400 transition-colors text-sm">
@@ -1670,7 +1702,7 @@
           </a>
         </div>
 
-        </div><!-- /wizard-step 5 -->
+        </div><!-- /wizard-step 7 -->
 
         <script>
         (function () {
@@ -1693,9 +1725,63 @@
               }
             });
             current = idx;
+            if (idx === steps.length - 1) fillReview();
             var card = document.querySelector('.wizard-progress');
             if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
+
+          // ── Review step: read the current answers back to the client ──
+          function txt(el) {
+            if (!el) return '';
+            return el.textContent.split('\n').map(function (t) { return t.replace(/\s+/g, ' ').trim(); }).filter(Boolean)[0] || '';
+          }
+          function selText(id) {
+            var el = document.getElementById(id);
+            return el && el.value ? el.options[el.selectedIndex].text.replace(/\s+/g, ' ').trim() : '';
+          }
+          function fillReview() {
+            var box = document.getElementById('review-summary');
+            if (!box) return;
+            var pkg = document.querySelector('input.pkg-radio:checked');
+            var accom = document.querySelector('.accommodation-radio:checked');
+            var meals = Array.prototype.map.call(document.querySelectorAll('.meal-cb:checked'), function (c) { return txt(c.closest('label')); });
+            var comps = Array.prototype.map.call(document.querySelectorAll('input[name="services"]:checked'), function (c) {
+              if (c.classList.contains('meal-cb') || c.classList.contains('accommodation-radio')) return null;
+              return txt(c.closest('label'));
+            }).filter(Boolean);
+            var adults = getByName('num_adults'), kids = getByName('num_children'), inf = getByName('num_infants');
+            var pax = [adults + ' adult' + (adults === 1 ? '' : 's')];
+            if (kids) pax.push(kids + ' child' + (kids === 1 ? '' : 'ren'));
+            if (inf) pax.push(inf + ' infant' + (inf === 1 ? '' : 's') + ' (car seat needed)');
+            var veh = (document.getElementById('vehicle-override-input') || {}).value || '';
+            var km = parseFloat(document.getElementById('distance-km-input').value) || 0;
+            var dt = (document.getElementById('pickup-dt-display') || {}).textContent || '';
+            var rows = [
+              [0, 'Pickup airport', selText('pickup_airport')],
+              [0, 'Drop-off', (document.getElementById('dropoff_address').value || '') + (selText('destination') ? ' (' + selText('destination') + ')' : '')],
+              [0, 'Distance', km > 0 ? km.toFixed(1) + ' km' : ''],
+              [1, 'Package', pkg ? txt(pkg.closest('label').querySelector('p')) : ''],
+              [2, 'Complementary services', comps.join(', ') || 'None selected'],
+              [3, 'Meals', meals.join(', ') || 'None'],
+              [4, 'Accommodation', accom ? txt(accom.closest('label')) + ' — price quoted once arranged' : 'None'],
+              [5, 'Passengers', pax.join(', ')],
+              [5, 'Vehicle', veh],
+              [6, 'Pickup date & time', dt.indexOf('Select') === 0 ? '' : dt]
+            ];
+            box.innerHTML = '';
+            rows.forEach(function (r) {
+              var row = document.createElement('div');
+              row.style.cssText = 'display:flex;gap:0.75rem;align-items:flex-start;padding:0.5rem 0;border-top:1px dashed #e5e7eb;font-size:0.8rem;';
+              var k = document.createElement('span'); k.style.cssText = 'width:9rem;flex-shrink:0;color:#6b7280;'; k.textContent = r[1];
+              var v = document.createElement('span'); v.style.cssText = 'flex:1;color:#111827;font-weight:600;word-break:break-word;'; v.textContent = r[2] || '—';
+              var e = document.createElement('button'); e.type = 'button'; e.textContent = 'Edit';
+              e.style.cssText = 'border:none;background:none;color:#0f766e;font-weight:700;font-size:0.75rem;cursor:pointer;text-decoration:underline;';
+              e.addEventListener('click', function () { showStep(r[0]); });
+              row.appendChild(k); row.appendChild(v); row.appendChild(e); box.appendChild(row);
+            });
+            box.firstChild.style.borderTop = 'none';
+          }
+          window.__wizardGo = function (i) { showStep(i); };
 
           function validateStep(idx) {
             var scope = steps[idx];
@@ -1706,8 +1792,23 @@
                 return false;
               }
             }
-            // Step 5 (index 4): passengers/vehicle — custom checks not covered by [required]
-            if (idx === 4) {
+            // Step 1 (index 0): the drop-off address must be confirmed and a distance calculated
+            if (idx === 0) {
+              var addrCb  = document.getElementById('address-confirmed-cb');
+              var addrMsg = document.getElementById('address-confirm-msg');
+              var kmVal   = parseFloat(document.getElementById('distance-km-input').value) || 0;
+              if (!addrCb.checked || kmVal <= 0) {
+                addrMsg.textContent = !addrCb.checked
+                  ? 'Please confirm your drop-off address to continue.'
+                  : 'We could not calculate the distance yet — please wait a moment or re-check the address.';
+                addrMsg.style.display = 'block';
+                addrMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return false;
+              }
+              addrMsg.style.display = 'none';
+            }
+            // Step 6 (index 5): passengers/vehicle — custom checks not covered by [required]
+            if (idx === 5) {
               var vehicleInput = document.getElementById('vehicle-override-input');
               var vehicleWrap  = document.getElementById('vehicle-suggestion');
               var vehicleErr   = document.getElementById('vehicle-error');
@@ -1718,8 +1819,8 @@
               }
               vehicleErr.style.display = 'none';
             }
-            // Step 6 (index 5): Travel Details — pickup date & time picked via custom calendar
-            if (idx === 5) {
+            // Step 7 (index 6): Travel Info — pickup date & time picked via custom calendar
+            if (idx === 6) {
               var pickupInput = document.getElementById('pickup_date_n_time');
               var pickupErr   = document.getElementById('pickup-dt-error');
               if (pickupInput && !pickupInput.value) {
