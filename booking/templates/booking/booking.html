@@ -207,18 +207,44 @@
               Complementary Services
               <span id="comp-counter" style="font-size:0.68rem;font-weight:600;margin-left:0.5rem;padding:0.1rem 0.45rem;border-radius:9999px;background:#dbeafe;color:#1d4ed8;"></span>
             </p>
-            <div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));">
-              {% for svc in comp_services %}
-              <label class="comp-option flex items-center gap-1.5 px-2 py-1.5 rounded-md border border-gray-200 bg-white cursor-pointer hover:border-blue-300 transition-colors has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50">
-                <input type="checkbox" name="services" value="{{ svc.id }}" class="comp-cb accent-blue-600"
-                  {% if request.POST %}{% if svc.id|stringformat:'s' in posted_service_ids %}checked{% endif %}{% elif edit_booking and svc in edit_booking.selected_services.all %}checked{% endif %}>
-                <span style="font-size:0.7rem;font-weight:500;color:#374151;line-height:1.2;">{{ svc.name }}
-                  {% if svc.category == 'tbd' %}<span style="font-size:0.6rem;color:#9ca3af;">(TBD)</span>{% endif %}
-                  {% if svc.category == 'adhoc' %}<span style="font-size:0.6rem;color:#d97706;">(Ad-hoc)</span>{% endif %}
-                </span>
-              </label>
-              {% endfor %}
+            <style>
+              #comp-trigger { width:100%; display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.6rem 0.85rem; border:1px solid #e5e7eb; border-radius:0.6rem; background:#fff; font-size:0.82rem; color:#374151; text-align:left; cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+              #comp-trigger:hover { border-color:#93c5fd; }
+              #comp-trigger[aria-expanded="true"] { border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,0.15); }
+              #comp-trigger .comp-placeholder { color:#9ca3af; }
+              #comp-trigger svg { flex-shrink:0; transition:transform .15s; }
+              #comp-trigger[aria-expanded="true"] svg { transform:rotate(180deg); }
+              #comp-panel { display:none; position:absolute; top:100%; left:0; right:0; margin-top:0.3rem; max-height:15rem; overflow-y:auto; background:#fff; border:1px solid #e5e7eb; border-radius:0.6rem; box-shadow:0 10px 28px rgba(0,0,0,0.10); z-index:30; padding:0.25rem; }
+              #comp-panel.open { display:block; }
+              .comp-option { display:flex; align-items:center; gap:0.6rem; padding:0.5rem 0.6rem; border-radius:0.45rem; cursor:pointer; font-size:0.8rem; color:#374151; line-height:1.25; }
+              .comp-option:hover { background:#eff6ff; }
+              .comp-option input { flex-shrink:0; }
+              .comp-option.is-checked { background:#eff6ff; font-weight:600; color:#1d4ed8; }
+              .comp-option.is-disabled { opacity:0.45; cursor:not-allowed; }
+              .comp-option.is-disabled:hover { background:transparent; }
+              .comp-chip { display:inline-flex; align-items:center; gap:0.35rem; padding:0.2rem 0.3rem 0.2rem 0.65rem; border-radius:9999px; background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; font-size:0.72rem; font-weight:600; }
+              .comp-chip button { width:1.15rem; height:1.15rem; border-radius:9999px; border:0; background:#dbeafe; color:#1d4ed8; font-size:0.8rem; line-height:1; cursor:pointer; }
+              .comp-chip button:hover { background:#bfdbfe; }
+            </style>
+            <div id="comp-dropdown" style="position:relative;">
+              <button type="button" id="comp-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="comp-panel">
+                <span id="comp-trigger-text" class="comp-placeholder">Select complementary services…</span>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="#6b7280" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div id="comp-panel" role="listbox" aria-multiselectable="true">
+                {% for svc in comp_services %}
+                <label class="comp-option">
+                  <input type="checkbox" name="services" value="{{ svc.id }}" class="comp-cb accent-blue-600" data-label="{{ svc.name }}"
+                    {% if request.POST %}{% if svc.id|stringformat:'s' in posted_service_ids %}checked{% endif %}{% elif edit_booking and svc in edit_booking.selected_services.all %}checked{% endif %}>
+                  <span>{{ svc.name }}
+                    {% if svc.category == 'tbd' %}<span style="font-size:0.65rem;color:#9ca3af;">(TBD)</span>{% endif %}
+                    {% if svc.category == 'adhoc' %}<span style="font-size:0.65rem;color:#d97706;">(Ad-hoc)</span>{% endif %}
+                  </span>
+                </label>
+                {% endfor %}
+              </div>
             </div>
+            <div id="comp-chips" style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.5rem;"></div>
             <p id="comp-limit-msg" style="display:none;font-size:0.75rem;color:#ef4444;margin-top:0.4rem;">You've reached the add-on limit for your package.</p>
           </div>
 
@@ -826,7 +852,9 @@
             var checked = document.querySelectorAll('.comp-cb:checked');
             var over    = checked.length >= currentCompLimit;
             document.querySelectorAll('.comp-cb').forEach(function(cb) {
-              if (!cb.checked) cb.disabled = over;
+              // A disabled box isn't submitted, so a checked one must never stay disabled
+              // (e.g. auto-ticked by Executive after the lower tier's limit disabled it).
+              cb.disabled = over && !cb.checked;
             });
             var msg = document.getElementById('comp-limit-msg');
             if (msg) msg.style.display = (over && currentCompLimit < 999) ? 'block' : 'none';
@@ -835,10 +863,69 @@
           function updateCompCounter() {
             var checked = document.querySelectorAll('.comp-cb:checked').length;
             var ctr = document.getElementById('comp-counter');
-            if (!ctr) return;
-            if (currentCompLimit >= 999) { ctr.textContent = checked + ' selected'; }
-            else { ctr.textContent = checked + ' / ' + currentCompLimit + ' selected'; }
+            if (ctr) {
+              if (currentCompLimit >= 999) { ctr.textContent = checked + ' selected'; }
+              else { ctr.textContent = checked + ' / ' + currentCompLimit + ' selected'; }
+            }
+            renderCompSummary();
           }
+
+          // Dropdown summary: trigger text, removable chips, and row highlight/disabled state.
+          function renderCompSummary() {
+            var boxes   = Array.prototype.slice.call(document.querySelectorAll('.comp-cb'));
+            var checked = boxes.filter(function (cb) { return cb.checked; });
+            var text    = document.getElementById('comp-trigger-text');
+            var chips   = document.getElementById('comp-chips');
+            if (!text || !chips) return;
+
+            boxes.forEach(function (cb) {
+              var row = cb.closest('.comp-option');
+              if (!row) return;
+              row.classList.toggle('is-checked', cb.checked);
+              row.classList.toggle('is-disabled', cb.disabled && !cb.checked);
+            });
+
+            if (!checked.length) {
+              text.textContent = 'Select complementary services…';
+              text.className = 'comp-placeholder';
+            } else {
+              text.textContent = checked.length + ' service' + (checked.length > 1 ? 's' : '') + ' selected';
+              text.className = '';
+            }
+
+            chips.innerHTML = '';
+            checked.forEach(function (cb) {
+              var chip = document.createElement('span');
+              chip.className = 'comp-chip';
+              chip.appendChild(document.createTextNode(cb.getAttribute('data-label')));
+              var x = document.createElement('button');
+              x.type = 'button';
+              x.setAttribute('aria-label', 'Remove ' + cb.getAttribute('data-label'));
+              x.textContent = '×';
+              x.addEventListener('click', function () {
+                cb.checked = false;
+                cb.dispatchEvent(new Event('change', { bubbles: true }));
+              });
+              chip.appendChild(x);
+              chips.appendChild(chip);
+            });
+          }
+
+          // Open / close the dropdown
+          (function () {
+            var trigger = document.getElementById('comp-trigger');
+            var panel   = document.getElementById('comp-panel');
+            if (!trigger || !panel) return;
+            function setOpen(open) {
+              panel.classList.toggle('open', open);
+              trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+            trigger.addEventListener('click', function () { setOpen(!panel.classList.contains('open')); });
+            document.addEventListener('click', function (e) {
+              if (!document.getElementById('comp-dropdown').contains(e.target)) setOpen(false);
+            });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+          })();
 
           // Once a package is selected, collapse the OTHER cards' details to keep the list
           // compact — but keep the selected card's own description visible, since that's
