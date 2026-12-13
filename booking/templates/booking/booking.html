@@ -178,7 +178,6 @@
           </div>
 
           <div style="margin:1rem 0 0;border-top:1px dashed #e5e7eb;padding-top:0.875rem;">
-          <p class="text-xs font-semibold text-gray-600" style="margin:0 0 0.5rem;">Drop-off Address</p>
           <input type="hidden" id="destination-city-hidden" name="destination_city" value="">
           <input type="hidden" id="dropoff-lat" name="dropoff_lat" value="{% if request.POST %}{{ request.POST.dropoff_lat|default:'' }}{% endif %}">
           <input type="hidden" id="dropoff-lon" name="dropoff_lon" value="{% if request.POST %}{{ request.POST.dropoff_lon|default:'' }}{% endif %}">
