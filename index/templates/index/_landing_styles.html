@@ -57,4 +57,26 @@
   .lp-form button{padding:.85rem;border:0;border-radius:.5rem;background:#0f766e;color:#fff;font-weight:700;cursor:pointer}
   .lp-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:1rem}
   @media (max-width:600px){.lp-section{padding:3rem 1rem}.lp-head h2{font-size:1.4rem}.lp-strip{gap:1rem 2rem}}
+
+  /* Colour bands */
+  .lp-strip{background:#0f766e;border:0}
+  .lp-strip strong{color:#fff}
+  .lp-strip span{color:#ccfbf1}
+  .lp-steps{background:linear-gradient(180deg,#e6f4f2,#f3fbfa)}
+  .lp-steps .lp-num{background:#0f766e;color:#fff;border-radius:50%}
+  .lp-services .lp-icon{background:#0f766e;color:#fff}
+
+  /* Step, package and service cards: pale teal, navy on hover */
+  .lp-steps .lp-card,.lp-packages .lp-card,.lp-services .lp-card{background:#f3fbfa;border:1px solid #cdeae6;transition:background-color .2s,border-color .2s}
+  .lp-steps .lp-card:hover,.lp-packages .lp-card:hover,.lp-packages .lp-card:focus-within,.lp-services .lp-card:hover{background:#0f2447;border-color:#0f2447;box-shadow:none}
+  .lp-steps .lp-card:hover h3,.lp-services .lp-card:hover h3{color:#fff}
+  .lp-steps .lp-card:hover p,.lp-services .lp-card:hover p{color:#cbd5e1}
+  .pk:hover h3,.pk:hover .pk-price,.pk:focus-within h3,.pk:focus-within .pk-price{color:#fff}
+  .pk:hover .pk-price small,.pk:hover li,.pk:focus-within .pk-price small,.pk:focus-within li{color:#cbd5e1}
+  .pk:hover ul,.pk:focus-within ul{border-color:rgba(255,255,255,.14)}
+  .pk:hover ul ul,.pk:focus-within ul ul{border:0}
+  .pk:hover li::before,.pk:focus-within li::before{background:#5eead4}
+  .pk:hover .pk-more,.pk:focus-within .pk-more{color:#5eead4}
+  .lp-packages .lp-card{box-shadow:0 2px 6px rgba(15,36,71,.08),0 14px 32px rgba(15,36,71,.14);transition:background-color .2s,border-color .2s,box-shadow .2s}
+  .lp-packages .lp-card:hover,.lp-packages .lp-card:focus-within{box-shadow:0 22px 44px rgba(15,36,71,.32)}
 </style>
