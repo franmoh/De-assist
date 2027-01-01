@@ -341,6 +341,7 @@ def booking(request):
                     booking_status='Pending',
                 )
                 booking_obj.selected_services.set(selected_service_ids)
+                request.session.pop('quote', None)
                 Booking_History.objects.create(
                     booking=booking_obj,
                     status='Pending',
@@ -356,7 +357,13 @@ def booking(request):
 
     # Pre-select package passed via ?package=<id> from the home page
     preselected_package_id = request.GET.get('package', '')
+    # A trip priced on the landing page fills in a new booking.
+    prefill = None
+    if request.method == 'GET' and not edit_booking:
+        prefill = request.session.get('quote')
+
     context = {
+        'prefill':            prefill,
         'packages':           packages,
         'locations':          locations,
         'airports':           airports,

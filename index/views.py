@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from django.http import HttpResponse
 from users.models import Profile
-from booking.models import Package
+from booking.models import Package, Airport
 from django.contrib.auth.hashers import make_password
 from django.db.models import Q
 from core import ratelimit
@@ -18,7 +18,7 @@ def _is_htmx(request):
 def _settlement_context():
     tier_order = {'essential': 0, 'luxury': 1, 'premium': 2}
     packages = sorted(Package.objects.all(), key=lambda p: tier_order.get(p.tier, 99))
-    return {'packages': packages}
+    return {'packages': packages, 'airports': Airport.objects.all()}
 
 
 def index(request):
@@ -205,7 +205,8 @@ def _role_redirect(user):
         return 'agent_dashboard'
     except Exception:
         pass
-    # Client: send to profile if they have active bookings/appointments
+    # Client: send to profile if they have active bookings/appointments.
+    # (A visitor who priced a trip before signing in is sent on to book it; see login.)
     if _client_has_active(user):
         return 'Profile'
     return 'index'
@@ -258,12 +259,15 @@ def login(request):
                 messages.success(request, f'Welcome, {user.first_name}!')
             else:
                 messages.success(request, f'Welcome back, {user.first_name}!')
+            target = _role_redirect(user)
+            if target == 'index' and request.session.get('quote'):
+                target = 'booking'
             if _is_htmx(request):
                 from django.urls import reverse
                 response = HttpResponse()
-                response['HX-Redirect'] = reverse(_role_redirect(user))
+                response['HX-Redirect'] = reverse(target)
                 return response
-            return redirect(_role_redirect(user))
+            return redirect(target)
         else:
             # Correct credentials on a deactivated account isn't a wrong-password guess,
             # so it's reported as such and doesn't count towards the lockout.

@@ -27,6 +27,8 @@ LIMITS = {
     'email_step':     {'ip': 10, 'email': 5},   # signup step 1
     'inquiry':        {'ip': 3, 'email': 3},
     'distance':       {'ip': 20, 'user': 15},
+    'quote':          {'ip': 10},     # public price box on the landing page
+    'quote_suggest':  {'ip': 60},     # its address autocomplete (one call per typing pause)
 }
 
 MESSAGE = 'Too many attempts. Please wait 10 minutes and try again.'

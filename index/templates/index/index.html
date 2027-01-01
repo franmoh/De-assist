@@ -4,65 +4,7 @@
 
 <div> <!-- Wrapper -->
 
-  <!-- ─────────────────────────────────────────
-       Section 1: Hero / About
-  ───────────────────────────────────────── -->
-  <div class="bg-gray-100 w-full pt-6">
-    <div class="pt-6 pb-16 px-8">
-      <div class="max-w-6xl mx-auto">
-        <div class="flex lg:flex-row gap-10">
-
-          <!-- Image -->
-          <div class="lg:w-1/2 min-h-100 relative">
-            <img
-              class="absolute inset-0 w-full h-full object-cover rounded-2xl"
-              src="{% static 'img/departure_arrival.jpg' %}"
-              alt="DeAssist airport transfer service"
-            />
-          </div>
-
-          <!-- Text -->
-          <div class="lg:w-1/2 flex flex-col justify-center">
-            <h1 class="text-3xl font-bold text-blue-900 mb-5">Welcome to DeAssist</h1>
-            <p class="text-gray-600 mb-4 leading-relaxed">
-              We help newcomers build a successful life in Canada. From the moment you land at the
-              airport to the everyday essentials of settling in, our team is with you every step of the way.
-            </p>
-            <p class="text-gray-600 mb-6 leading-relaxed">
-              Whether you're an international student, skilled worker, permanent resident, or family,
-              DeAssist combines reliable airport transfers with hospitality, guidance, and community
-              support to help you feel at home, faster.
-            </p>
-            <div class="grid grid-cols-2 gap-y-3 gap-x-4 mb-6">
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Airport Pickup &amp; Drop-off</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Accommodation &amp; Meals</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Settlement Consultation</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Family &amp; Group Transfers</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Fixed, Transparent Pricing</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Local New Brunswick Expertise</p>
-            </div>
-            <div class="grid grid-cols-2 gap-4 mb-6 pt-6 border-t border-gray-200">
-              <div style="text-align:center;padding:0.875rem 0.75rem;background:#fff;border-radius:0.75rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
-                <div style="font-size:1.25rem;font-weight:800;color:#0f766e;">NB</div>
-                <div style="font-size:0.7rem;color:#6b7280;font-weight:600;margin-top:0.15rem;">New Brunswick</div>
-              </div>
-              <div style="text-align:center;padding:0.875rem 0.75rem;background:#fff;border-radius:0.75rem;box-shadow:0 2px 12px rgba(0,0,0,0.06);">
-                <div style="font-size:1.25rem;font-weight:800;color:#0f766e;">1st</div>
-                <div style="font-size:0.7rem;color:#6b7280;font-weight:600;margin-top:0.15rem;">Day Support</div>
-              </div>
-            </div>
-            <div class="flex gap-4">
-              <a href="#our-services" class="self-start bg-blue-900 hover:bg-blue-700 text-white text-sm font-medium py-2 px-5 rounded-lg shadow-md transition-colors">Learn more...</a>
-              {% comment %}
-              <a href="{% url 'login' %}" class="self-start bg-teal-700 hover:bg-teal-600 text-white font-medium py-3 px-8 rounded-lg shadow-md transition-colors">Sign Up/Login</a>
-              {% endcomment %}
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-  </div>
+  {% include "index/_hero_quote.html" %}
 
 <!-- ─────────────────────────────────────────
      Section 2: Packages
@@ -115,7 +57,57 @@
 </div>
 
   <!-- ─────────────────────────────────────────
-       Section 3: Services
+       Section 3: About
+  ───────────────────────────────────────── -->
+  <div class="bg-gray-100 w-full pt-6">
+    <div class="pt-6 pb-16 px-8">
+      <div class="max-w-6xl mx-auto">
+        <div class="flex lg:flex-row gap-10">
+
+          <!-- Image -->
+          <div class="lg:w-1/2 min-h-100 relative">
+            <img
+              class="absolute inset-0 w-full h-full object-cover rounded-2xl"
+              src="{% static 'img/departure_arrival.jpg' %}"
+              alt="DeAssist airport transfer service"
+            />
+          </div>
+
+          <!-- Text -->
+          <div class="lg:w-1/2 flex flex-col justify-center">
+            <h2 class="text-3xl font-bold text-blue-900 mb-5">Welcome to DeAssist</h2>
+            <p class="text-gray-600 mb-4 leading-relaxed">
+              We help newcomers build a successful life in Canada. From the moment you land at the
+              airport to the everyday essentials of settling in, our team is with you every step of the way.
+            </p>
+            <p class="text-gray-600 mb-6 leading-relaxed">
+              Whether you're an international student, skilled worker, permanent resident, or family,
+              DeAssist combines reliable airport transfers with hospitality, guidance, and community
+              support to help you feel at home, faster.
+            </p>
+            <div class="grid grid-cols-2 gap-y-3 gap-x-4 mb-6">
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Airport Pickup &amp; Drop-off</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Accommodation &amp; Meals</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Settlement Consultation</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Family &amp; Group Transfers</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Fixed, Transparent Pricing</p>
+              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Local New Brunswick Expertise</p>
+            </div>
+            <div class="flex gap-4">
+              <a href="#our-services" class="self-start bg-blue-900 hover:bg-blue-700 text-white text-sm font-medium py-2 px-5 rounded-lg shadow-md transition-colors">Learn more...</a>
+              {% comment %}
+              <a href="{% url 'login' %}" class="self-start bg-teal-700 hover:bg-teal-600 text-white font-medium py-3 px-8 rounded-lg shadow-md transition-colors">Sign Up/Login</a>
+              {% endcomment %}
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────────────────────
+       Section 4: Services
   ───────────────────────────────────────── -->
   <div id="our-services" class="bg-gray-100 w-full pt-20 pb-8 px-8">
     <div class="max-w-6xl mx-auto">

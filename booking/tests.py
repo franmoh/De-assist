@@ -1,3 +1,4 @@
+from .models import Location
 from unittest import mock
 
 import requests
@@ -331,3 +332,49 @@ class GeoNBTests(TestCase):
     def test_landmark_searches_ask_other_providers_first(self):
         with mock.patch.object(geo._session, 'get', router([('photon', FakeResp(PHOTON_OK))])):
             self.assertEqual(len(geo.search_places('Champlain Place Dieppe')), 1)
+
+
+class LandingQuoteTests(TestCase):
+    def setUp(self):
+        from .models import Airport, Package
+        self.airport = Airport.objects.create(airports_name='Fredericton', airports_code='YFC',
+                                              province_code=Location.objects.create(city='Fredericton', province='NB'))
+        for tier in ('essential', 'luxury', 'premium'):
+            Package.objects.get_or_create(tier=tier, defaults={'name': tier.title()})
+
+    def ask(self, **extra):
+        data = dict({'airport': self.airport.id, 'address': '10 Main St, Fredericton', 'lat': '45.9', 'lon': '-66.6',
+                     'date': '2099-05-01', 'time': '14:30'}, **extra)
+        with mock.patch('booking.views._resolve_distance', return_value=(20, 25, (None, False), 'ok')):
+            return self.client.post('/booking/quote/', data, secure=True)
+
+    def test_visitor_sees_a_price_for_each_package_without_an_account(self):
+        reply = self.ask()
+        # 20 km at $1.80 / $2.00 / $2.20, plus 15% HST and the 10% service fee
+        for total in ('45.00', '50.00', '55.00'):
+            self.assertContains(reply, total)
+        self.assertEqual(self.client.session['quote']['pickup'], '2099-05-01T14:30')
+
+    def test_past_time_is_not_carried_over(self):
+        self.ask(date='2001-01-01')
+        self.assertEqual(self.client.session['quote']['pickup'], '')
+
+    def test_quote_is_limited_per_ip(self):
+        for _ in range(10):
+            self.ask()
+        self.assertContains(self.ask(), 'Please wait 10 minutes')
+
+    def test_quote_fills_in_the_booking_form_after_sign_in(self):
+        self.ask()
+        User.objects.create_user('q@example.com', 'q@example.com', 'Right-Pass1!')
+        login = self.client.post('/login/', {'email': 'q@example.com', 'password': 'Right-Pass1!'},
+                                 HTTP_HX_REQUEST='true', secure=True)
+        self.assertEqual(login['HX-Redirect'], '/booking/')
+        page = self.client.get('/booking/', secure=True)
+        self.assertContains(page, 'value="10 Main St, Fredericton"')
+        self.assertContains(page, 'value="2099-05-01T14:30"')
+
+    def test_landing_page_shows_the_price_box(self):
+        page = self.client.get('/', secure=True)
+        self.assertContains(page, 'Get your price')
+        self.assertContains(page, 'Book now')

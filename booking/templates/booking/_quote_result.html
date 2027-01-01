@@ -1,0 +1,18 @@
+{% if error %}
+<p class="qb-error">{{ error }}</p>
+{% else %}
+<p class="qb-note">{{ distance_km }} km. Includes HST and service fee; meals and accommodation are extra.</p>
+{% for row in rows %}
+<div class="qb-price">
+  <span><strong>{{ row.package.name }}</strong> ${{ row.total }}</span>
+  {% if user.is_authenticated %}
+  <a class="qb-book" href="{% url 'booking' %}?package={{ row.package.id }}">Book</a>
+  {% else %}
+  <label class="qb-book" for="auth-modal-signup">Book</label>
+  {% endif %}
+</div>
+{% endfor %}
+{% if not user.is_authenticated %}
+<p class="qb-note">Already have an account? <label for="auth-modal-login" class="qb-link">Log in</label> and your trip will be filled in.</p>
+{% endif %}
+{% endif %}
