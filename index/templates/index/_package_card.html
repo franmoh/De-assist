@@ -1,51 +1,24 @@
-{% comment %}
-Package card — fully DB-driven.
-Expects context vars: package, plus styling vars set via {% with %}:
-  dark (0/1), gradient, badgebg, badgefg, cardclass, cardborder,
-  nameclr, priceclr, togglec, btnclass
-Feature lines, badge label and price all come from the DB.
-{% endcomment %}
-<div class="rounded-2xl overflow-hidden shadow-md flex flex-col {{ cardclass }}" style="border:2px solid {{ cardborder }};">
-  <!-- Photo placeholder -->
-  <div style="height:10rem;background:{{ gradient }};display:flex;align-items:center;justify-content:center;position:relative;">
-    {% if package.badge_label %}
-    <span style="position:absolute;top:0.75rem;right:0.75rem;font-size:0.7rem;font-weight:700;background:{{ badgebg }};color:{{ badgefg }};padding:0.2rem 0.65rem;border-radius:9999px;">{{ package.badge_label }}</span>
-    {% endif %}
-  </div>
-  <div class="p-5 flex flex-col gap-3 flex-1">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
-      <h3 style="font-size:1.1rem;font-weight:800;color:{{ nameclr }};margin:0;">{{ package.name }}</h3>
-      <span style="display:inline-flex;align-items:baseline;gap:0.22rem;white-space:nowrap;">
-        <span style="font-size:0.58rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:{{ priceclr }};">from</span>
-        <span style="font-size:1.35rem;font-weight:900;line-height:1;color:{{ nameclr }};">${{ package.advertised_from }}</span>
-      </span>
-    </div>
-
-    {% comment %} First 3 features — always visible {% endcomment %}
-    <ul style="padding:0;list-style:none;margin:0;display:flex;flex-direction:column;gap:0.3rem;">
-      {% for f in package.features.all|slice:":3" %}
-      <li style="font-size:0.8rem;color:{% include 'index/_feature_color.html' %};{% if f.emphasis %}font-weight:600;{% endif %}">{{ f.text }}</li>
-      {% endfor %}
+{% comment %}Package card, driven by the database. Highlighted on hover.{% endcomment %}
+<div class="lp-card pk">
+  {% if package.badge_label %}<span class="pk-badge">{{ package.badge_label }}</span>{% endif %}
+  <div class="pk-body">
+    <h3>{{ package.name }}</h3>
+    <div class="pk-price"><small>from</small>${{ package.advertised_from }}</div>
+    <ul>
+      {% for f in package.features.all|slice:":3" %}<li>{{ f.text }}</li>{% endfor %}
     </ul>
-
-    {% comment %} Remaining features — expandable {% endcomment %}
     {% with rest=package.features.all|slice:"3:" %}
     {% if rest %}
-    <div class="pkg-expand" id="expand-{{ package.tier }}" style="display:none;overflow:hidden;">
-      <ul style="padding:0;list-style:none;margin:0;display:flex;flex-direction:column;gap:0.3rem;">
-        {% for f in rest %}
-        <li style="font-size:0.8rem;color:{% include 'index/_feature_color.html' %};{% if f.emphasis %}font-weight:600;{% endif %}">{{ f.text }}</li>
-        {% endfor %}
-      </ul>
+    <div id="expand-{{ package.tier }}" style="display:none;">
+      <ul>{% for f in rest %}<li>{{ f.text }}</li>{% endfor %}</ul>
     </div>
-    <button onclick="toggleExpand('expand-{{ package.tier }}', this)" style="background:none;border:none;cursor:pointer;font-size:0.75rem;font-weight:700;color:{{ togglec }};text-align:left;padding:0;margin-top:0.25rem;">See all ↓</button>
+    <button type="button" class="pk-more" onclick="toggleExpand('expand-{{ package.tier }}', this)">See all ↓</button>
     {% endif %}
     {% endwith %}
-
-    {% if user.is_authenticated %}
-    <a href="{% url 'booking' %}?package={{ package.id }}" class="flex justify-center items-center mt-2 w-full {{ btnclass }} font-semibold py-2.5 rounded-full shadow transition-all duration-200 text-sm">Book now</a>
-    {% else %}
-    <button type="button" onclick="document.getElementById('auth-modal-login').checked=true" class="flex justify-center items-center mt-2 w-full {{ btnclass }} font-semibold py-2.5 rounded-full shadow transition-all duration-200 text-sm cursor-pointer">Book now</button>
-    {% endif %}
   </div>
+  {% if user.is_authenticated %}
+  <a class="pk-cta" href="{% url 'booking' %}?package={{ package.id }}">Book now</a>
+  {% else %}
+  <button type="button" class="pk-cta" onclick="document.getElementById('auth-modal-login').checked=true">Book now</button>
+  {% endif %}
 </div>

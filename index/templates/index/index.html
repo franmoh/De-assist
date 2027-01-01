@@ -1,50 +1,27 @@
 {% extends 'index/main.html' %}
 {% block page_content %}
 {% load static %}
+{% include "index/_landing_styles.html" %}
 
-<div> <!-- Wrapper -->
-
+<div>
   {% include "index/_hero_quote.html" %}
 
-<!-- ─────────────────────────────────────────
-     Section 2: Packages
-───────────────────────────────────────── -->
-<div id="our-packages" class="bg-white w-full py-20 px-8">
-  <div class="max-w-6xl mx-auto">
-
-    <div class="text-center mb-12">
-      <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Our Packages</span>
-      <h2 class="text-lg font-bold text-gray-900 mt-2">Choose the Plan That Fits Your Journey</h2>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
-
-      {% for package in packages %}
-      {% if package.tier == 'luxury' %}
-        {% with dark=1 gradient="linear-gradient(135deg,#0f766e,#0d9488)" badgebg="#fff" badgefg="#0f766e" cardclass="bg-teal-700" cardborder="#0f766e" nameclr="#fff" priceclr="rgba(255,255,255,0.75)" togglec="rgba(255,255,255,0.7)" btnclass="bg-white text-teal-700 hover:bg-gray-100" %}
-        {% include "index/_package_card.html" %}
-        {% endwith %}
-      {% elif package.tier == 'premium' %}
-        {% with dark=0 gradient="linear-gradient(135deg,#4c1d95,#6d28d9)" badgebg="#fef3c7" badgefg="#92400e" cardclass="bg-white" cardborder="#e5e7eb" nameclr="#1e3a5f" priceclr="#6b7280" togglec="#6b7280" btnclass="bg-teal-600 hover:bg-teal-700 text-white" %}
-        {% include "index/_package_card.html" %}
-        {% endwith %}
-      {% else %}
-        {% with dark=0 gradient="linear-gradient(135deg,#1e3a5f,#1d4ed8)" badgebg="#dbeafe" badgefg="#1d4ed8" cardclass="bg-white" cardborder="#e5e7eb" nameclr="#1e3a5f" priceclr="#6b7280" togglec="#6b7280" btnclass="bg-teal-600 hover:bg-teal-700 text-white" %}
-        {% include "index/_package_card.html" %}
-        {% endwith %}
-      {% endif %}
-      {% empty %}
-      <div class="col-span-3 text-center text-gray-400 py-10">No packages available yet.</div>
-      {% endfor %}
-
-    </div>
-
-    <p style="text-align:center;font-size:0.75rem;color:#6b7280;margin:1.5rem auto 0;max-width:42rem;line-height:1.6;">
+  <section id="our-packages" class="lp-section lp-alt">
+    <div class="lp-wrap">
+      <header class="lp-head"><span>Packages</span><h2>Choose your level of support</h2></header>
+      <div class="lp-cards lp-cols-3">
+        {% for package in packages %}
+          {% include "index/_package_card.html" %}
+        {% empty %}
+          <p>No packages available yet.</p>
+        {% endfor %}
+      </div>
+      <p class="lp-fine">
       "From" is our minimum fare, including 15% HST and the 10% service fee.
       Your price depends on the distance to your drop-off address; meals are added on top.
       Accommodation isn't charged when you book &mdash; we'll send you its final price once it has been arranged.
-    </p>
-
+      </p>
+    </div>
     <script>
     function toggleExpand(id, btn) {
       var el = document.getElementById(id);
@@ -53,314 +30,87 @@
       btn.textContent = open ? 'See all ↓' : 'See less ↑';
     }
     </script>
-  </div>
-</div>
+  </section>
 
-  <!-- ─────────────────────────────────────────
-       Section 3: About
-  ───────────────────────────────────────── -->
-  <div class="bg-gray-100 w-full pt-6">
-    <div class="pt-6 pb-16 px-8">
-      <div class="max-w-6xl mx-auto">
-        <div class="flex lg:flex-row gap-10">
-
-          <!-- Image -->
-          <div class="lg:w-1/2 min-h-100 relative">
-            <img
-              class="absolute inset-0 w-full h-full object-cover rounded-2xl"
-              src="{% static 'img/departure_arrival.jpg' %}"
-              alt="DeAssist airport transfer service"
-            />
-          </div>
-
-          <!-- Text -->
-          <div class="lg:w-1/2 flex flex-col justify-center">
-            <h2 class="text-3xl font-bold text-blue-900 mb-5">Welcome to DeAssist</h2>
-            <p class="text-gray-600 mb-4 leading-relaxed">
-              We help newcomers build a successful life in Canada. From the moment you land at the
-              airport to the everyday essentials of settling in, our team is with you every step of the way.
-            </p>
-            <p class="text-gray-600 mb-6 leading-relaxed">
-              Whether you're an international student, skilled worker, permanent resident, or family,
-              DeAssist combines reliable airport transfers with hospitality, guidance, and community
-              support to help you feel at home, faster.
-            </p>
-            <div class="grid grid-cols-2 gap-y-3 gap-x-4 mb-6">
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Airport Pickup &amp; Drop-off</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Accommodation &amp; Meals</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Settlement Consultation</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Family &amp; Group Transfers</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Fixed, Transparent Pricing</p>
-              <p class="flex items-center gap-2 text-gray-700 text-sm"><i class="fa fa-arrow-right text-blue-600 text-xs"></i> Local New Brunswick Expertise</p>
-            </div>
-            <div class="flex gap-4">
-              <a href="#our-services" class="self-start bg-blue-900 hover:bg-blue-700 text-white text-sm font-medium py-2 px-5 rounded-lg shadow-md transition-colors">Learn more...</a>
-              {% comment %}
-              <a href="{% url 'login' %}" class="self-start bg-teal-700 hover:bg-teal-600 text-white font-medium py-3 px-8 rounded-lg shadow-md transition-colors">Sign Up/Login</a>
-              {% endcomment %}
-            </div>
-          </div>
-
-        </div>
+  <section id="our-services" class="lp-section">
+    <div class="lp-wrap">
+      <header class="lp-head"><span>Services</span><h2>More than a ride from the airport</h2></header>
+      <div class="lp-cards lp-cols-4">
+        <div class="lp-card"><span class="lp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></span><h3>Airport pickup &amp; drop-off</h3><p>Your driver tracks your flight and waits at arrivals with a name board. Departures are collected from your door.</p></div>
+        <div class="lp-card"><span class="lp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg></span><h3>Hospitality</h3><p>Choose short or long-term accommodation and meals in the booking form, and we arrange them for you.</p></div>
+        <div class="lp-card"><span class="lp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H9l-5 4z"/></svg></span><h3>Consultation</h3><p>Guidance from government registration to community networking.</p></div>
+        <div class="lp-card"><span class="lp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M18 15c3 1 4 3 4 6"/></svg></span><h3>Family &amp; group transfers</h3><p>Large-capacity vehicles keep everyone together, day or night, including public holidays.</p></div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- ─────────────────────────────────────────
-       Section 4: Services
-  ───────────────────────────────────────── -->
-  <div id="our-services" class="bg-gray-100 w-full pt-20 pb-8 px-8">
-    <div class="max-w-6xl mx-auto">
-
-      <div class="text-center mb-12">
-        <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">What We Do</span>
-        <h2 class="text-lg font-bold text-gray-900 mt-2">Services Built Around Your Settlement Journey</h2>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
-
-        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
-          <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="#2563eb" viewBox="0 0 16 16"><path d="M6.428 1.151C6.708.591 7.213 0 8 0s1.292.592 1.572 1.151C9.861 1.73 10 2.431 10 3v3.691l5.17 2.585a1.5 1.5 0 0 1 .83 1.342V12a.5.5 0 0 1-.582.493l-5.507-.918-.375 2.253 1.318 1.318A.5.5 0 0 1 10.5 16h-5a.5.5 0 0 1-.354-.854l1.318-1.318-.375-2.253-5.507.918A.5.5 0 0 1 0 12v-1.382a1.5 1.5 0 0 1 .83-1.342L6 6.691V3c0-.568.14-1.271.428-1.849"/></svg>
-          </div>
-          <h3 class="text-lg font-bold text-gray-900">Airport Pickup &amp; Drop-off</h3>
-          <p class="text-gray-500 text-sm leading-relaxed">Your driver monitors your flight in real time and will be waiting at arrivals with a name board, land early or late. When it's time to go, we'll pick you up from your door and get you to your terminal on time, stress-free — no parking hassles, no waiting for taxis.</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
-          <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="#d97706" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 6.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.793z"/></svg>
-          </div>
-          <h3 class="text-lg font-bold text-gray-900">Hospitality</h3>
-          <p class="text-gray-500 text-sm leading-relaxed">Looking for a place to stay or a meal that feels like home? Select short-term or long-term accommodation and meal options right in the booking form, and we'll arrange it as part of your service.</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
-          <div class="w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="#0d9488" viewBox="0 0 16 16"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm7.5-6.923c-.67.204-1.335.82-1.887 1.855A7.97 7.97 0 0 0 5.145 4H7.5V1.077zM4.09 4a9.267 9.267 0 0 1 .64-1.539 6.7 6.7 0 0 1 .597-.933A7.025 7.025 0 0 0 2.255 4H4.09zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a6.958 6.958 0 0 0-.656 2.5h2.49zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5H4.847zM8.5 5v2.5h2.99a12.495 12.495 0 0 0-.337-2.5H8.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5H4.51zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5H8.5zM5.145 12c.138.386.295.744.468 1.068.552 1.035 1.218 1.65 1.887 1.855V12H5.145zm.182 2.472a6.696 6.696 0 0 1-.597-.933A9.268 9.268 0 0 1 4.09 12H2.255a7.024 7.024 0 0 0 3.072 2.472zM3.82 11a13.652 13.652 0 0 1-.312-2.5h-2.49c.062.89.291 1.733.656 2.5H3.82zm6.853 3.472A7.024 7.024 0 0 0 13.745 12H11.91a9.27 9.27 0 0 1-.64 1.539 6.688 6.688 0 0 1-.597.933zM8.5 12v2.923c.67-.204 1.335-.82 1.887-1.855.173-.324.33-.682.468-1.068H8.5zm3.68-1h2.146c.365-.767.594-1.61.656-2.5h-2.49a13.65 13.65 0 0 1-.312 2.5zm2.802-3.5a6.959 6.959 0 0 0-.656-2.5H12.18c.174.782.282 1.623.312 2.5h2.49zM11.27 2.461c.247.464.462.98.64 1.539h1.835a7.024 7.024 0 0 0-3.072-2.472c.218.284.418.598.597.933zM10.855 4a7.966 7.966 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077V4h2.355z"/></svg>
-          </div>
-          <h3 class="text-lg font-bold text-gray-900">Consultation</h3>
-          <p class="text-gray-500 text-sm leading-relaxed">From government registration to community networking, we guide and support you through the essentials of settling into life in Canada.</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
-          <div class="w-12 h-12 bg-pink-50 rounded-xl flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="#db2777" viewBox="0 0 16 16"><path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1h8Zm-7.978-1A.261.261 0 0 1 7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002a.274.274 0 0 1-.014.002H7.022ZM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM6.936 9.28a5.88 5.88 0 0 0-1.23-.247A7.35 7.35 0 0 0 5 9c-4 0-5 3-5 4q0 1 1 1h4.216A2.238 2.238 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816ZM4.92 10A5.493 5.493 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275ZM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0Zm3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>
-          </div>
-          <h3 class="text-lg font-bold text-gray-900">Tour Guide</h3>
-          <p class="text-gray-500 text-sm leading-relaxed">Travelling as a family or large group? Our large-capacity vehicles keep everyone together — and with round-the-clock availability, early morning, late night, or public holidays, we're on hand whenever your schedule needs us.</p>
-        </div>
-
+  <section class="lp-section lp-alt">
+    <div class="lp-wrap lp-split">
+      <img src="{% static 'img/departure_arrival.jpg' %}" alt="Airport departures and arrivals hall">
+      <div>
+        <header class="lp-head"><span>About DeAssist</span><h2>Helping newcomers feel at home, faster</h2></header>
+        <p>Whether you're an international student, skilled worker, permanent resident or family, we combine reliable airport transfers with hospitality, guidance and community support.</p>
+        <p><a class="qb-link" href="{% url 'about' %}">More about us &rarr;</a></p>
       </div>
     </div>
-  </div>
+  </section>
 
-
-  {% comment %}
-  Testimonials section disabled (2026) — these were placeholder reviews, not
-  from actual customers. Re-enable once real customer reviews are available.
-  {% endcomment %}
-  {% comment %}
-  <!-- ─────────────────────────────────────────
-       Section 4: Testimonials
-  ───────────────────────────────────────── -->
-  <div class="bg-white w-full py-20 px-8">
-    <div class="max-w-6xl mx-auto">
-
-      <div class="text-center mb-12">
-        <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Reviews</span>
-        <h2 class="text-lg font-bold text-gray-900 mt-2">What Our Clients Say</h2>
+  <section class="lp-section">
+    <div class="lp-wrap lp-split lp-split-top">
+      <div id="help" class="lp-card lp-panel">
+        <header class="lp-head"><span>Help</span><h2>Frequently asked questions</h2></header>
+        <details class="faq-item">
+          <summary>How do I book a service?<b aria-hidden="true">+</b></summary>
+          <p>Simply click "Book a Service", enter your flight details and pickup location, choose your package, and confirm. You'll receive a booking confirmation by email within minutes.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What happens if my flight is delayed?<b aria-hidden="true">+</b></summary>
+          <p>We track all flights in real time. If your flight is delayed, your driver will automatically adjust their arrival time. There are no additional charges for flight delays — we've got you covered.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I cancel or modify my booking?<b aria-hidden="true">+</b></summary>
+          <p>Yes. Cancellations or changes made more than 24 hours before your transfer are free of charge. Changes within 24 hours may incur a small fee depending on your package.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Are child seats available?<b aria-hidden="true">+</b></summary>
+          <p>Yes, child seats are available on request for Family and Executive packages. Please mention this when booking so we can ensure the correct seat is fitted for your child's age and weight.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Do you operate 24/7?<b aria-hidden="true">+</b></summary>
+          <p>Yes. DeAssist operates 24 hours a day, 7 days a week, including public holidays. No matter when your flight arrives or departs, we'll be there.</p>
+        </details>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-
-        <div class="bg-gray-50 rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
-          <div class="flex gap-1 text-amber-400 text-sm">
-            <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i>
-          </div>
-          <p class="text-gray-600 text-sm leading-relaxed italic">"The driver was waiting before I even got through customs. Spotless car, very professional. Will use DeAssist every trip."</p>
-          <div class="flex items-center gap-3 mt-auto pt-4 border-t border-gray-200">
-            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center font-bold text-blue-600 text-sm">JM</div>
-            <div>
-              <p class="text-sm font-semibold text-gray-900">James M.</p>
-              <p class="text-xs text-gray-400">Luxury User</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-gray-50 rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
-          <div class="flex gap-1 text-amber-400 text-sm">
-            <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i>
-          </div>
-          <p class="text-gray-600 text-sm leading-relaxed italic">"Travelled with my two kids and all our luggage. The family van was perfect — so much easier than trying to get a taxi at the airport."</p>
-          <div class="flex items-center gap-3 mt-auto pt-4 border-t border-gray-200">
-            <div class="w-10 h-10 rounded-full bg-pink-100 flex items-center justify-center font-bold text-pink-600 text-sm">SL</div>
-            <div>
-              <p class="text-sm font-semibold text-gray-900">Sarah L.</p>
-              <p class="text-xs text-gray-400">Family Traveller</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-gray-50 rounded-2xl p-7 flex flex-col gap-4 shadow-md border border-gray-100">
-          <div class="flex gap-1 text-amber-400 text-sm">
-            <i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star"></i><i class="fa fa-star-half-o"></i>
-          </div>
-          <p class="text-gray-600 text-sm leading-relaxed italic">"I had a very early flight and they were on time, no issues. Booking was simple and the price was exactly what was quoted. No surprises."</p>
-          <div class="flex items-center gap-3 mt-auto pt-4 border-t border-gray-200">
-            <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center font-bold text-emerald-600 text-sm">RK</div>
-            <div>
-              <p class="text-sm font-semibold text-gray-900">Ravi K.</p>
-              <p class="text-xs text-gray-400">Recent Client</p>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-  {% endcomment %}
-
-
-  <!-- ─────────────────────────────────────────
-       Section 5: FAQ
-  ───────────────────────────────────────── -->
-  <div id="help" class="bg-gray-100 w-full pt-6 pb-20 px-8">
-    <div class="max-w-6xl mx-auto">
-
-      <hr class="border-t border-gray-200 mb-6">
-
-      <div class="text-center mb-12">
-        <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Help</span>
-        <h2 class="text-lg font-bold text-gray-900 mt-2">Frequently Asked Questions</h2>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 items-start">
-
-        <details class="faq-item bg-white rounded-2xl shadow-md border border-gray-100 group">
-          <summary class="flex items-center justify-between p-7 cursor-pointer font-semibold text-gray-900 list-none">
-            How do I book a service?
-            <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
-          </summary>
-          <p class="px-7 pb-7 text-gray-500 text-sm leading-relaxed">Simply click "Book a Service", enter your flight details and pickup location, choose your package, and confirm. You'll receive a booking confirmation by email within minutes.</p>
-        </details>
-
-        <details class="faq-item bg-white rounded-2xl shadow-md border border-gray-100 group">
-          <summary class="flex items-center justify-between p-7 cursor-pointer font-semibold text-gray-900 list-none">
-            What happens if my flight is delayed?
-            <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
-          </summary>
-          <p class="px-7 pb-7 text-gray-500 text-sm leading-relaxed">We track all flights in real time. If your flight is delayed, your driver will automatically adjust their arrival time. There are no additional charges for flight delays — we've got you covered.</p>
-        </details>
-
-        <details class="faq-item bg-white rounded-2xl shadow-md border border-gray-100 group">
-          <summary class="flex items-center justify-between p-7 cursor-pointer font-semibold text-gray-900 list-none">
-            Can I cancel or modify my booking?
-            <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
-          </summary>
-          <p class="px-7 pb-7 text-gray-500 text-sm leading-relaxed">Yes. Cancellations or changes made more than 24 hours before your transfer are free of charge. Changes within 24 hours may incur a small fee depending on your package.</p>
-        </details>
-
-        <details class="faq-item bg-white rounded-2xl shadow-md border border-gray-100 group">
-          <summary class="flex items-center justify-between p-7 cursor-pointer font-semibold text-gray-900 list-none">
-            Are child seats available?
-            <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
-          </summary>
-          <p class="px-7 pb-7 text-gray-500 text-sm leading-relaxed">Yes, child seats are available on request for Family and Executive packages. Please mention this when booking so we can ensure the correct seat is fitted for your child's age and weight.</p>
-        </details>
-
-        <details class="faq-item bg-white rounded-2xl shadow-md border border-gray-100 group">
-          <summary class="flex items-center justify-between p-7 cursor-pointer font-semibold text-gray-900 list-none">
-            Do you operate 24/7?
-            <i class="fa fa-chevron-down text-gray-400 text-xs transition-transform group-open:rotate-180"></i>
-          </summary>
-          <p class="px-7 pb-7 text-gray-500 text-sm leading-relaxed">Yes. DeAssist operates 24 hours a day, 7 days a week, including public holidays. No matter when your flight arrives or departs, we'll be there.</p>
-        </details>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- ─────────────────────────────────────────
-       Section 6: Contact Form
-  ───────────────────────────────────────── -->
-  <div id="get-in-touch" class="bg-white w-full py-20 px-8">
-    <div class="max-w-3xl mx-auto">
-
-      <div class="text-center mb-12">
-        <span class="text-blue-900 text-sm font-semibold uppercase tracking-widest">Get In Touch</span>
-        <h2 class="text-lg font-bold text-gray-900 mt-2">We'd Love to Hear From You</h2>
-        <p class="text-gray-500 mt-3">Have a question? Send us a message and we'll get back to you at the earliest.</p>
-      </div>
-
-      <div class="bg-gray-50 rounded-2xl p-10 shadow-md border border-gray-100">
-        <form method="POST" action="{% url 'submit_inquiry' %}" class="flex flex-col gap-5">
+      <div id="get-in-touch" class="lp-card lp-panel">
+        <header class="lp-head"><span>Contact</span><h2>Talk to our team</h2><p>Send us a message and we'll get back to you at the earliest.</p></header>
+        <form method="POST" action="{% url 'submit_inquiry' %}" class="lp-form">
           {% csrf_token %}
-
           <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
             <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div class="flex flex-col gap-1">
-              <label class="text-sm font-medium text-gray-700">First Name</label>
-              <input type="text" name="first_name" placeholder="John"
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="text-sm font-medium text-gray-700">Last Name</label>
-              <input type="text" name="last_name" placeholder="Doe"
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
-            </div>
+          <div class="lp-row">
+            <label>First name<input type="text" name="first_name" autocomplete="given-name"></label>
+            <label>Last name<input type="text" name="last_name" autocomplete="family-name"></label>
           </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Email Address</label>
-            <input type="email" name="email" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="Enter an email address containing &quot;@&quot; and &quot;.&quot;" placeholder="john@example.com"
-              class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium text-gray-700">Subject</label>
-            <div class="relative">
-              <select name="subject"
-                class="w-full pl-4 pr-10 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
-                style="appearance:none;-webkit-appearance:none;-moz-appearance:none;">
-                <option value="">Select a topic</option>
-                <option value="booking">New Booking Enquiry</option>
-                <option value="modify">Modify / Cancel Booking</option>
-                <option value="delay">Flight Delay</option>
-                <option value="other">Other</option>
-              </select>
-              <svg class="pointer-events-none absolute top-1/2 right-4" style="transform:translateY(-50%);" width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M4 6l4 4 4-4" stroke="#6b7280" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-1">
-            <div class="flex items-center justify-between">
-              <label class="text-sm font-medium text-gray-700">Message</label>
-              <span id="message-counter" class="text-xs text-gray-400">0/500</span>
-            </div>
-            <textarea name="message" rows="5" maxlength="500" placeholder="Tell us how we can help..."
-              oninput="document.getElementById('message-counter').textContent = this.value.length + '/500'"
-              class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-none"></textarea>
-          </div>
-
+          <label>Email address<input type="email" name="email" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" title="Enter an email address containing &quot;@&quot; and &quot;.&quot;" autocomplete="email"></label>
+          <label>Subject
+            <select name="subject">
+              <option value="">Select a topic</option>
+              <option value="booking">New Booking Enquiry</option>
+              <option value="modify">Modify / Cancel Booking</option>
+              <option value="delay">Flight Delay</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label>Message <span id="message-counter" style="float:right;font-weight:400;">0/500</span>
+            <textarea name="message" rows="5" maxlength="500" placeholder="Tell us how we can help..." oninput="document.getElementById('message-counter').textContent = this.value.length + '/500'"></textarea>
+          </label>
           {% include 'includes/_recaptcha.html' %}
-
-          <button type="submit">
-            <div class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-xl transition-colors text-sm tracking-wide">
-            Send Message
-            </div>
-          </button>
+          <button type="submit">Send message</button>
         </form>
       </div>
-
     </div>
-  </div>
-
-</div> <!-- End Wrapper -->
+  </section>
+</div>
 
 {% endblock %}

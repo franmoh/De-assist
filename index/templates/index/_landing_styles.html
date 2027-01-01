@@ -1,0 +1,60 @@
+<style>
+  .lp-strip{background:#fff;border-bottom:1px solid #e3e8ef;display:flex;flex-wrap:wrap;justify-content:center;gap:1rem 5rem;padding:1.4rem 1.25rem;text-align:center}
+  .lp-strip strong{display:block;font-size:1.15rem;font-weight:800;color:#0f2447}
+  .lp-strip span{font-size:.75rem;color:#64748b}
+  .lp-section{background:#fff;padding:4.5rem 1.25rem;scroll-margin-top:4rem}
+  .lp-alt{background:#f4f6f9}
+  .lp-wrap{max-width:72rem;margin:0 auto}
+  .lp-head{margin:0 0 2rem}
+  .lp-head span{font-size:.72rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#0f766e}
+  .lp-head h2{font-size:1.75rem;line-height:1.25;font-weight:800;letter-spacing:-.01em;color:#0f2447;margin:.35rem 0 0}
+  .lp-head p{color:#64748b;margin:.5rem 0 0}
+  .lp-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem}
+  @media (min-width:700px){.lp-cols-2,.lp-cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (min-width:900px){.lp-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (min-width:1100px){.lp-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .lp-card{background:#fff;border:1px solid #e3e8ef;border-radius:.75rem;padding:1.5rem}
+  .lp-card h3{font-size:1rem;font-weight:700;color:#0f2447;margin:.9rem 0 .35rem}
+  .lp-card p{font-size:.86rem;line-height:1.6;color:#64748b;margin:0}
+  .lp-num,.lp-icon{display:inline-flex;width:2.5rem;height:2.5rem;align-items:center;justify-content:center;border-radius:.6rem;background:#e6f4f2;color:#0f766e;font-weight:800}
+
+  .pk{display:flex;flex-direction:column;position:relative;transition:border-color .2s,box-shadow .2s}
+  .pk:hover,.pk:focus-within{border-color:#0f766e;box-shadow:0 0 0 1px #0f766e,0 16px 36px rgba(15,118,110,.14)}
+  .pk-badge{position:absolute;top:1.25rem;right:1.25rem;font-size:.68rem;font-weight:700;background:#e6f4f2;color:#0f766e;padding:.25rem .65rem;border-radius:9999px}
+  .pk h3{margin:0 0 .75rem;font-size:1.05rem}
+  .pk-price{font-size:2.25rem;font-weight:800;color:#0f2447;line-height:1;margin-bottom:1.25rem}
+  .pk-price small{font-size:.75rem;font-weight:600;color:#64748b;margin-right:.35rem}
+  .pk ul{list-style:none;padding:1.25rem 0 0;margin:0;border-top:1px solid #eef2f7;display:grid;gap:.55rem}
+  .pk ul ul{border:0;padding-top:.55rem}
+  .pk li{font-size:.84rem;color:#334155;display:flex;gap:.55rem}
+  .pk li::before{content:"";flex:none;width:.4rem;height:.4rem;margin-top:.45em;border-radius:50%;background:#0f766e}
+  .pk-more{background:none;border:0;padding:.75rem 0 0;font-size:.78rem;font-weight:700;color:#0f766e;cursor:pointer;text-align:left}
+  .pk-cta{display:block;width:100%;margin-top:auto;text-align:center;padding:.75rem;border-radius:.5rem;border:1px solid #0f766e;background:#fff;color:#0f766e;font-size:.88rem;font-weight:700;cursor:pointer}
+  .pk:hover .pk-cta,.pk:focus-within .pk-cta{background:#0f766e;color:#fff}
+  .pk-body{flex:1;margin-bottom:1.5rem}
+  .lp-fine{font-size:.75rem;color:#64748b;margin:1.25rem 0 0;line-height:1.6}
+
+  .lp-split{display:grid;grid-template-columns:minmax(0,1fr);gap:2.5rem;align-items:center}
+  @media (min-width:900px){.lp-split{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .lp-split img{width:100%;height:22rem;object-fit:cover;border-radius:.75rem}
+  .lp-split > div p{color:#475569;line-height:1.7;margin:0 0 1rem}
+  .lp-split-top{align-items:stretch;gap:1.5rem}
+
+  .lp-panel{padding:2rem;scroll-margin-top:5rem}
+  .lp-panel .lp-head{margin-bottom:1.25rem}
+  .lp-panel .lp-head h2{font-size:1.4rem}
+  @media (max-width:600px){.lp-panel{padding:1.25rem}}
+  .faq-item:last-child{border-bottom:0}
+  .faq-item summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;list-style:none;cursor:pointer;font-weight:600;font-size:.92rem;color:#0f2447;padding:1.1rem 0}
+  .faq-item{border-bottom:1px solid #e3e8ef}
+  .faq-item p{font-size:.86rem;color:#64748b;line-height:1.65;margin:0;padding:0 0 1.1rem}
+  .faq-item summary b{font-size:1.25rem;font-weight:400;color:#0f766e;transition:transform .2s}
+  .faq-item[open] summary b{transform:rotate(45deg)}
+
+  .lp-form{display:grid;gap:1rem}
+  .lp-form label{display:block;font-size:.75rem;font-weight:600;color:#475569}
+  .lp-form input,.lp-form select,.lp-form textarea{display:block;width:100%;margin-top:.3rem;padding:.7rem .8rem;border:1px solid #cbd5e1;border-radius:.5rem;background:#fff;font-size:.9rem;font-weight:400;color:#0f172a;box-sizing:border-box}
+  .lp-form button{padding:.85rem;border:0;border-radius:.5rem;background:#0f766e;color:#fff;font-weight:700;cursor:pointer}
+  .lp-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:1rem}
+  @media (max-width:600px){.lp-section{padding:3rem 1rem}.lp-head h2{font-size:1.4rem}.lp-strip{gap:1rem 2rem}}
+</style>
