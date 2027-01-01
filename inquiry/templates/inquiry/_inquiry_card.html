@@ -104,20 +104,17 @@
       <div class="flex flex-col gap-1.5">
         <label class="text-sm font-semibold text-gray-700">Status</label>
         <div class="flex gap-3 flex-wrap">
-          <label class="flex items-center gap-2 px-4 py-2 rounded-xl border-2 cursor-pointer transition-colors
-            {% if inquiry.status == 'Open' %}border-green-500 bg-green-50{% else %}border-gray-200 hover:border-green-400{% endif %}">
-            <input type="radio" name="status" value="Open" {% if inquiry.status == 'Open' %}checked{% endif %} class="accent-green-600">
-            <span class="text-sm font-semibold {% if inquiry.status == 'Open' %}text-green-700{% else %}text-gray-600{% endif %}">Open</span>
+          <label class="status-opt status-open">
+            <input type="radio" name="status" value="Open" {% if inquiry.status == 'Open' %}checked{% endif %}>
+            <span>Open</span>
           </label>
-          <label class="flex items-center gap-2 px-4 py-2 rounded-xl border-2 cursor-pointer transition-colors
-            {% if inquiry.status == 'Pending' %}border-yellow-500 bg-yellow-50{% else %}border-gray-200 hover:border-yellow-400{% endif %}">
-            <input type="radio" name="status" value="Pending" {% if inquiry.status == 'Pending' %}checked{% endif %} class="accent-yellow-500">
-            <span class="text-sm font-semibold {% if inquiry.status == 'Pending' %}text-yellow-700{% else %}text-gray-600{% endif %}">Pending</span>
+          <label class="status-opt status-pending">
+            <input type="radio" name="status" value="Pending" {% if inquiry.status == 'Pending' %}checked{% endif %}>
+            <span>Pending</span>
           </label>
-          <label class="flex items-center gap-2 px-4 py-2 rounded-xl border-2 cursor-pointer transition-colors
-            {% if inquiry.status == 'Closed' %}border-gray-500 bg-gray-100{% else %}border-gray-200 hover:border-gray-400{% endif %}">
-            <input type="radio" name="status" value="Closed" {% if inquiry.status == 'Closed' %}checked{% endif %} class="accent-gray-500">
-            <span class="text-sm font-semibold {% if inquiry.status == 'Closed' %}text-gray-700{% else %}text-gray-600{% endif %}">Closed</span>
+          <label class="status-opt status-closed">
+            <input type="radio" name="status" value="Closed" {% if inquiry.status == 'Closed' %}checked{% endif %}>
+            <span>Closed</span>
           </label>
         </div>
       </div>

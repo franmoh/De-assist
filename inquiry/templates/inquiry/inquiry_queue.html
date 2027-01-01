@@ -30,6 +30,18 @@
 {% endblock %}
 
 {% block content %}
+<style>
+  /* Status picker in the update modal: the highlight follows whichever radio is selected. */
+  .status-opt { display:flex; align-items:center; gap:0.5rem; padding:0.5rem 1rem; border:2px solid #e5e7eb; border-radius:0.75rem; cursor:pointer; transition:border-color .15s, background-color .15s; }
+  .status-opt span { font-size:0.875rem; font-weight:600; color:#4b5563; }
+  .status-open    { --c:#22c55e; --bg:#f0fdf4; --tx:#15803d; }
+  .status-pending { --c:#eab308; --bg:#fefce8; --tx:#a16207; }
+  .status-closed  { --c:#6b7280; --bg:#f3f4f6; --tx:#374151; }
+  .status-opt input { accent-color:var(--c); }
+  .status-opt:hover { border-color:var(--c); }
+  .status-opt:has(input:checked) { border-color:var(--c); background:var(--bg); }
+  .status-opt:has(input:checked) span { color:var(--tx); }
+</style>
 <div class="bg-gray-100 w-full" style="padding-top:5rem;">
   <div class="max-w-7xl mx-auto px-6 py-10">
 
