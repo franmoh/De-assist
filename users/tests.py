@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from unittest import mock
 
@@ -72,8 +73,9 @@ class RateLimitTests(TestCase):
                 self.client.post('/resend-verification/')
         self.assertEqual(send.call_count, 2)
 
-    def test_email_step_is_limited_per_email(self):
-        replies = [self.client.post('/login/email/', {'email': 'u2@example.com'}, HTTP_X_REAL_IP=f'10.1.0.{i}', **HX).content
+    def test_signup_details_step_is_limited_per_email(self):
+        data = {'first_name': 'A', 'last_name': 'B', 'email': 'u2@example.com'}
+        replies = [self.client.post('/signup/details/', data, HTTP_X_REAL_IP=f'10.1.0.{i}', **HX).content
                    for i in range(7)]
         self.assertEqual([LIMITED in r for r in replies], [False] * 5 + [True] * 2)
 
@@ -89,3 +91,52 @@ class RateLimitTests(TestCase):
             self.assertEqual(ratelimit.client_ip(request), '1.2.3.4')
         with mock.patch.dict('os.environ', {'PYTHONANYWHERE_DOMAIN': 'pythonanywhere.com'}):
             self.assertEqual(ratelimit.client_ip(request), '6.6.6.6')
+
+
+@override_settings(RECAPTCHA_SITE_KEY='', RECAPTCHA_SECRET_KEY='', SECURE_SSL_REDIRECT=False)
+class NoAccountEnumerationTests(TestCase):
+    """Nothing an anonymous visitor sees may differ between a registered and an unknown email."""
+
+    def setUp(self):
+        user = User.objects.create_user('known@example.com', 'known@example.com', 'Right-Pass1!')
+        Profile.objects.create(user=user)
+
+    def same_reply(self, url, data):
+        replies = []
+        for email in ('known@example.com', 'nobody@example.com'):
+            RateHit.objects.all().delete()
+            body = self.client.post(url, dict(data, email=email), **HX).content.decode()
+            body = re.sub(r'name="csrfmiddlewaretoken" value="[^"]+"', '', body)
+            body = re.sub(r'"X-CSRFToken": "[^"]+"', '', body)
+            replies.append(body.replace(email, 'EMAIL'))
+        self.assertEqual(replies[0], replies[1])
+        return replies[0]
+
+    def test_wrong_password_reads_the_same(self):
+        self.assertIn('Invalid email or password', self.same_reply('/login/', {'password': 'Wrong-Pass1!'}))
+
+    def test_lockout_reads_the_same(self):
+        for email in ('known@example.com', 'nobody@example.com'):
+            RateHit.objects.all().delete()
+            for _ in range(5):
+                last = self.client.post('/login/', {'email': email, 'password': 'Wrong-Pass1!'}, **HX).content
+            self.assertIn(b'locked', last)
+
+    def test_forgot_password_reads_the_same_and_only_mails_real_accounts(self):
+        with mock.patch('core.emails.send_password_reset_email') as send:
+            self.assertIn('If an account exists', self.same_reply('/forgot-password/', {}))
+        self.assertEqual(send.call_count, 1)
+
+    def test_signup_reads_the_same_and_tells_only_the_inbox_owner(self):
+        data = {'first_name': 'A', 'last_name': 'B', 'password': 'Right-Pass1!', 'password2': 'Right-Pass1!'}
+        with mock.patch('core.emails.send_welcome_email') as welcome, \
+             mock.patch('core.emails.send_already_registered_email') as existing:
+            self.assertIn('Account created', self.same_reply('/signup/', data))
+        self.assertEqual((welcome.call_count, existing.call_count), (1, 1))
+        self.assertEqual(User.objects.count(), 2)
+        self.assertTrue(User.objects.get(email='known@example.com').check_password('Right-Pass1!'))
+
+    def test_one_step_login_works(self):
+        reply = self.client.post('/login/', {'email': 'known@example.com', 'password': 'Right-Pass1!'}, **HX)
+        self.assertIn('HX-Redirect', reply)
+        self.assertEqual(self.client.post('/login/email/', {'email': 'known@example.com'}).status_code, 404)

@@ -6,6 +6,8 @@ from django.contrib import messages
 from django.http import HttpResponse
 from users.models import Profile
 from booking.models import Package
+from django.contrib.auth.hashers import make_password
+from django.db.models import Q
 from core import ratelimit
 
 
@@ -77,8 +79,6 @@ def _signup_details_error(first_name, last_name, email):
         return 'That email address is too long.'
     if not is_valid_email(email):
         return EMAIL_ERROR
-    if User.objects.filter(email__iexact=email).exists():
-        return 'An account with that email already exists.'
     return None
 
 
@@ -154,14 +154,21 @@ def signup(request):
             messages.error(request, error)
             return redirect('index')
 
-        # Success
-        user = User.objects.create_user(
-            username=email, email=email, password=password,
-            first_name=first_name, last_name=last_name,
-        )
-        Profile.objects.create(user=user)
-        from core.emails import send_welcome_email
-        send_welcome_email(user, request=request)
+        # Success. An email that is already registered gets the same on-screen answer; only
+        # the owner of that inbox is told, so the form can't be used to discover accounts.
+        existing = User.objects.filter(Q(email__iexact=email) | Q(username__iexact=email)).first()
+        if existing:
+            make_password(password)                    # same hashing time as creating a user
+            from core.emails import send_already_registered_email
+            send_already_registered_email(existing)
+        else:
+            user = User.objects.create_user(
+                username=email, email=email, password=password,
+                first_name=first_name, last_name=last_name,
+            )
+            Profile.objects.create(user=user)
+            from core.emails import send_welcome_email
+            send_welcome_email(user, request=request)
 
         if _is_htmx(request):
             # Re-target into the LOGIN form body (not signup), then open login modal
@@ -204,40 +211,6 @@ def _role_redirect(user):
     return 'index'
 
 
-def login_email(request):
-    """Login step 1 of 2 (HTMX): validate the email, then show the password step.
-    GET with ?email= just re-shows step 1 pre-filled (the 'Change' link)."""
-    if request.user.is_authenticated or not _is_htmx(request):
-        return redirect('index')
-
-    if request.method == 'GET':
-        return render(request, 'includes/_login_form.html', {'form_email': request.GET.get('email', '').strip()})
-
-    from core.login_throttle import locked_message
-    from core.validators import EMAIL_ERROR, is_valid_email
-
-    email = request.POST.get('email', '').strip()
-
-    def _stay(msg):
-        return render(request, 'includes/_login_form.html', {'auth_error': msg, 'form_email': email})
-
-    if ratelimit.hit('email_step', request, email):
-        return _stay(ratelimit.MESSAGE)
-
-    # An existing account always proceeds, even if its stored email predates the
-    # "@ and ." rule (e.g. an old admin@localhost) — otherwise it would be locked out.
-    if not User.objects.filter(email__iexact=email).exists():
-        if not is_valid_email(email):
-            return _stay(EMAIL_ERROR)
-        return _stay('No account found with that email.')
-
-    locked = locked_message(email)
-    if locked:
-        return _stay(locked)
-
-    return render(request, 'includes/_login_password_form.html', {'form_email': email})
-
-
 def login(request):
     if request.user.is_authenticated:
         return redirect(_role_redirect(request.user))
@@ -251,7 +224,7 @@ def login(request):
 
         def _fail(msg):
             if _is_htmx(request):
-                return render(request, 'includes/_login_password_form.html', {
+                return render(request, 'includes/_login_form.html', {
                     'auth_error': msg,
                     'form_email': email,
                 })
@@ -309,8 +282,8 @@ def login(request):
 
 
 def forgot_password(request):
-    """Sends a password-reset link if — and only if — the email matches a
-    registered account."""
+    """Sends a password-reset link if the email matches an account. The reply is the same
+    either way."""
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
 
@@ -333,26 +306,24 @@ def forgot_password(request):
             messages.error(request, ratelimit.MESSAGE)
             return redirect('index')
 
-        user = User.objects.filter(email=email).first() if email else None
-
+        from core.validators import EMAIL_ERROR, is_valid_email
+        user = User.objects.filter(email__iexact=email).first() if email else None
         if user is not None:
             from core.emails import send_password_reset_email
             send_password_reset_email(user, request)
+        elif not is_valid_email(email):
             if _is_htmx(request):
                 return render(request, 'includes/_forgot_password_form.html', {
-                    'auth_success': "We've sent a password reset link.",
+                    'auth_error': EMAIL_ERROR,
+                    'form_email': email,
                 })
-            messages.success(request, "We've sent a password reset link.")
+            messages.error(request, EMAIL_ERROR)
             return redirect('index')
 
-        from core.validators import EMAIL_ERROR, is_valid_email
-        error = 'Account does not exist.' if is_valid_email(email) else EMAIL_ERROR
+        sent = "If an account exists for that email, we've sent a password reset link."
         if _is_htmx(request):
-            return render(request, 'includes/_forgot_password_form.html', {
-                'auth_error': error,
-                'form_email': email,
-            })
-        messages.error(request, error)
+            return render(request, 'includes/_forgot_password_form.html', {'auth_success': sent})
+        messages.success(request, sent)
         return redirect('index')
 
     # GET — no standalone page

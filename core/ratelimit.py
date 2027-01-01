@@ -24,7 +24,7 @@ LIMITS = {
     'resend':         {'ip': 5, 'user': 2},
     'signup':         {'ip': 3, 'email': 3},
     'login_fail':     {'ip': 10},          # per email: the 5-strike lockout in login_throttle
-    'email_step':     {'ip': 10, 'email': 5},
+    'email_step':     {'ip': 10, 'email': 5},   # signup step 1
     'inquiry':        {'ip': 3, 'email': 3},
     'distance':       {'ip': 20, 'user': 15},
 }

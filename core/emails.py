@@ -202,6 +202,23 @@ def build_password_reset_link(request, user):
     return request.build_absolute_uri(path)
 
 
+def send_already_registered_email(user):
+    """Sent when someone signs up with an email that already has an account."""
+    _send(
+        subject="You already have a De'Assist account",
+        message=(
+            f"Hi {user.first_name},\n\n"
+            "Someone, possibly you, tried to create a De'Assist account with this email "
+            "address. You already have one, so nothing has changed.\n\n"
+            "Sign in as usual, or use \"Forgot password?\" on the sign-in window if you need "
+            "a new password.\n\n"
+            "If this wasn't you, you can ignore this email.\n\n"
+            "— The De'Assist Team"
+        ),
+        recipient=user.email,
+    )
+
+
 def send_password_reset_email(user, request):
     """Sent when a user requests a password reset via the 'Forgot password?' link."""
     from core.shortlinks import build_short_url
