@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.http import HttpResponse
 from users.models import Profile
 from booking.models import Package
+from core import ratelimit
 
 
 def _is_htmx(request):
@@ -96,6 +97,8 @@ def signup_details(request):
     if request.method == 'GET':
         return render(request, 'includes/_signup_form.html', values)
 
+    if ratelimit.hit('email_step', request, values['form_email']):
+        return render(request, 'includes/_signup_form.html', {**values, 'auth_error': ratelimit.MESSAGE})
     error = _signup_details_error(values['form_first_name'], values['form_last_name'], values['form_email'])
     if error:
         return render(request, 'includes/_signup_form.html', {**values, 'auth_error': error})
@@ -132,6 +135,10 @@ def signup(request):
                 password_errors = validate_strong_password(password)
                 if password_errors:
                     error = ' '.join(password_errors)
+
+        # Counted only when an account would actually be created (typos are free).
+        if not error and ratelimit.hit('signup', request, email):
+            error = ratelimit.MESSAGE
 
         if error:
             if _is_htmx(request):
@@ -214,6 +221,9 @@ def login_email(request):
     def _stay(msg):
         return render(request, 'includes/_login_form.html', {'auth_error': msg, 'form_email': email})
 
+    if ratelimit.hit('email_step', request, email):
+        return _stay(ratelimit.MESSAGE)
+
     # An existing account always proceeds, even if its stored email predates the
     # "@ and ." rule (e.g. an old admin@localhost) — otherwise it would be locked out.
     if not User.objects.filter(email__iexact=email).exists():
@@ -252,6 +262,10 @@ def login(request):
         if not verify_recaptcha(request):
             return _fail(CAPTCHA_ERROR)
 
+        # Too many wrong passwords from this address, whichever accounts they were for.
+        if ratelimit.is_blocked('login_fail', request):
+            return _fail(ratelimit.MESSAGE)
+
         # Locked out after too many wrong passwords: refuse without even checking
         # the password, so a correct guess during the lock doesn't get through.
         locked = locked_message(email) if email else None
@@ -287,6 +301,7 @@ def login(request):
                     'Please contact an administrator for assistance.'
                 )
 
+            ratelimit.record('login_fail', request)
             return _fail(record_failure(email) if email else INVALID)
 
     # GET — no standalone page
@@ -307,6 +322,15 @@ def forgot_password(request):
                     'form_email': email,
                 })
             messages.error(request, CAPTCHA_ERROR)
+            return redirect('index')
+
+        if ratelimit.hit('password_reset', request, email):
+            if _is_htmx(request):
+                return render(request, 'includes/_forgot_password_form.html', {
+                    'auth_error': ratelimit.MESSAGE,
+                    'form_email': email,
+                })
+            messages.error(request, ratelimit.MESSAGE)
             return redirect('index')
 
         user = User.objects.filter(email=email).first() if email else None
@@ -429,9 +453,13 @@ def verify_email(request, uidb64, token):
 @login_required(login_url='/login/')
 def resend_verification(request):
     """Client resends their own verification email."""
+    if request.method != 'POST':                       # a plain link must not send email
+        return redirect(_role_redirect(request.user))
     profile, _ = Profile.objects.get_or_create(user=request.user)
     if profile.email_verified:
         messages.info(request, 'Your email is already verified.')
+    elif ratelimit.hit('resend', request):
+        messages.error(request, ratelimit.MESSAGE)
     else:
         from core.emails import send_verification_email
         send_verification_email(request.user, request)

@@ -10,6 +10,8 @@
   {% if approximate %}<span style="color:#b45309;font-weight:600;">The exact house number isn't on the map, so this uses the street's location. The distance is approximate (usually within a few hundred metres) and your driver will confirm the exact address.</span>
   {% elif matched %}<span style="color:#92400e;">Not the right place? Untick the confirmation, pick your address from the suggestion list and confirm again.</span>{% endif %}
 </div>
+{% elif status == 'limited' %}
+<span style="font-size:0.8125rem;color:#b45309;font-weight:600;">Too many distance lookups. Please wait 10 minutes, then untick and confirm your address again.</span>
 {% elif status == 'not_found' %}
 <div style="padding:0.6rem 0.75rem;background:#fef2f2;border:1px solid #fecaca;border-radius:0.6rem;">
   <p style="font-size:0.8rem;font-weight:600;color:#b91c1c;margin:0;">We couldn't find that address in New Brunswick.</p>

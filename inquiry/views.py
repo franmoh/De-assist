@@ -1,31 +1,10 @@
-from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 
+from core import ratelimit
 from .models import Inquiry
-
-INQUIRY_LIMIT_PER_HOUR = 5
-
-
-def _client_ip(request):
-    # Behind a proxy REMOTE_ADDR is the proxy itself; the last X-Forwarded-For
-    # entry is the one the proxy appended (earlier ones are client-supplied).
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
-    if forwarded:
-        return forwarded.split(',')[-1].strip()
-    return request.META.get('REMOTE_ADDR', 'unknown')
-
-
-def _rate_limited(request):
-    key = f'inquiry-rate:{_client_ip(request)}'
-    cache.add(key, 0, timeout=3600)
-    try:
-        return cache.incr(key) > INQUIRY_LIMIT_PER_HOUR
-    except ValueError:
-        return False
-
 
 # ── Public: submit inquiry from home page ─────────────────────────────────────
 
@@ -38,8 +17,8 @@ def submit_inquiry(request):
             messages.success(request, "Thanks for reaching out! We'll get back to you shortly.")
             return redirect('index')
 
-        if _rate_limited(request):
-            messages.error(request, 'Too many messages sent. Please try again later.')
+        if ratelimit.hit('inquiry', request, request.POST.get('email', '')):
+            messages.error(request, ratelimit.MESSAGE)
             return redirect('index')
 
         from core.recaptcha import verify_recaptcha, CAPTCHA_ERROR

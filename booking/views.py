@@ -16,6 +16,7 @@ import requests as http_requests
 from datetime import datetime
 from django.conf import settings
 from django.core.cache import cache
+from core import ratelimit
 from . import geo
 from .models import MIN_SUBTOTALS as models_min_subtotals
 from .models import Booking, Booking_History, Package, Location, Airport, Service
@@ -403,6 +404,8 @@ def distance_check(request):
         airport = Airport.objects.select_related('province_code').get(id=airport_id)
     except (Airport.DoesNotExist, ValueError):
         return HttpResponse('')
+    if ratelimit.hit('distance', request):
+        return render(request, 'booking/_distance_result.html', {'status': 'limited'})
     try:
         distance_km, duration_min, matched, stage = _resolve_distance(
             airport, address, destination_city,

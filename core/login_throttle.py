@@ -13,7 +13,7 @@ from users.models import LoginAttempt
 
 MAX_ATTEMPTS = 5
 WARN_FROM = 3
-LOCK_MINUTES = 15
+LOCK_MINUTES = 10
 # Failures older than this (with no lock in force) are forgotten, so a couple of
 # typos spread over days never add up to a lockout.
 FAILURE_WINDOW = timedelta(hours=1)

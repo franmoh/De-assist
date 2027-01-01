@@ -55,3 +55,13 @@ class LoginAttempt(models.Model):
 
     def __str__(self):
         return f"{self.email}: {self.failed_count} failed" + (" (locked)" if self.locked_until else "")
+
+
+class RateHit(models.Model):
+    """One counted request against a rate limit (see core.ratelimit). The key is a hash of
+    the action and the IP / email / user; rows older than the window are deleted."""
+    key = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['key', 'created_at'])]

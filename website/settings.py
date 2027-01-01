@@ -205,6 +205,10 @@ ADMIN_NOTIFY_EMAIL = os.environ.get('ADMIN_NOTIFY_EMAIL', 'info@deassist.ca')
 # first for address search and routing; the free public OSM services remain as fallbacks.
 GEOAPIFY_API_KEY = os.environ.get('GEOAPIFY_API_KEY', '')
 
+# META key holding the visitor's IP when a proxy sits in front (used by core.ratelimit).
+# Detected automatically on PythonAnywhere (HTTP_X_REAL_IP); set only for other hosts.
+CLIENT_IP_HEADER = os.environ.get('CLIENT_IP_HEADER', '')
+
 RECAPTCHA_SITE_KEY   = os.environ.get('RECAPTCHA_SITE_KEY', '')
 RECAPTCHA_SECRET_KEY = os.environ.get('RECAPTCHA_SECRET_KEY', '')
 
