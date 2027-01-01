@@ -70,7 +70,7 @@ class GeoProviderTests(TestCase):
             calls['n'] += 1
             return FakeResp(status=502) if calls['n'] == 1 else FakeResp(PHOTON_OK)
         with mock.patch.object(geo._session, 'get', flaky):
-            self.assertEqual(len(geo.search_places('100 main st moncton')), 1)
+            self.assertEqual(len(geo.search_places('main st moncton')), 1)
         self.assertEqual(calls['n'], 2)
 
     def test_everything_down_raises_unavailable_but_no_match_is_empty(self):
@@ -283,3 +283,51 @@ class UnmappedHouseNumberTests(TestCase):
         self.assertEqual(geo._normalize_query('113 crocket st in Fredericton'), '113 crocket Street, Fredericton')
         self.assertEqual(geo._normalize_query('99 Inspiration Ln, Penniac'), '99 Inspiration Lane, Penniac')
         self.assertEqual(geo._normalize_query('St John Regional Hospital'), 'St John Regional Hospital')
+
+
+def geonb_candidates(*rows):
+    return FakeResp({'candidates': [
+        {'score': score, 'location': {'x': -66.58, 'y': 46.05},
+         'attributes': {'Addr_type': kind, 'AddNum': num, 'StPreType': 'Rue', 'StName': name, 'StType': sttype, 'City': city}}
+        for kind, num, name, sttype, city, score in rows]})
+
+
+@mock.patch('booking.geo.time.sleep', lambda s: None)
+class GeoNBTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_official_civic_address_is_used_first_and_shown_in_english(self):
+        answer = geonb_candidates(('PointAddress', '113', 'CROCKET', 'Street', 'Fredericton', 98))
+        with mock.patch.object(geo._session, 'get', router([('geonb.snb.ca', answer)])):   # any other provider would fail the test
+            places = geo.search_places('113 crocket st, Fredericton')
+        self.assertEqual(places[0]['label'], '113 Crocket Street, Fredericton, New Brunswick')
+        self.assertFalse(places[0]['approximate'])
+
+    def test_ramps_and_other_streets_are_ignored(self):
+        answer = geonb_candidates(('StreetName', '', 'MOUNTAIN', 'Ramp', 'Moncton', 90),
+                                  ('PointAddress', '123', 'JAFFREY', 'Street', 'Moncton', 98),
+                                  ('StreetAddress', '123', 'MOUNTAIN', 'Road', 'Moncton', 98))
+        with mock.patch.object(geo._session, 'get', router([('geonb.snb.ca', answer)])):
+            places = geo.search_places('123 Mountain Rd Moncton')
+        self.assertEqual([p['label'] for p in places], ['123 Mountain Road, Moncton, New Brunswick'])
+
+    def test_half_typed_address_uses_suggestions(self):
+        def get(url, params=None, **kw):
+            if url.endswith('/suggest'):
+                return FakeResp({'suggestions': [{'text': '99 Inspiration Lane, Penniac, NB', 'magicKey': 'k'}]})
+            if params.get('magicKey') == 'k':
+                return geonb_candidates(('PointAddress', '99', 'INSPIRATION ', 'Lane', 'Penniac', 98))
+            return geonb_candidates()
+        with mock.patch.object(geo._session, 'get', get):
+            places = geo.search_places('99 Insp')
+        self.assertEqual(places[0]['label'], '99 Inspiration Lane, Penniac, New Brunswick')
+
+    def test_falls_back_to_other_providers_when_geonb_is_down(self):
+        table = [('geonb.snb.ca', requests.ConnectionError()), ('photon', FakeResp(PHOTON_OK))]
+        with mock.patch.object(geo._session, 'get', router(table)):
+            self.assertEqual(len(geo.search_places('100 main st moncton')), 1)
+
+    def test_landmark_searches_ask_other_providers_first(self):
+        with mock.patch.object(geo._session, 'get', router([('photon', FakeResp(PHOTON_OK))])):
+            self.assertEqual(len(geo.search_places('Champlain Place Dieppe')), 1)

@@ -3,6 +3,9 @@ Address search, geocoding and driving-distance lookups for the booking form.
 
 Reliability design
 ------------------
+* Street addresses (anything starting with a house number) are looked up first in GeoNB,
+  the Province of New Brunswick's official civic address geocoder (free, no key; Open
+  Government Licence - New Brunswick, attribution shown on the booking form).
 * Every lookup goes through *several* providers, tried in order, each with a retry.
   A paid/keyed provider (Geoapify) is used first when ``GEOAPIFY_API_KEY`` is set;
   the free public servers (Photon, Nominatim, OSRM, openstreetmap.de OSRM) are the
@@ -22,6 +25,7 @@ import logging
 import math
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 from django.conf import settings
@@ -188,11 +192,76 @@ def _search_nominatim(query, limit):
     return out
 
 
-def _providers():
+# ── GeoNB: the province's official civic addresses ──────────────────────────────────
+GEONB_URL = 'https://geonb.snb.ca/arcgis/rest/services/Geocoding/GeoNB_Geocoder/GeocodeServer'
+GEONB_MIN_SCORE = 80
+# PointAddress = the surveyed civic point; StreetAddress = placed from the street's number
+# range; StreetAddressExt = extrapolated past that range; StreetName = the street only.
+GEONB_TYPES = ('PointAddress', 'Subaddress', 'StreetAddress', 'StreetAddressExt', 'StreetName')
+
+
+def _titlecase(name):
+    name = re.sub(r"[^\W\d_]+('[^\W\d_]+)?", lambda m: m.group(0).capitalize(), name.lower())
+    return re.sub(r'\bMc(\w)', lambda m: 'Mc' + m.group(1).upper(), name)
+
+
+def _geonb_place(candidate):
+    """One GeoNB candidate -> our place dict, or None if it is not usable."""
+    a, loc = candidate.get('attributes', {}), candidate.get('location') or {}
+    kind = a.get('Addr_type')
+    if (kind not in GEONB_TYPES or candidate.get('score', 0) < GEONB_MIN_SCORE or not a.get('StName')
+            or a.get('StType') == 'Ramp'):                        # highway ramps are not drop-off addresses
+        return None
+    # Records carry both languages ("Rue CROCKET Street"); show the English form, falling
+    # back to the French one for streets that only have that.
+    street = _titlecase(a['StName'])
+    street = f"{street} {a['StType']}" if a.get('StType') else f"{a.get('StPreType') or ''} {street}".strip()
+    street = ' '.join(street.split())
+    number = '' if kind == 'StreetName' else str(a.get('AddNum') or '')
+    label = ', '.join(p for p in [f'{number} {street}'.strip(), a.get('City'), 'New Brunswick', a.get('Postal')] if p)
+    return {'label': label, 'lat': loc.get('y'), 'lon': loc.get('x'), 'house': number.lower(),
+            'approximate': kind == 'StreetAddressExt'}
+
+
+def _geonb_candidates(params, limit):
+    data = _get_json('GeoNB search', f'{GEONB_URL}/findAddressCandidates', dict(
+        params, f='json', outSR=4326, maxLocations=limit,
+        outFields='Addr_type,AddNum,StPreType,StName,StType,City,Postal'), timeout=5)
+    if 'error' in data:                                     # ArcGIS reports errors with HTTP 200
+        raise LookupUnavailable('GeoNB search')
+    return [p for p in map(_geonb_place, data.get('candidates', [])) if p]
+
+
+def _search_geonb(query, limit):
+    places = _geonb_candidates({'SingleLine': query}, limit)
+    if not places:                                          # half-typed text: ask for suggestions
+        data = _get_json('GeoNB suggest', f'{GEONB_URL}/suggest',
+                         {'text': query, 'f': 'json', 'maxSuggestions': 5}, timeout=5)
+        picks = data.get('suggestions', [])
+        if picks:
+            def resolve(s):
+                try:
+                    return _geonb_candidates({'SingleLine': s['text'], 'magicKey': s['magicKey']}, 1)[:1]
+                except LookupUnavailable:
+                    return []
+            with ThreadPoolExecutor(max_workers=5) as pool:
+                places = [p for found in pool.map(resolve, picks) for p in found]
+    # Never hand back a different street: every typed street word must be in the label.
+    tokens = _street_tokens(query)
+    return [p for p in places if all(t in p['label'].lower() for t in tokens)]
+
+
+def _providers(query=''):
     chain = []
     if _geoapify_key():
         chain.append(_search_geoapify)
     chain += [_search_photon, _search_nominatim]
+    # GeoNB knows every civic address but no business or landmark names, so it leads for
+    # street addresses and only backs up the others for everything else.
+    if _leading_number(query):
+        chain.insert(0, _search_geonb)
+    else:
+        chain.append(_search_geonb)
     return chain
 
 
@@ -258,7 +327,8 @@ def _street_tokens(q):
 def _providers_search(query, limit):
     """Run the provider chain for one query string -> (places, all_failed)."""
     failures = 0
-    for provider in _providers():
+    chain = _providers(query)
+    for provider in chain:
         try:
             places = provider(query, limit)
         except LookupUnavailable:
@@ -267,7 +337,7 @@ def _providers_search(query, limit):
         places = [p for p in places if p['label'] and in_nb(p['lat'], p['lon'])]
         if places:
             return places, False
-    return [], failures == len(_providers())
+    return [], failures == len(chain)
 
 
 def _dedupe(places):
@@ -289,7 +359,7 @@ def search_places(query, limit=8):
     query = (query or '').strip()
     if len(query) < 3:
         return []
-    key = _key('search2', _norm(query))
+    key = _key('search3', _norm(query))
     cached = cache.get(key)
     if cached is not None:
         return cached
@@ -308,9 +378,10 @@ def search_places(query, limit=8):
             break
         relevant = [p for p in places if all(t in p['label'].lower() for t in tokens)]
         exact = [p for p in relevant if p.get('house') == number]
+        exact.sort(key=lambda p: p.get('approximate', False))
         streets = [p for p in relevant if not p.get('house')]
         if exact:
-            result = [dict(p, approximate=False) for p in exact] + [dict(p, approximate=True, label=f"{number} {p['label']}") for p in streets[:2]]
+            result = [dict(p, approximate=p.get('approximate', False)) for p in exact] + [dict(p, approximate=True, label=f"{number} {p['label']}") for p in streets[:2]]
             break
         if streets:
             result = [dict(p, approximate=True, label=f"{number} {p['label']}") for p in streets]
